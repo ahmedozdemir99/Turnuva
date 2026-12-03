@@ -1,0 +1,6 @@
+{
+  "name": "zekalig",
+  "compatibility_date": "2026-12-03",
+  "build": { "command": "npm run build:cloudflare" },
+  "assets": { "directory": "./dist" }
+}

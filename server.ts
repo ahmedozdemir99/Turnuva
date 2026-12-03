@@ -114,7 +114,7 @@ async function startServer() {
     res.json({ players });
   });
 
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--production');
 
   if (!isProd) {
     const vite = await createViteServer({

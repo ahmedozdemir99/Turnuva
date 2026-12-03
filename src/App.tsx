@@ -28,53 +28,69 @@ import {
   resetMatchResultInTournament,
 } from './utils/tournamentEngine';
 
+import { InstallButton } from './components/InstallButton';
+
 type WorkspaceTab = 'overview' | 'fixture' | 'standings' | 'archive';
 
+const DEVICE_STORAGE = import.meta.env.MODE === 'cloudflare';
 const STORAGE_FALLBACK_KEY = 'zekalig_tournaments_v1';
 
+function readStoredTournaments(): Tournament[] {
+  try {
+    const saved = localStorage.getItem(STORAGE_FALLBACK_KEY);
+    const parsed: unknown = saved ? JSON.parse(saved) : null;
+    if (Array.isArray(parsed) && parsed.every((tournament) =>
+      tournament && typeof tournament.id === 'string' && Array.isArray(tournament.players)
+    )) return parsed;
+  } catch {
+    // Use the initial list if saved data is unavailable.
+  }
+  return DEVICE_STORAGE ? [] : createInitialSeedTournaments();
+}
+
 export default function App() {
-  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>(() => DEVICE_STORAGE ? readStoredTournaments() : []);
   const [activeTournamentId, setActiveTournamentId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(!DEVICE_STORAGE);
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
   const [rosterPreset, setRosterPreset] = useState<TournamentRosterPreset | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [announcementToast, setAnnouncementToast] = useState<string | null>(null);
   const [syncWarning, setSyncWarning] = useState<string | null>(null);
 
+  const [storageWarning, setStorageWarning] = useState(false);
+
   useEffect(() => {
+    if (isLoading) return;
+    try {
+      localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(tournaments));
+      setStorageWarning(false);
+    } catch {
+      setStorageWarning(true);
+    }
+  }, [isLoading, tournaments]);
+
+  useEffect(() => {
+    if (DEVICE_STORAGE) return;
+    const controller = new AbortController();
     let mounted = true;
     async function load() {
       try {
-        const res = await fetch('/api/tournaments');
+        const res = await fetch('/api/tournaments', { signal: controller.signal });
         if (!res.ok) throw new Error('API error');
         const data = (await res.json()) as { tournaments: Tournament[] };
         if (!mounted) return;
         const list = Array.isArray(data.tournaments) ? data.tournaments : [];
         setTournaments(list);
-        localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(list));
         if (list.length > 0) {
           setActiveTournamentId(list[0].id);
         }
       } catch {
         if (!mounted) return;
-        const cached = localStorage.getItem(STORAGE_FALLBACK_KEY);
-        if (cached) {
-          try {
-            const parsed = JSON.parse(cached) as Tournament[];
-            setTournaments(parsed);
-            if (parsed.length > 0) setActiveTournamentId(parsed[0].id);
-            setIsLoading(false);
-            return;
-          } catch {
-            // ignore parse error
-          }
-        }
-        const seeded = createInitialSeedTournaments();
-        setTournaments(seeded);
-        localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(seeded));
-        if (seeded.length > 0) setActiveTournamentId(seeded[0].id);
+        const list = readStoredTournaments();
+        setTournaments(list);
+        setActiveTournamentId(list[0]?.id ?? null);
       } finally {
         if (mounted) setIsLoading(false);
       }
@@ -82,6 +98,7 @@ export default function App() {
     load();
     return () => {
       mounted = false;
+      controller.abort();
     };
   }, []);
 
@@ -97,11 +114,8 @@ export default function App() {
   );
 
   const persistUpdate = useCallback(async (updated: Tournament) => {
-    setTournaments((prev) => {
-      const next = prev.map((t) => (t.id === updated.id ? updated : t));
-      localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(next));
-      return next;
-    });
+    setTournaments((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+    if (DEVICE_STORAGE) return;
     try {
       const res = await fetch(`/api/tournaments/${encodeURIComponent(updated.id)}`, {
         method: 'PUT',
@@ -116,15 +130,12 @@ export default function App() {
   }, []);
 
   const handleCreateTournament = useCallback(async (newTournament: Tournament) => {
-    setTournaments((prev) => {
-      const next = [newTournament, ...prev];
-      localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(next));
-      return next;
-    });
+    setTournaments((prev) => [newTournament, ...prev]);
     setActiveTournamentId(newTournament.id);
     setActiveTab('fixture');
     setRosterPreset(null);
 
+    if (DEVICE_STORAGE) return;
     try {
       const res = await fetch('/api/tournaments', {
         method: 'POST',
@@ -138,26 +149,18 @@ export default function App() {
     }
   }, []);
 
-  const handleDeleteTournament = useCallback(
-    async (id: string) => {
-      setTournaments((prev) => {
-        const next = prev.filter((t) => t.id !== id);
-        localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(next));
-        if (activeTournamentId === id) {
-          setActiveTournamentId(next[0]?.id ?? null);
-        }
-        return next;
-      });
-      try {
-        await fetch(`/api/tournaments/${encodeURIComponent(id)}`, {
-          method: 'DELETE',
-        });
-      } catch {
-        // localStorage already updated
-      }
-    },
-    [activeTournamentId]
-  );
+  const handleDeleteTournament = useCallback(async (id: string) => {
+    setTournaments((prev) => prev.filter((tournament) => tournament.id !== id));
+    setActiveTournamentId((current) => current === id ? null : current);
+    if (DEVICE_STORAGE) return;
+    try {
+      const response = await fetch(`/api/tournaments/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!response.ok) throw new Error('Delete failed');
+      setSyncWarning(null);
+    } catch {
+      setSyncWarning('Turnuva cihazdan kaldırıldı. Sunucudaki kayıt silinemedi.');
+    }
+  }, []);
 
   const handleRecordResult = useCallback(
     async (
@@ -359,7 +362,7 @@ export default function App() {
       )}
 
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-8">
+        <header className="sticky top-0 z-20 h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-2 sm:gap-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -394,7 +397,8 @@ export default function App() {
             </div>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
+            <InstallButton />
             <button
               type="button"
               onClick={() => {
@@ -408,6 +412,17 @@ export default function App() {
             </button>
           </div>
         </header>
+
+        {DEVICE_STORAGE && (
+          <p className="no-print border-b border-slate-200 bg-white px-4 py-2 text-xs text-slate-600 sm:px-6">
+            Turnuva kayıtları bu cihazdaki tarayıcıda saklanır.
+          </p>
+        )}
+        {storageWarning && (
+          <p role="alert" className="no-print bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-6">
+            Tarayıcı kayıtları saklayamadı. Sayfayı kapatırsanız son değişiklikler kaybolabilir.
+          </p>
+        )}
 
         {announcementToast && (
           <div className="bg-emerald-700 text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-4 no-print">
