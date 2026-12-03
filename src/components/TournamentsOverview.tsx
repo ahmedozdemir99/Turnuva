@@ -1,5 +1,13 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, BarChart3, Plus, Search, Trash2, Trophy } from 'lucide-react';
+import {
+  ArrowRight,
+  BarChart3,
+  CopyPlus,
+  Plus,
+  Search,
+  Trash2,
+  Trophy,
+} from 'lucide-react';
 import { GAME_LIST, getGameLabel } from '../constants/games';
 import type { GameType, Tournament } from '../types/tournament';
 import { GameThumbnail } from './GameThumbnail';
@@ -9,6 +17,7 @@ interface TournamentsOverviewProps {
   activeTournamentId: string | null;
   onSelectTournament: (id: string, tab: 'fixture' | 'standings') => void;
   onOpenCreate: () => void;
+  onCloneRoster: (tournament: Tournament) => void;
   onDeleteTournament: (id: string) => Promise<void>;
 }
 
@@ -17,6 +26,7 @@ export function TournamentsOverview({
   activeTournamentId,
   onSelectTournament,
   onOpenCreate,
+  onCloneRoster,
   onDeleteTournament,
 }: TournamentsOverviewProps) {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'completed'>('all');
@@ -72,7 +82,7 @@ export function TournamentsOverview({
 
   return (
     <div className="space-y-6">
-      {/* KPI Summary Strip - Flat 1px bordered container with vertical dividers */}
+      {/* KPI Summary Strip */}
       <section
         aria-label="Genel Turnuva Özeti"
         className="bg-white border border-slate-200 rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200"
@@ -218,7 +228,6 @@ export function TournamentsOverview({
                 />
 
                 <div className="p-5 flex-1 flex flex-col">
-                  {/* Quiet unboxed metadata line */}
                   <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1.5">
                     <span className="truncate">
                       {gameLabel} · {t.format === 'swiss' ? 'İsviçre Usulü' : 'Tek Eleme'} ·{' '}
@@ -238,7 +247,6 @@ export function TournamentsOverview({
                   </h3>
                   <p className="text-xs text-slate-500 mt-1 truncate">{t.schoolOrClass}</p>
 
-                  {/* Progress / Champion Summary */}
                   <div className="mt-4 pt-4 border-t border-slate-100 text-xs">
                     {t.status === 'completed' && champion ? (
                       <div className="flex items-center justify-between gap-2 text-slate-700">
@@ -277,7 +285,6 @@ export function TournamentsOverview({
                     )}
                   </div>
 
-                  {/* Card Actions */}
                   <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <button
@@ -298,36 +305,48 @@ export function TournamentsOverview({
                       </button>
                     </div>
 
-                    {confirmDeleteId === t.id ? (
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onDeleteTournament(t.id);
-                            setConfirmDeleteId(null);
-                          }}
-                          className="px-2 py-1 text-xs font-semibold text-white bg-red-600 rounded hover:bg-red-700 cursor-pointer"
-                        >
-                          Sil
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="px-2 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
-                        >
-                          Vazgeç
-                        </button>
-                      </div>
-                    ) : (
+                    <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => setConfirmDeleteId(t.id)}
-                        className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg transition-colors cursor-pointer"
-                        aria-label="Turnuvayı sil"
+                        onClick={() => onCloneRoster(t)}
+                        className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg transition-colors cursor-pointer"
+                        title="Bu öğrenci kadrosuyla yeni turnuva aç"
+                        aria-label="Kadroyla yeni turnuva oluştur"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <CopyPlus className="w-4 h-4" />
                       </button>
-                    )}
+
+                      {confirmDeleteId === t.id ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onDeleteTournament(t.id);
+                              setConfirmDeleteId(null);
+                            }}
+                            className="px-2 py-1 text-xs font-semibold text-white bg-red-600 rounded hover:bg-red-700 cursor-pointer"
+                          >
+                            Sil
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                          >
+                            Vazgeç
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(t.id)}
+                          className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg transition-colors cursor-pointer"
+                          aria-label="Turnuvayı sil"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </article>

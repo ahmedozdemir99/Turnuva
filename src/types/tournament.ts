@@ -71,6 +71,7 @@ export interface Tournament {
   currentRound: number;
   scoring: ScoringRule;
   players: PlayerEntry[];
+  withdrawnPlayerIds?: string[];
   rounds: Round[];
   winnerId: string | null;
   podium: PodiumEntry[];

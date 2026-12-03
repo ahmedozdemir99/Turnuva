@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Award, Search, Trophy, User, X } from 'lucide-react';
-import { GAME_LIST, getGameLabel } from '../constants/games';
-import type { GameType, PlayerCareerStats, Tournament } from '../types/tournament';
-import { computeCareerStats } from '../utils/tournamentEngine';
+import { Download, Printer, Search, Trophy } from 'lucide-react';
+import { getGameLabel } from '../constants/games';
+import type { Tournament } from '../types/tournament';
+import { computeCareerStats, exportCareerArchiveCsv } from '../utils/tournamentEngine';
+import { User, Award, X } from 'lucide-react';
+import { GAME_LIST } from '../constants/games';
+import type { GameType, PlayerCareerStats } from '../types/tournament';
 
 interface PlayerArchiveViewProps {
   tournaments: Tournament[];
@@ -37,9 +40,22 @@ export function PlayerArchiveView({
     });
   }, [careerStats, gameFilter, searchQuery]);
 
+  const handleExportArchive = () => {
+    const csv = exportCareerArchiveCsv(filtered);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'zekalig-ogrenci-istatistik-arsivi.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-900">
             Öğrenci İstatistikleri ve Başarı Arşivi
@@ -49,7 +65,7 @@ export function PlayerArchiveView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 no-print">
           <select
             value={gameFilter}
             onChange={(e) => setGameFilter(e.target.value as 'all' | GameType)}
@@ -64,7 +80,7 @@ export function PlayerArchiveView({
             ))}
           </select>
 
-          <div className="relative w-full sm:w-60">
+          <div className="relative w-full sm:w-56">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -74,6 +90,25 @@ export function PlayerArchiveView({
               className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={handleExportArchive}
+            disabled={filtered.length === 0}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>CSV İndir</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Yazdır</span>
+          </button>
         </div>
       </div>
 
@@ -101,52 +136,84 @@ export function PlayerArchiveView({
                   <th className="py-3 px-3 text-right">Şampiyonluk</th>
                   <th className="py-3 px-3 text-right">Kürsü</th>
                   <th className="py-3 px-3 text-right">Maç (G/B/M)</th>
-                  <th className="py-3 px-4 text-right">Kazanma %</th>
+                  <th className="py-3 px-4 text-right">Performans</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
-                {filtered.map((p, index) => (
-                  <tr
-                    key={p.nameKey}
-                    onClick={() => setSelectedPlayer(p)}
-                    className="hover:bg-blue-50/40 transition-colors cursor-pointer"
-                  >
-                    <td className="py-3 px-4 font-mono tabular-nums font-semibold text-slate-500">
-                      {index + 1}.
-                    </td>
-                    <td className="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">
-                      {p.name}
-                    </td>
-                    <td className="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">
-                      {p.classroom}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums font-bold text-blue-700">
-                      {p.rating}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
-                      {p.tournamentsPlayed}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-amber-700">
-                      {p.championships > 0 ? (
-                        <span className="inline-flex items-center gap-1 justify-end">
-                          <Trophy className="w-3.5 h-3.5 text-amber-600" />
-                          <span>{p.championships}</span>
-                        </span>
-                      ) : (
-                        '0'
-                      )}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
-                      {p.podiums}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-xs text-slate-600 whitespace-nowrap">
-                      {p.totalMatches} ({p.wins}/{p.draws}/{p.losses})
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-slate-900">
-                      %{p.winRate}
-                    </td>
-                  </tr>
-                ))}
+                {filtered.map((p, index) => {
+                  const total = Math.max(1, p.totalMatches);
+                  const winPct = (p.wins / total) * 100;
+                  const drawPct = (p.draws / total) * 100;
+                  const lossPct = (p.losses / total) * 100;
+
+                  return (
+                    <tr
+                      key={p.nameKey}
+                      onClick={() => setSelectedPlayer(p)}
+                      className="hover:bg-blue-50/40 transition-colors cursor-pointer"
+                    >
+                      <td className="py-3 px-4 font-mono tabular-nums font-semibold text-slate-500">
+                        {index + 1}.
+                      </td>
+                      <td className="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">
+                        {p.name}
+                      </td>
+                      <td className="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">
+                        {p.classroom}
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums font-bold text-blue-700">
+                        {p.rating}
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
+                        {p.tournamentsPlayed}
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-amber-700">
+                        {p.championships > 0 ? (
+                          <span className="inline-flex items-center gap-1 justify-end">
+                            <Trophy className="w-3.5 h-3.5 text-amber-600" />
+                            <span>{p.championships}</span>
+                          </span>
+                        ) : (
+                          '0'
+                        )}
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">
+                        {p.podiums}
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums text-xs text-slate-600 whitespace-nowrap">
+                        {p.totalMatches} ({p.wins}/{p.draws}/{p.losses})
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="flex items-center justify-end gap-2.5">
+                          <div
+                            className="w-20 h-2 bg-slate-100 rounded-full overflow-hidden flex"
+                            title={`${p.wins} Galibiyet · ${p.draws} Beraberlik · ${p.losses} Mağlubiyet`}
+                          >
+                            {p.totalMatches > 0 && (
+                              <>
+                                <div
+                                  className="h-full bg-emerald-600"
+                                  style={{ width: `${winPct}%` }}
+                                />
+                                <div
+                                  className="h-full bg-amber-500"
+                                  style={{ width: `${drawPct}%` }}
+                                />
+                                <div
+                                  className="h-full bg-slate-300"
+                                  style={{ width: `${lossPct}%` }}
+                                />
+                              </>
+                            )}
+                          </div>
+                          <span className="font-mono tabular-nums font-semibold text-slate-900 w-10 text-right">
+                            %{p.winRate}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

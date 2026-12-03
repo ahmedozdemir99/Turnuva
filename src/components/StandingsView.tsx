@@ -30,6 +30,10 @@ export function StandingsView({
   }, [standings, searchQuery]);
 
   const gameLabel = getGameLabel(tournament.gameType, tournament.customGameName);
+  const withdrawnSet = useMemo(
+    () => new Set(tournament.withdrawnPlayerIds ?? []),
+    [tournament.withdrawnPlayerIds]
+  );
 
   const formatFormLabel = (code: 'W' | 'D' | 'L' | 'B') => {
     switch (code) {
@@ -132,12 +136,13 @@ export function StandingsView({
             <tbody className="divide-y divide-slate-100 text-sm">
               {filtered.map((row) => {
                 const isFirst = row.rank === 1;
+                const isWithdrawn = withdrawnSet.has(row.player.id);
                 return (
                   <tr
                     key={row.player.id}
                     className={`hover:bg-slate-50/80 transition-colors ${
                       isFirst && tournament.status === 'completed' ? 'bg-amber-50/30' : ''
-                    }`}
+                    } ${isWithdrawn ? 'opacity-65' : ''}`}
                   >
                     <td className="py-3 px-4 font-mono tabular-nums font-bold text-slate-900">
                       <span className="inline-flex items-center gap-1.5">
@@ -148,7 +153,12 @@ export function StandingsView({
                       </span>
                     </td>
                     <td className="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">
-                      {row.player.name}
+                      <span>{row.player.name}</span>
+                      {isWithdrawn && (
+                        <span className="ml-2 text-xs font-normal text-slate-500">
+                          (Çekildi)
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">
                       {row.player.classroom}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plus, Shuffle, Trash2, Users, X } from 'lucide-react';
 import { GAME_LIST } from '../constants/games';
 import type {
@@ -16,8 +16,14 @@ import {
 } from '../utils/tournamentEngine';
 import { GameThumbnail } from './GameThumbnail';
 
+export interface TournamentRosterPreset {
+  schoolOrClass: string;
+  players: { name: string; classroom: string }[];
+}
+
 interface CreateTournamentModalProps {
   isOpen: boolean;
+  initialPreset?: TournamentRosterPreset | null;
   onClose: () => void;
   onCreate: (tournament: Tournament) => Promise<void>;
 }
@@ -41,6 +47,7 @@ const SAMPLE_10_STUDENTS: { name: string; classroom: string }[] = [
 
 export function CreateTournamentModal({
   isOpen,
+  initialPreset,
   onClose,
   onCreate,
 }: CreateTournamentModalProps) {
@@ -61,6 +68,17 @@ export function CreateTournamentModal({
   const [showBulkInput, setShowBulkInput] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialPreset && initialPreset.players.length > 0) {
+      setSchoolOrClass(initialPreset.schoolOrClass);
+      setPlayers(initialPreset.players.map((p) => ({ ...p })));
+      setCustomRounds(suggestSwissRounds(initialPreset.players.length));
+      setTitle('');
+      setErrorMsg(null);
+    }
+  }, [isOpen, initialPreset]);
 
   const validPlayers = useMemo(
     () => players.filter((p) => p.name.trim().length > 0),

@@ -84,7 +84,6 @@ export function createEliminationBracket(players: PlayerEntry[]): Round[] {
   const rounds: Round[] = [];
   const createdAt = new Date().toISOString();
 
-  // Build rounds structure from Round 1 up to Final
   for (let r = 1; r <= totalRounds; r++) {
     const matchCount = bracketSize / Math.pow(2, r);
     const matches: Match[] = [];
@@ -99,7 +98,6 @@ export function createEliminationBracket(players: PlayerEntry[]): Round[] {
         const seed2 = seedOrder[m * 2 + 1];
         const entry1 = playerBySeed.get(seed1) ?? null;
         const entry2 = playerBySeed.get(seed2) ?? null;
-        // Ensure if only one exists, it's in player1Id so Bye is clean
         if (!entry1 && entry2) {
           p1 = entry2.id;
           p2 = null;
@@ -113,7 +111,6 @@ export function createEliminationBracket(players: PlayerEntry[]): Round[] {
       const nextMatchId = r < totalRounds ? `r${nextRound}-m${Math.floor(m / 2) + 1}` : undefined;
       const nextMatchSlot = r < totalRounds ? ((m % 2 === 0 ? 1 : 2) as 1 | 2) : undefined;
 
-      // Link Semi-Final losers to 3rd Place Match if >= 4 players
       const isSemiFinal = totalRounds >= 2 && r === totalRounds - 1 && sortedPlayers.length >= 4;
       const loserNextMatchId = isSemiFinal ? `r${totalRounds}-m2` : undefined;
       const loserNextMatchSlot = isSemiFinal ? ((m % 2 === 0 ? 1 : 2) as 1 | 2) : undefined;
@@ -132,7 +129,6 @@ export function createEliminationBracket(players: PlayerEntry[]): Round[] {
       });
     }
 
-    // Add 3rd Place Match alongside the Final if >= 4 players
     if (r === totalRounds && totalRounds >= 2 && sortedPlayers.length >= 4) {
       matches.push({
         id: `r${totalRounds}-m2`,
@@ -153,7 +149,7 @@ export function createEliminationBracket(players: PlayerEntry[]): Round[] {
     });
   }
 
-  // Auto-resolve Round 1 Byes (where one side is null)
+  // Auto-resolve Round 1 Byes
   const round1 = rounds[0];
   for (const match of round1.matches) {
     if (match.player1Id && !match.player2Id) {
@@ -246,11 +242,6 @@ function propagateEliminationMatch(rounds: Round[], match: Match): void {
 }
 
 export function computeStandings(tournament: Tournament): StandingRow[] {
-  const playerMap = new Map<string, PlayerEntry>();
-  for (const p of tournament.players) {
-    playerMap.set(p.id, p);
-  }
-
   interface Accumulator {
     played: number;
     wins: number;
@@ -264,6 +255,7 @@ export function computeStandings(tournament: Tournament): StandingRow[] {
     form: ('W' | 'D' | 'L' | 'B')[];
     opponents: { opponentId: string; outcome: 'W' | 'D' | 'L' }[];
     eliminatedInRound?: number;
+    headToHead: Map<string, number>; // opponentId -> net result (+1 win, -1 loss, 0 draw)
   }
 
   const stats = new Map<string, Accumulator>();
@@ -280,6 +272,7 @@ export function computeStandings(tournament: Tournament): StandingRow[] {
       blackCount: 0,
       form: [],
       opponents: [],
+      headToHead: new Map(),
     });
   }
 
@@ -336,6 +329,14 @@ export function computeStandings(tournament: Tournament): StandingRow[] {
         s2.form.push('L');
         s1.opponents.push({ opponentId: match.player2Id, outcome: 'W' });
         s2.opponents.push({ opponentId: match.player1Id, outcome: 'L' });
+        s1.headToHead.set(
+          match.player2Id,
+          (s1.headToHead.get(match.player2Id) ?? 0) + 1
+        );
+        s2.headToHead.set(
+          match.player1Id,
+          (s2.headToHead.get(match.player1Id) ?? 0) - 1
+        );
         if (tournament.format === 'elimination' && !match.isThirdPlaceMatch) {
           s2.eliminatedInRound = round.roundNumber;
         }
@@ -348,6 +349,14 @@ export function computeStandings(tournament: Tournament): StandingRow[] {
         s1.form.push('L');
         s2.opponents.push({ opponentId: match.player1Id, outcome: 'W' });
         s1.opponents.push({ opponentId: match.player2Id, outcome: 'L' });
+        s2.headToHead.set(
+          match.player1Id,
+          (s2.headToHead.get(match.player1Id) ?? 0) + 1
+        );
+        s1.headToHead.set(
+          match.player2Id,
+          (s1.headToHead.get(match.player2Id) ?? 0) - 1
+        );
         if (tournament.format === 'elimination' && !match.isThirdPlaceMatch) {
           s1.eliminatedInRound = round.roundNumber;
         }
@@ -355,7 +364,6 @@ export function computeStandings(tournament: Tournament): StandingRow[] {
     }
   }
 
-  // Compute Buchholz, Median-Buchholz & Sonneborn-Berger
   const rows: StandingRow[] = tournament.players.map((player) => {
     const s = stats.get(player.id)!;
     const oppScores = s.opponents.map((o) => stats.get(o.opponentId)?.points ?? 0);
@@ -418,7 +426,11 @@ export function computeStandings(tournament: Tournament): StandingRow[] {
           return 4;
         }
       }
-      return 10;
+      const elimRound = stats.get(playerId)?.eliminatedInRound;
+      if (elimRound !== undefined) {
+        return 100 - elimRound;
+      }
+      return 5;
     };
 
     rows.sort((a, b) => {
@@ -437,6 +449,9 @@ export function computeStandings(tournament: Tournament): StandingRow[] {
       if (b.sonnebornBerger !== a.sonnebornBerger) {
         return b.sonnebornBerger - a.sonnebornBerger;
       }
+      // Head-to-head tie-breaker when points, Buchholz & SB are tied
+      const h2h = stats.get(a.player.id)?.headToHead.get(b.player.id) ?? 0;
+      if (h2h !== 0) return -h2h;
       if (b.wins !== a.wins) return b.wins - a.wins;
       if (b.scoreDiff !== a.scoreDiff) return b.scoreDiff - a.scoreDiff;
       return a.player.seed - b.player.seed;
@@ -455,12 +470,13 @@ export function computeStandings(tournament: Tournament): StandingRow[] {
  * - Zero-rematch backtracking solver
  * - Fair White/Black color balance
  * - Automatic unique BAY assignment for odd player counts
+ * - Respects withdrawnPlayerIds (skipped from future pairings)
  */
 export function createSwissRound(tournament: Tournament): Round {
   const nextRoundNumber = tournament.rounds.length + 1;
   const createdAt = new Date().toISOString();
+  const withdrawnSet = new Set(tournament.withdrawnPlayerIds ?? []);
 
-  // Track historical opponents, bye history, and color balance
   const opponentsMap = new Map<string, Set<string>>();
   const playedCountMap = new Map<string, Map<string, number>>();
   const byeSet = new Set<string>();
@@ -497,18 +513,20 @@ export function createSwissRound(tournament: Tournament): Round {
   let orderedIds: string[];
   if (nextRoundNumber === 1) {
     orderedIds = [...tournament.players]
+      .filter((p) => !withdrawnSet.has(p.id))
       .sort((a, b) => a.seed - b.seed)
       .map((p) => p.id);
   } else {
     const standings = computeStandings(tournament);
-    orderedIds = standings.map((s) => s.player.id);
+    orderedIds = standings
+      .filter((s) => !withdrawnSet.has(s.player.id))
+      .map((s) => s.player.id);
   }
 
   let byePlayerId: string | null = null;
-  let pool = [...orderedIds];
+  const pool = [...orderedIds];
 
   if (pool.length % 2 === 1) {
-    // Lowest-ranked player who hasn't had a bye yet
     let byeIdx = -1;
     for (let i = pool.length - 1; i >= 0; i--) {
       if (!byeSet.has(pool[i])) {
@@ -532,13 +550,14 @@ export function createSwissRound(tournament: Tournament): Round {
       else pairs.push([b, a]);
     }
   } else {
-    // Backtracking Swiss solver preferring zero rematches & closest score proximity
-    const solvePairs = (remaining: string[], allowRematchCount: number): [string, string][] | null => {
+    const solvePairs = (
+      remaining: string[],
+      allowRematchCount: number
+    ): [string, string][] | null => {
       if (remaining.length === 0) return [];
       const first = remaining[0];
       const rest = remaining.slice(1);
 
-      // Sort candidates: prefer zero rematches, then minimal rank distance
       const candidates = rest.map((cand, idx) => ({
         id: cand,
         idx,
@@ -570,7 +589,6 @@ export function createSwissRound(tournament: Tournament): Round {
       const lastA = lastColor.get(a);
       const lastB = lastColor.get(b);
 
-      // Decide White (player1) vs Black (player2)
       let aIsWhite = true;
       if (balA !== balB) {
         aIsWhite = balA < balB;
@@ -676,7 +694,6 @@ export function recordMatchResultInTournament(
     propagateEliminationMatch(cloned.rounds, match);
   }
 
-  // Check if tournament is now automatically completed and declare winner
   if (isTournamentReadyToComplete(cloned)) {
     const podium = buildPodium(cloned);
     cloned.status = 'completed';
@@ -693,6 +710,36 @@ export function recordMatchResultInTournament(
   return cloned;
 }
 
+export function resetMatchResultInTournament(
+  tournament: Tournament,
+  matchId: string
+): Tournament {
+  const cloned: Tournament = JSON.parse(JSON.stringify(tournament));
+  const match = findMatchById(cloned.rounds, matchId);
+  if (!match || match.result?.isBye) return tournament;
+
+  match.status = 'pending';
+  match.result = undefined;
+
+  if (cloned.format === 'elimination') {
+    if (match.nextMatchId && match.nextMatchSlot) {
+      const next = findMatchById(cloned.rounds, match.nextMatchId);
+      if (next) clearDownstreamMatch(cloned.rounds, next, match.nextMatchSlot);
+    }
+    if (match.loserNextMatchId && match.loserNextMatchSlot) {
+      const loserNext = findMatchById(cloned.rounds, match.loserNextMatchId);
+      if (loserNext) clearDownstreamMatch(cloned.rounds, loserNext, match.loserNextMatchSlot);
+    }
+  }
+
+  cloned.status = 'active';
+  cloned.winnerId = null;
+  cloned.podium = [];
+  cloned.completedAt = undefined;
+
+  return cloned;
+}
+
 export function advanceSwissRoundInTournament(tournament: Tournament): Tournament {
   if (tournament.format !== 'swiss') return tournament;
   if (tournament.rounds.length >= tournament.totalRounds) return tournament;
@@ -703,12 +750,11 @@ export function advanceSwissRoundInTournament(tournament: Tournament): Tournamen
   }
 
   const nextRound = createSwissRound(tournament);
-  const updated: Tournament = {
+  return {
     ...tournament,
     currentRound: nextRound.roundNumber,
     rounds: [...tournament.rounds, nextRound],
   };
-  return updated;
 }
 
 export function computeCareerStats(tournaments: Tournament[]): PlayerCareerStats[] {
@@ -750,7 +796,6 @@ export function computeCareerStats(tournaments: Tournament[]): PlayerCareerStats
     return existing;
   };
 
-  // Sort tournaments chronologically for rating calculation
   const chronological = [...tournaments].sort(
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
   );
@@ -765,7 +810,6 @@ export function computeCareerStats(tournaments: Tournament[]): PlayerCareerStats
       playerIdToKey.set(p.id, career.nameKey);
     }
 
-    // Track podiums for completed tournaments
     if (t.status === 'completed') {
       for (const entry of t.podium) {
         const key = normalizeKey(entry.playerName);
@@ -782,7 +826,6 @@ export function computeCareerStats(tournaments: Tournament[]): PlayerCareerStats
       }
     }
 
-    // Process every completed non-bye match for Elo & W/D/L
     for (const round of t.rounds) {
       for (const match of round.matches) {
         if (match.status !== 'completed' || !match.result || match.result.isBye) continue;
@@ -897,6 +940,41 @@ export function exportStandingsCsv(tournament: Tournament): string {
     ].join(';')
   );
 
-  // UTF-8 BOM for proper Turkish character rendering in Excel
+  return '\uFEFF' + [header, ...lines].join('\n');
+}
+
+export function exportCareerArchiveCsv(players: PlayerCareerStats[]): string {
+  const header = [
+    'Sıra',
+    'Öğrenci Adı',
+    'Sınıf / Şube',
+    'Okul Reytingi',
+    'Turnuva Sayısı',
+    'Şampiyonluk',
+    'Kürsü',
+    'Toplam Maç',
+    'Galibiyet',
+    'Beraberlik',
+    'Mağlubiyet',
+    'Kazanma Oranı (%)',
+  ].join(';');
+
+  const lines = players.map((p, idx) =>
+    [
+      idx + 1,
+      `"${p.name.replace(/"/g, '""')}"`,
+      `"${p.classroom.replace(/"/g, '""')}"`,
+      p.rating,
+      p.tournamentsPlayed,
+      p.championships,
+      p.podiums,
+      p.totalMatches,
+      p.wins,
+      p.draws,
+      p.losses,
+      p.winRate,
+    ].join(';')
+  );
+
   return '\uFEFF' + [header, ...lines].join('\n');
 }

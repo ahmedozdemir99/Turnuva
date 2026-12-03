@@ -23,13 +23,20 @@
 }
 
 @media print {
+  body {
+    background-color: #ffffff !important;
+  }
   aside,
-  header button,
+  header,
   .no-print {
     display: none !important;
+  }
+  .lg\:pl-64 {
+    padding-left: 0 !important;
   }
   main {
     padding: 0 !important;
     margin: 0 !important;
+    max-width: 100% !important;
   }
 }
