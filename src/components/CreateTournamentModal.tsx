@@ -1,0 +1,614 @@
+import { useMemo, useState } from 'react';
+import { Plus, Shuffle, Trash2, Users, X } from 'lucide-react';
+import { GAME_LIST } from '../constants/games';
+import type {
+  GameType,
+  PlayerEntry,
+  ScoringRule,
+  Tournament,
+  TournamentFormat,
+} from '../types/tournament';
+import {
+  createEliminationBracket,
+  createSwissRound,
+  getDefaultScoring,
+  suggestSwissRounds,
+} from '../utils/tournamentEngine';
+import { GameThumbnail } from './GameThumbnail';
+
+interface CreateTournamentModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onCreate: (tournament: Tournament) => Promise<void>;
+}
+
+const SAMPLE_8_STUDENTS: { name: string; classroom: string }[] = [
+  { name: 'Ada Karaca', classroom: '7-A' },
+  { name: 'Bora Yıldırım', classroom: '7-A' },
+  { name: 'Cemre Aydın', classroom: '7-B' },
+  { name: 'Doruk Aktaş', classroom: '7-B' },
+  { name: 'Eylül Şimşek', classroom: '7-A' },
+  { name: 'Furkan Kaya', classroom: '7-C' },
+  { name: 'Gökçe Demir', classroom: '7-C' },
+  { name: 'Hakan Tunç', classroom: '7-B' },
+];
+
+const SAMPLE_10_STUDENTS: { name: string; classroom: string }[] = [
+  ...SAMPLE_8_STUDENTS,
+  { name: 'İpek Koçak', classroom: '7-A' },
+  { name: 'Kuzey Özkan', classroom: '7-C' },
+];
+
+export function CreateTournamentModal({
+  isOpen,
+  onClose,
+  onCreate,
+}: CreateTournamentModalProps) {
+  const [title, setTitle] = useState('');
+  const [schoolOrClass, setSchoolOrClass] = useState('');
+  const [gameType, setGameType] = useState<GameType>('mangala');
+  const [customGameName, setCustomGameName] = useState('');
+  const [format, setFormat] = useState<TournamentFormat>('swiss');
+  const [scoring, setScoring] = useState<ScoringRule>(() => getDefaultScoring('mangala'));
+  const [customRounds, setCustomRounds] = useState<number>(3);
+  const [players, setPlayers] = useState<{ name: string; classroom: string }[]>([
+    { name: '', classroom: '' },
+    { name: '', classroom: '' },
+  ]);
+  const [newName, setNewName] = useState('');
+  const [newClassroom, setNewClassroom] = useState('');
+  const [bulkText, setBulkText] = useState('');
+  const [showBulkInput, setShowBulkInput] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const validPlayers = useMemo(
+    () => players.filter((p) => p.name.trim().length > 0),
+    [players]
+  );
+
+  if (!isOpen) return null;
+
+  const handleSelectGame = (nextGame: GameType) => {
+    setGameType(nextGame);
+    setScoring(getDefaultScoring(nextGame));
+  };
+
+  const handleSelectFormat = (nextFormat: TournamentFormat) => {
+    setFormat(nextFormat);
+    if (nextFormat === 'elimination') {
+      setScoring((prev) => ({ ...prev, allowDraw: false, draw: 0 }));
+    } else {
+      setScoring(getDefaultScoring(gameType));
+    }
+  };
+
+  const handleAddSinglePlayer = () => {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    setPlayers((prev) => [
+      ...prev.filter((p) => p.name.trim().length > 0),
+      { name: trimmed, classroom: newClassroom.trim() },
+    ]);
+    setNewName('');
+    setErrorMsg(null);
+  };
+
+  const handleApplyBulk = () => {
+    const lines = bulkText
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) return;
+
+    const parsed = lines.map((line) => {
+      const sepMatch = line.split(/[-–|,;]+/);
+      if (sepMatch.length >= 2) {
+        return {
+          name: sepMatch[0].trim(),
+          classroom: sepMatch.slice(1).join(' ').trim(),
+        };
+      }
+      return { name: line, classroom: schoolOrClass.trim() };
+    });
+
+    setPlayers((prev) => [
+      ...prev.filter((p) => p.name.trim().length > 0),
+      ...parsed,
+    ]);
+    setBulkText('');
+    setShowBulkInput(false);
+    setErrorMsg(null);
+  };
+
+  const handleLoadSample = (sample: { name: string; classroom: string }[]) => {
+    setPlayers(sample.map((s) => ({ ...s })));
+    setCustomRounds(suggestSwissRounds(sample.length));
+    setErrorMsg(null);
+  };
+
+  const handleShufflePlayers = () => {
+    const filled = players.filter((p) => p.name.trim().length > 0);
+    for (let i = filled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [filled[i], filled[j]] = [filled[j], filled[i]];
+    }
+    setPlayers(filled);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanedPlayers = players
+      .map((p) => ({ name: p.name.trim(), classroom: p.classroom.trim() }))
+      .filter((p) => p.name.length > 0);
+
+    if (!title.trim()) {
+      setErrorMsg('Lütfen turnuva adını girin.');
+      return;
+    }
+    if (cleanedPlayers.length < 2) {
+      setErrorMsg('Turnuva başlatmak için en az 2 öğrenci eklemelisiniz.');
+      return;
+    }
+    if (gameType === 'diger' && !customGameName.trim()) {
+      setErrorMsg('Lütfen özel oyun adını yazın.');
+      return;
+    }
+
+    const normalizedNames = cleanedPlayers.map((p) => p.name.toLocaleLowerCase('tr-TR'));
+    const uniqueNames = new Set(normalizedNames);
+    if (uniqueNames.size !== normalizedNames.length) {
+      setErrorMsg('Aynı isimde birden fazla öğrenci görünüyor. Lütfen adları ayırt edici yazın.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMsg(null);
+
+    try {
+      const id = `trn-${Date.now()}`;
+      const playerEntries: PlayerEntry[] = cleanedPlayers.map((p, idx) => ({
+        id: `${id}-p${idx + 1}`,
+        name: p.name,
+        classroom: p.classroom || schoolOrClass.trim() || 'Genel',
+        seed: idx + 1,
+      }));
+
+      const totalRounds =
+        format === 'swiss'
+          ? Math.max(1, Math.min(cleanedPlayers.length - 1, customRounds))
+          : Math.ceil(Math.log2(Math.max(2, playerEntries.length)));
+
+      const baseTournament: Tournament = {
+        id,
+        title: title.trim(),
+        schoolOrClass: schoolOrClass.trim() || 'Okul Turnuvası',
+        gameType,
+        customGameName: gameType === 'diger' ? customGameName.trim() : undefined,
+        format,
+        status: 'active',
+        totalRounds,
+        currentRound: 1,
+        scoring: format === 'elimination' ? { win: 1, draw: 0, loss: 0, allowDraw: false } : scoring,
+        players: playerEntries,
+        rounds: [],
+        winnerId: null,
+        podium: [],
+        createdAt: new Date().toISOString(),
+      };
+
+      if (format === 'swiss') {
+        baseTournament.rounds = [createSwissRound(baseTournament)];
+      } else {
+        baseTournament.rounds = createEliminationBracket(playerEntries);
+        baseTournament.totalRounds = baseTournament.rounds.length;
+      }
+
+      await onCreate(baseTournament);
+      onClose();
+    } catch {
+      setErrorMsg('Turnuva oluşturulurken bir hata oluştu. Lütfen tekrar deneyin.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-tournament-title"
+    >
+      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 shrink-0">
+          <div>
+            <h2 id="create-tournament-title" className="text-lg font-bold text-slate-900">
+              Yeni Zeka Oyunları Turnuvası Oluştur
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Oyun branşını, fikstür usulünü ve katılımcı listesini belirleyip hemen ilk turu başlatın.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+            aria-label="Kapat"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-6">
+          {/* 1. Basic Info */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                Turnuva Adı
+              </label>
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Örn: 7-A Sınıfı Mangala Şampiyonası"
+                className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                Okul / Sınıf / Kulüp Bilgisi
+              </label>
+              <input
+                type="text"
+                value={schoolOrClass}
+                onChange={(e) => setSchoolOrClass(e.target.value)}
+                placeholder="Örn: Atatürk Ortaokulu · 7. Sınıflar"
+                className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+              />
+            </div>
+          </div>
+
+          {/* 2. Game Selection */}
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">
+              Zeka Oyunu Branşı
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              {GAME_LIST.map((g) => {
+                const selected = gameType === g.id;
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => handleSelectGame(g.id)}
+                    className={`text-left rounded-lg border overflow-hidden transition-colors cursor-pointer ${
+                      selected
+                        ? 'border-blue-600 ring-2 ring-blue-600/20 bg-blue-50/30'
+                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                    }`}
+                  >
+                    <GameThumbnail gameType={g.id} className="w-full aspect-[4/3]" />
+                    <div className="p-2.5">
+                      <div className="text-xs font-semibold text-slate-900 truncate">
+                        {g.label}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            {gameType === 'diger' && (
+              <div className="mt-3">
+                <input
+                  type="text"
+                  value={customGameName}
+                  onChange={(e) => setCustomGameName(e.target.value)}
+                  placeholder="Oyun adını yazın (örn: Reversi, Abluka, Q-Bitz)"
+                  className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* 3. Format & Rules */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Turnuva Sistemi
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleSelectFormat('swiss')}
+                  className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                    format === 'swiss'
+                      ? 'border-blue-600 bg-blue-50/50 text-slate-900'
+                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  <div className="text-sm font-semibold">İsviçre Usulü</div>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    Herkes elenmeden eşit tur oynar, Buchholz puanlı
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSelectFormat('elimination')}
+                  className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                    format === 'elimination'
+                      ? 'border-blue-600 bg-blue-50/50 text-slate-900'
+                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  <div className="text-sm font-semibold">Tek Eleme Usulü</div>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    Klasik eleme ağacı, 3.lük maçı ve hızlı final
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {format === 'swiss' ? (
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                    Toplam Tur Sayısı (Önerilen: {suggestSwissRounds(Math.max(4, validPlayers.length))})
+                  </label>
+                  <div className="flex items-center gap-2">
+                    {[3, 4, 5, 6, 7].map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setCustomRounds(r)}
+                        className={`px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg border transition-colors cursor-pointer ${
+                          customRounds === r
+                            ? 'border-blue-600 bg-blue-600 text-white font-semibold'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        {r} Tur
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-700">
+                  <label className="flex items-center gap-1.5">
+                    <span>Galibiyet:</span>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="1"
+                      max="10"
+                      value={scoring.win}
+                      onChange={(e) =>
+                        setScoring((s) => ({ ...s, win: Number(e.target.value) || 1 }))
+                      }
+                      className="w-16 px-2 py-1 border border-slate-300 rounded font-mono tabular-nums"
+                    />
+                  </label>
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={scoring.allowDraw}
+                      onChange={(e) =>
+                        setScoring((s) => ({
+                          ...s,
+                          allowDraw: e.target.checked,
+                          draw: e.target.checked ? (s.draw || 0.5) : 0,
+                        }))
+                      }
+                      className="rounded border-slate-300 text-blue-600"
+                    />
+                    <span>Beraberlik:</span>
+                  </label>
+                  {scoring.allowDraw && (
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      max="5"
+                      value={scoring.draw}
+                      onChange={(e) =>
+                        setScoring((s) => ({ ...s, draw: Number(e.target.value) || 0 }))
+                      }
+                      className="w-16 px-2 py-1 border border-slate-300 rounded font-mono tabular-nums"
+                    />
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 flex flex-col justify-center">
+                <div className="text-sm font-semibold text-slate-900">
+                  Otomatik Eleme Ağacı ve BAY Desteği
+                </div>
+                <p className="text-xs text-slate-600 mt-1">
+                  Katılımcı sayısı 2&apos;nin kuvveti değilse (örn. 6 veya 10 öğrenci), ilk turda üst sıralara otomatik BAY tanımlanır. 4 ve üzeri katılımda 3.lük maçı da otomatik açılır.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* 4. Participants */}
+          <div className="pt-2 border-t border-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-slate-600" />
+                <span className="text-sm font-semibold text-slate-900">
+                  Katılımcı Öğrenciler ({validPlayers.length})
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleLoadSample(SAMPLE_8_STUDENTS)}
+                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  8 Öğrenci Örneği
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleLoadSample(SAMPLE_10_STUDENTS)}
+                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  10 Öğrenci (BAY&apos;lı)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowBulkInput((v) => !v)}
+                  className="px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  {showBulkInput ? 'Tekli Girişe Dön' : 'Toplu Liste Yapıştır'}
+                </button>
+                {validPlayers.length >= 2 && (
+                  <button
+                    type="button"
+                    onClick={handleShufflePlayers}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <Shuffle className="w-3.5 h-3.5" />
+                    <span>Kura Karıştır</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {showBulkInput ? (
+              <div className="space-y-2 mb-4">
+                <textarea
+                  rows={4}
+                  value={bulkText}
+                  onChange={(e) => setBulkText(e.target.value)}
+                  placeholder={'Her satıra bir öğrenci yazın:\nAli Yılmaz - 6/A\nAyşe Demir - 6/B\nMehmet Kaya - 6/A'}
+                  className="w-full p-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleApplyBulk}
+                    className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 cursor-pointer"
+                  >
+                    Listeye Ekle
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row gap-2 mb-3">
+                <input
+                  type="text"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddSinglePlayer();
+                    }
+                  }}
+                  placeholder="Öğrenci Adı Soyadı"
+                  className="flex-1 px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+                <input
+                  type="text"
+                  value={newClassroom}
+                  onChange={(e) => setNewClassroom(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddSinglePlayer();
+                    }
+                  }}
+                  placeholder="Sınıf (örn: 6-B)"
+                  className="w-full sm:w-32 px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddSinglePlayer}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Ekle</span>
+                </button>
+              </div>
+            )}
+
+            {/* Editable player rows */}
+            {players.length > 0 && (
+              <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-52 overflow-y-auto">
+                {players.map((p, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center gap-2 px-3 py-2 text-sm bg-white"
+                  >
+                    <span className="w-7 text-xs font-mono tabular-nums text-slate-400">
+                      {idx + 1}.
+                    </span>
+                    <input
+                      type="text"
+                      value={p.name}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPlayers((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, name: val } : item))
+                        );
+                      }}
+                      placeholder={`Öğrenci ${idx + 1}`}
+                      className="flex-1 px-2 py-1 text-sm border border-transparent hover:border-slate-200 focus:border-blue-600 rounded focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={p.classroom}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPlayers((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, classroom: val } : item
+                          )
+                        );
+                      }}
+                      placeholder="Sınıf"
+                      className="w-24 px-2 py-1 text-xs border border-transparent hover:border-slate-200 focus:border-blue-600 rounded focus:outline-none text-slate-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPlayers((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="p-1.5 text-slate-400 hover:text-red-600 rounded transition-colors cursor-pointer"
+                      aria-label="Öğrenciyi çıkar"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {errorMsg && (
+            <div className="px-4 py-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">
+              {errorMsg}
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+            >
+              İptal
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-5 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              {isSubmitting ? 'Oluşturuluyor...' : 'Turnuvayı Başlat ve Fikstürü Kur'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

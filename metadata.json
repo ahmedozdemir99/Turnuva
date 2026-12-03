@@ -1,0 +1,6 @@
+{
+  "name": "ZekaLig — Akıllı Zeka Oyunları Turnuva Yöneticisi",
+  "description": "Mangala, Satranç, Pentago ve Koridor gibi zeka oyunları için okul ve sınıf içi İsviçre ile eleme usulü fikstür oluşturan, canlı puan tablosu sunan ve kazananı otomatik ilan eden turnuva yönetim platformu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

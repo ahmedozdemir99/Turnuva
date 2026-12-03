@@ -1,0 +1,481 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  BarChart3,
+  GitBranch,
+  LayoutGrid,
+  Menu,
+  Plus,
+  Trophy,
+  Users,
+  X,
+} from 'lucide-react';
+import { CreateTournamentModal } from './components/CreateTournamentModal';
+import { FixtureView } from './components/FixtureView';
+import { PlayerArchiveView } from './components/PlayerArchiveView';
+import { StandingsView } from './components/StandingsView';
+import { TournamentsOverview } from './components/TournamentsOverview';
+import { getGameLabel } from './constants/games';
+import { createInitialSeedTournaments } from './data/seedData';
+import type { Tournament } from './types/tournament';
+import {
+  advanceSwissRoundInTournament,
+  exportStandingsCsv,
+  recordMatchResultInTournament,
+} from './utils/tournamentEngine';
+
+type WorkspaceTab = 'overview' | 'fixture' | 'standings' | 'archive';
+
+const STORAGE_FALLBACK_KEY = 'zekalig_tournaments_v1';
+
+export default function App() {
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [activeTournamentId, setActiveTournamentId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [announcementToast, setAnnouncementToast] = useState<string | null>(null);
+
+  // Load tournaments from backend API (with local fallback if offline)
+  useEffect(() => {
+    let mounted = true;
+    async function load() {
+      try {
+        const res = await fetch('/api/tournaments');
+        if (!res.ok) throw new Error('API error');
+        const data = (await res.json()) as { tournaments: Tournament[] };
+        if (!mounted) return;
+        const list = Array.isArray(data.tournaments) ? data.tournaments : [];
+        setTournaments(list);
+        localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(list));
+        if (list.length > 0) {
+          setActiveTournamentId(list[0].id);
+        }
+      } catch {
+        if (!mounted) return;
+        const cached = localStorage.getItem(STORAGE_FALLBACK_KEY);
+        if (cached) {
+          try {
+            const parsed = JSON.parse(cached) as Tournament[];
+            setTournaments(parsed);
+            if (parsed.length > 0) setActiveTournamentId(parsed[0].id);
+            setIsLoading(false);
+            return;
+          } catch {
+            // ignore parse error
+          }
+        }
+        const seeded = createInitialSeedTournaments();
+        setTournaments(seeded);
+        localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(seeded));
+        if (seeded.length > 0) setActiveTournamentId(seeded[0].id);
+      } finally {
+        if (mounted) setIsLoading(false);
+      }
+    }
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Auto-dismiss winner announcement toast
+  useEffect(() => {
+    if (!announcementToast) return;
+    const timer = window.setTimeout(() => setAnnouncementToast(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [announcementToast]);
+
+  const activeTournament = useMemo(
+    () => tournaments.find((t) => t.id === activeTournamentId) ?? tournaments[0] ?? null,
+    [tournaments, activeTournamentId]
+  );
+
+  const persistUpdate = useCallback(async (updated: Tournament) => {
+    setTournaments((prev) => {
+      const next = prev.map((t) => (t.id === updated.id ? updated : t));
+      localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(next));
+      return next;
+    });
+    try {
+      await fetch(`/api/tournaments/${encodeURIComponent(updated.id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updated),
+      });
+    } catch {
+      // localStorage already updated
+    }
+  }, []);
+
+  const handleCreateTournament = useCallback(async (newTournament: Tournament) => {
+    setTournaments((prev) => {
+      const next = [newTournament, ...prev];
+      localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(next));
+      return next;
+    });
+    setActiveTournamentId(newTournament.id);
+    setActiveTab('fixture');
+
+    try {
+      await fetch('/api/tournaments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newTournament),
+      });
+    } catch {
+      // localStorage already updated
+    }
+  }, []);
+
+  const handleDeleteTournament = useCallback(
+    async (id: string) => {
+      setTournaments((prev) => {
+        const next = prev.filter((t) => t.id !== id);
+        localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(next));
+        if (activeTournamentId === id) {
+          setActiveTournamentId(next[0]?.id ?? null);
+        }
+        return next;
+      });
+      try {
+        await fetch(`/api/tournaments/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+        });
+      } catch {
+        // localStorage already updated
+      }
+    },
+    [activeTournamentId]
+  );
+
+  const handleRecordResult = useCallback(
+    async (
+      matchId: string,
+      input: {
+        winnerId: string | null;
+        isDraw: boolean;
+        scoreP1?: number;
+        scoreP2?: number;
+      }
+    ) => {
+      if (!activeTournament) return;
+      const wasCompleted = activeTournament.status === 'completed';
+      const updated = recordMatchResultInTournament(activeTournament, matchId, input);
+      await persistUpdate(updated);
+
+      if (!wasCompleted && updated.status === 'completed' && updated.podium[0]) {
+        setAnnouncementToast(
+          `${updated.title} tamamlandı! Şampiyon otomatik ilan edildi: ${updated.podium[0].playerName}`
+        );
+      }
+    },
+    [activeTournament, persistUpdate]
+  );
+
+  const handleAdvanceSwissRound = useCallback(async () => {
+    if (!activeTournament) return;
+    const updated = advanceSwissRoundInTournament(activeTournament);
+    await persistUpdate(updated);
+  }, [activeTournament, persistUpdate]);
+
+  const handleExportCsv = useCallback(() => {
+    if (!activeTournament) return;
+    const csv = exportStandingsCsv(activeTournament);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const safeName = activeTournament.title
+      .toLocaleLowerCase('tr-TR')
+      .replace(/[^a-z0-9ğüşıöç]+/gi, '-')
+      .replace(/^-|-$/g, '');
+    link.download = `${safeName || 'turnuva'}-puan-tablosu.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }, [activeTournament]);
+
+  const handlePrint = useCallback(() => {
+    window.print();
+  }, []);
+
+  const navItems: { id: WorkspaceTab; label: string; icon: typeof LayoutGrid }[] = [
+    { id: 'overview', label: 'Turnuvalar', icon: LayoutGrid },
+    { id: 'fixture', label: 'Fikstür ve Maçlar', icon: GitBranch },
+    { id: 'standings', label: 'Canlı Puan Tablosu', icon: BarChart3 },
+    { id: 'archive', label: 'Oyuncu Arşivi', icon: Users },
+  ];
+
+  const currentTabTitle =
+    navItems.find((item) => item.id === activeTab)?.label ?? 'Turnuvalar';
+
+  const renderSidebarContent = () => (
+    <div className="flex flex-col h-full">
+      <div className="px-5 h-16 flex items-center border-b border-slate-200 shrink-0">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('overview');
+            setMobileMenuOpen(false);
+          }}
+          className="text-xl font-extrabold tracking-tight text-slate-900 font-display whitespace-nowrap cursor-pointer"
+        >
+          ZekaLig
+        </button>
+      </div>
+
+      <nav className="p-3 space-y-1" aria-label="Ana menü">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          const isDisabled =
+            (item.id === 'fixture' || item.id === 'standings') && !activeTournament;
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              disabled={isDisabled}
+              onClick={() => {
+                setActiveTab(item.id);
+                setMobileMenuOpen(false);
+              }}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                isActive
+                  ? 'bg-slate-900 text-white'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Active Tournament Switcher */}
+      <div className="mt-4 px-3 flex-1 overflow-y-auto border-t border-slate-200 pt-4">
+        <div className="px-2 text-xs font-semibold text-slate-500 mb-2">
+          Kayıtlı Turnuvalar
+        </div>
+        {tournaments.length === 0 ? (
+          <div className="px-2 py-3 text-xs text-slate-400">
+            Henüz turnuva oluşturulmadı.
+          </div>
+        ) : (
+          <div className="space-y-1">
+            {tournaments.map((t) => {
+              const selected = activeTournament?.id === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTournamentId(t.id);
+                    if (activeTab === 'overview' || activeTab === 'archive') {
+                      setActiveTab('fixture');
+                    }
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`w-full text-left px-3 py-2 rounded-lg transition-colors cursor-pointer ${
+                    selected
+                      ? 'bg-blue-50 text-blue-900 border border-blue-200'
+                      : 'text-slate-700 hover:bg-slate-100 border border-transparent'
+                  }`}
+                >
+                  <div className="text-xs font-semibold truncate">{t.title}</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5 truncate">
+                    {getGameLabel(t.gameType, t.customGameName)} ·{' '}
+                    {t.status === 'completed' ? 'Tamamlandı' : `${t.currentRound}. Tur`}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="p-4 border-t border-slate-200 text-[11px] text-slate-500">
+        Okul ve Sınıf Zeka Oyunları Turnuva Sistemi
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen flex bg-slate-50 text-slate-900">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">
+        {renderSidebarContent()}
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-900/50"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative w-72 max-w-[85vw] bg-white h-full border-r border-slate-200 z-10">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="absolute top-4 right-4 p-1.5 text-slate-500 hover:text-slate-900 rounded-lg cursor-pointer"
+              aria-label="Menüyü kapat"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            {renderSidebarContent()}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+        {/* Top Bar Contract: Breadcrumb on Left — 1 Primary Action on Right */}
+        <header className="sticky top-0 z-20 h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-8">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900 rounded-lg cursor-pointer"
+              aria-label="Menüyü aç"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-2 text-sm min-w-0 truncate">
+              <span className="font-semibold text-slate-900 shrink-0 lg:hidden">
+                ZekaLig
+              </span>
+              <span className="text-slate-300 lg:hidden" aria-hidden="true">
+                /
+              </span>
+              <span className="font-medium text-slate-500 shrink-0">
+                {currentTabTitle}
+              </span>
+              {activeTournament &&
+                (activeTab === 'fixture' || activeTab === 'standings') && (
+                  <>
+                    <span className="text-slate-300 shrink-0" aria-hidden="true">
+                      /
+                    </span>
+                    <span className="font-semibold text-slate-900 truncate">
+                      {activeTournament.title}
+                    </span>
+                  </>
+                )}
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsCreateOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Yeni Turnuva</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Winner Declaration Toast */}
+        {announcementToast && (
+          <div className="bg-emerald-700 text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-4 no-print">
+            <div className="flex items-center gap-2.5 text-sm font-medium">
+              <Trophy className="w-4 h-4 text-amber-300 shrink-0" />
+              <span>{announcementToast}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAnnouncementToast(null)}
+              className="text-white/80 hover:text-white p-1 cursor-pointer"
+              aria-label="Bildirimi kapat"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Viewport Content */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1280px] w-full mx-auto">
+          {isLoading ? (
+            <div className="space-y-6 animate-pulse">
+              <div className="h-24 bg-white border border-slate-200 rounded-xl" />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div className="h-72 bg-white border border-slate-200 rounded-xl" />
+                <div className="h-72 bg-white border border-slate-200 rounded-xl" />
+                <div className="h-72 bg-white border border-slate-200 rounded-xl" />
+              </div>
+            </div>
+          ) : (
+            <>
+              {activeTab === 'overview' && (
+                <TournamentsOverview
+                  tournaments={tournaments}
+                  activeTournamentId={activeTournament?.id ?? null}
+                  onSelectTournament={(id, tab) => {
+                    setActiveTournamentId(id);
+                    setActiveTab(tab);
+                  }}
+                  onOpenCreate={() => setIsCreateOpen(true)}
+                  onDeleteTournament={handleDeleteTournament}
+                />
+              )}
+
+              {activeTab === 'fixture' &&
+                (activeTournament ? (
+                  <FixtureView
+                    tournament={activeTournament}
+                    onRecordResult={handleRecordResult}
+                    onAdvanceSwissRound={handleAdvanceSwissRound}
+                    onExportCsv={handleExportCsv}
+                    onPrint={handlePrint}
+                  />
+                ) : (
+                  <div className="bg-white border border-slate-200 rounded-xl p-12 text-center">
+                    <p className="text-sm text-slate-600">
+                      Fikstür görüntülemek için önce bir turnuva seçin veya oluşturun.
+                    </p>
+                  </div>
+                ))}
+
+              {activeTab === 'standings' &&
+                (activeTournament ? (
+                  <StandingsView
+                    tournament={activeTournament}
+                    onExportCsv={handleExportCsv}
+                    onPrint={handlePrint}
+                  />
+                ) : (
+                  <div className="bg-white border border-slate-200 rounded-xl p-12 text-center">
+                    <p className="text-sm text-slate-600">
+                      Puan tablosu için önce bir turnuva seçin veya oluşturun.
+                    </p>
+                  </div>
+                ))}
+
+              {activeTab === 'archive' && (
+                <PlayerArchiveView
+                  tournaments={tournaments}
+                  onOpenTournament={(id) => {
+                    setActiveTournamentId(id);
+                    setActiveTab('standings');
+                  }}
+                />
+              )}
+            </>
+          )}
+        </main>
+      </div>
+
+      <CreateTournamentModal
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        onCreate={handleCreateTournament}
+      />
+    </div>
+  );
+}
