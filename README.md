@@ -13,11 +13,21 @@ Uygulamayı yüklemek için üst menüde **Yükle** düğmesini kullanın.
 - Cloudflare Workers ayarlarında `ZEKALIG_TEACHER_PASSWORD` adlı bir **Secret** tanımlayın. 16–200 karakter kullanın. Node.js sürümünde aynı adı bir çalışma zamanı ortam değişkeni olarak tanımlayın. Bu değer tarayıcıya ve depoya girilmez.
 - Öğretmen girişi `/?yonetim=1` adresinden açılır. Bu oturumla öğrenci kodları oluşturulabilir, sonuçlar incelenebilir ve fikstür yönetilebilir. Öğrenci kodu yenilenirse eski kod ve mevcut öğrenci oturumları geçersiz olur.
 - Öğrenciler kodla giriş yaptıktan sonra tamamladıkları Oyun Salonu oyunlarının sonuçları öğretmene iletilir. Misafir oyunları istatistiğe eklenmez. Oyun Salonu kayıtları alıştırma takibi içindir.
-- Cloudflare öğrenci hesapları ve sonuçlarını bir Durable Object içinde tutar. Node.js sürümü verileri `data/classroom.sqlite` dosyasında saklar. Node sunucusunda, veri dizininin yeniden başlatmalar sonrasında kalıcı olması için kalıcı depolama bağlayın.
+- Cloudflare sürümü öğrenci hesaplarını ve sonuçlarını bir Durable Object içinde tutar. Wrangler, öğretmen şifresi tanımlanana kadar yeni Cloudflare yayınına geçmez. Yerel Node.js sürümü `data/classroom.sqlite` dosyasını kullanır.
+
+### Google AI Studio ve Cloud Run
+
+1. AI Studio Build projesinde GitHub üzerinden `ahmedozdemir99/Turnuva` deposunun `main` dalındaki güncel sürümü alın.
+2. **Settings → Secrets** bölümünde `ZEKALIG_TEACHER_PASSWORD` tanımlayın. Bu değer yalnızca sunucu ortamına verilir.
+3. Firestore'da Native mode bir veritabanı oluşturun. Uygulamanın sunucu ortamında `ZEKALIG_FIRESTORE_PROJECT` değişkenine proje kimliğini yazın. Varsayılan veritabanı yerine adlandırılmış bir veritabanı kullanıyorsanız `ZEKALIG_FIRESTORE_DATABASE` değişkenini de ayarlayın.
+4. Yayınlanan Cloud Run hizmetinin servis hesabına Firestore projesinde **Cloud Datastore User** (`roles/datastore.user`) izni verin. Uygulama bu servis hesabıyla bağlanır. Firestore'u üretim kurallarıyla oluşturun ve `zekalig` koleksiyonuna istemciden doğrudan erişim vermeyin.
+5. AI Studio'dan **Publish** seçeneğiyle yayımlayın. Yayın adresinde `/?yonetim=1` yoluyla öğretmen panelini açın ve bir deneme öğrenci koduyla akışı kontrol edin.
+
+Firestore etkin olduğunda öğrenci sonuçları, turnuvalar ve çevrimiçi odalar sunucu yeniden başlatılsa da saklanır. Cloud Run, Firestore yapılandırması yoksa öğretmen girişini kapalı tutar. Cloudflare'daki mevcut kayıtlar Google yayınına otomatik taşınmaz. Firestore'da `rooms`, `sessions` ve `loginAttempts` koleksiyon grupları için `expiresAt` alanında TTL etkinleştirilebilir.
 
 ## Oyun Salonu
 
 - Satranç, Mangala, Döner Sıra ve Yol Yarışı bilgisayara karşı veya oda koduyla iki kişi oynanabilir. Kolay, orta ve zor ayarları bilgisayar rakibini değiştirir.
 - Sudoku, Kendoku, Resfebe ve Apartmanlar tek kişiliktir ve üç zorluk düzeyi sunar. İlk ziyaret sonrasında oyun salonunun istemci dosyaları çevrimdışı kullanılabilir.
-- Çevrimiçi oyun için Cloudflare Workers kullanılır. Wrangler, oda durumunun saklanması için SQLite tabanlı bir Durable Object oluşturur. Odalara hesap açmadan kodla katılınır. Oyunlar en son katılım veya hamleden 48 saat sonra silinir. Turnuva kayıtları odalarla paylaşılmaz.
+- Çevrimiçi oyun odalarını Cloudflare Workers bir Durable Object içinde, Firestore ile yapılandırılmış Node.js sürümü ise Firestore içinde tutar. Odalara hesap açmadan kodla katılınır. Oyunlar en son katılım veya hamleden 48 saat sonra silinir. Turnuva kayıtları odalarla paylaşılmaz.
 - Oyun salonunu çevrimiçi odalarla geliştirmek için `npx wrangler dev` kullanın. `npm test` oyun ve bulmaca kontrollerini çalıştırır.

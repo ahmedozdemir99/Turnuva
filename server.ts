@@ -2,7 +2,10 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import { classroomApi, classroomWriteAllowed, readSession, setupClassroom, type ClassroomDatabase } from './worker/classroom.ts';
+import { classroomApi, classroomWriteAllowed, readSession } from './worker/classroom.ts';
+import { sqliteClassroom } from './worker/classroomStore.ts';
+import { firestoreStores } from './server/firestore.ts';
+import { gameRoomRequest } from './worker/gameRooms.ts';
 import { createServer as createViteServer } from 'vite';
 import { createInitialSeedTournaments } from './src/data/seedData.ts';
 import type { Tournament } from './src/types/tournament.ts';
@@ -56,18 +59,22 @@ async function startServer() {
   const app = express();
   app.use(express.json({ limit: '5mb' }));
 
-  // Ensure initial store exists
-  ensureStore();
-  const database = new DatabaseSync(path.join(DATA_DIR, 'classroom.sqlite'));
-  const db: ClassroomDatabase = { query: <T,>(statement: string, ...bindings: SQLInputValue[]) =>
-    database.prepare(statement).all(...bindings) as T[] };
-  setupClassroom(db);
+  const projectId = process.env.ZEKALIG_FIRESTORE_PROJECT;
+  const remote = projectId ? firestoreStores(projectId, process.env.ZEKALIG_FIRESTORE_DATABASE) : undefined;
+  // Cloud Run instances do not share local storage.
+  const needsPersistentStore = Boolean(process.env.K_SERVICE) && !remote;
+  const classroom = remote?.classroom ?? (needsPersistentStore ? undefined : (() => {
+    ensureStore();
+    const database = new DatabaseSync(path.join(DATA_DIR, 'classroom.sqlite'));
+    return sqliteClassroom({ query: <T,>(statement: string, ...bindings: SQLInputValue[]) =>
+      database.prepare(statement).all(...bindings) as T[] });
+  })());
   const password = process.env.ZEKALIG_TEACHER_PASSWORD;
   const toRequest = (req: express.Request) => {
     const host = req.get('host');
     const protocol = req.get('x-forwarded-proto')?.split(',')[0].trim() === 'https' ? 'https' : req.protocol;
     const headers = new Headers();
-    for (const name of ['cookie', 'origin', 'sec-fetch-site', 'content-type']) {
+    for (const name of ['cookie', 'origin', 'sec-fetch-site', 'content-type', 'authorization', 'content-length']) {
       const value = req.get(name);
       if (value) headers.set(name, value);
     }
@@ -76,9 +83,30 @@ async function startServer() {
       body: req.method === 'POST' || req.method === 'PUT' ? JSON.stringify(req.body ?? {}) : undefined,
     });
   };
+  app.all(['/api/game-rooms', '/api/game-rooms/*'], async (req, res, next) => {
+    if (!remote) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(503).json({ error: 'Çevrimiçi odalar için Firestore bağlantısı gerekli.' });
+      return;
+    }
+    try {
+      const response = await gameRoomRequest(toRequest(req), remote.rooms);
+      for (const [key, value] of response.headers) res.setHeader(key, value);
+      res.status(response.status).send(await response.text());
+    } catch (error) { next(error); }
+  });
   app.all('/api/classroom/*', async (req, res, next) => {
     try {
-      const response = await classroomApi(toRequest(req), db, password, req.ip);
+      if (!classroom) {
+        res.setHeader('Cache-Control', 'no-store');
+        if (req.method === 'GET' && req.path === '/api/classroom/session') {
+          res.json({ session: null, configured: false, setupMessage: 'Öğretmen paneli için kalıcı Firestore bağlantısı gerekli.' });
+        } else {
+          res.status(503).json({ error: 'Kalıcı Firestore bağlantısı yapılandırılmadı.' });
+        }
+        return;
+      }
+      const response = await classroomApi(toRequest(req), classroom, password, req.ip);
       for (const [key, value] of response.headers) res.setHeader(key, value);
       res.status(response.status).send(await response.text());
     } catch (error) { next(error); }
@@ -87,8 +115,8 @@ async function startServer() {
     res.setHeader('Cache-Control', 'no-store');
     try {
       const request = toRequest(req);
-      if ((req.method !== 'GET' && !classroomWriteAllowed(request)) ||
-          (await readSession(request, db, password))?.role !== 'teacher') {
+      if (!classroom || (req.method !== 'GET' && !classroomWriteAllowed(request)) ||
+          (await readSession(request, classroom, password))?.role !== 'teacher') {
         res.status(403).json({ error: 'Öğretmen girişi gerekli.' });
         return;
       }
@@ -96,61 +124,57 @@ async function startServer() {
     } catch (error) { next(error); }
   });
 
-  // API: List all tournaments
-  app.get('/api/tournaments', (_req, res) => {
+  // Tournament and classroom storage share the same deployment mode.
+  const listTournaments = () => remote ? remote.listTournaments() : ensureStore().tournaments
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const saveTournament = async (tournament: Tournament) => {
+    if (remote) return remote.saveTournament(tournament);
     const store = ensureStore();
-    const sorted = [...store.tournaments].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
-    res.json({ tournaments: sorted });
+    const index = store.tournaments.findIndex(item => item.id === tournament.id);
+    if (index === -1) store.tournaments.unshift(tournament);
+    else store.tournaments[index] = tournament;
+    writeStore(store);
+  };
+
+  app.get('/api/tournaments', async (_req, res, next) => {
+    try { res.json({ tournaments: await listTournaments() }); } catch (error) { next(error); }
   });
 
-  // API: Create a new tournament
-  app.post('/api/tournaments', (req, res) => {
+  app.post('/api/tournaments', async (req, res, next) => {
     const tournament = req.body as Tournament;
-    if (!tournament || !tournament.id || !tournament.title || !Array.isArray(tournament.players)) {
+    if (!tournament || typeof tournament.id !== 'string' || !tournament.id || tournament.id.length > 200 ||
+      !tournament.title || !Array.isArray(tournament.players)) {
       res.status(400).json({ error: 'Geçersiz turnuva verisi.' });
       return;
     }
-    const store = ensureStore();
-    store.tournaments = [tournament, ...store.tournaments.filter((t) => t.id !== tournament.id)];
-    writeStore(store);
-    res.status(201).json({ tournament });
+    try { await saveTournament(tournament); res.status(201).json({ tournament }); } catch (error) { next(error); }
   });
 
-  // API: Update an existing tournament
-  app.put('/api/tournaments/:id', (req, res) => {
-    const { id } = req.params;
+  app.put('/api/tournaments/:id', async (req, res, next) => {
     const updated = req.body as Tournament;
-    if (!updated || updated.id !== id) {
-      res.status(400).json({ error: 'Turnuva kimliği uyuşmuyor.' });
+    if (!updated || updated.id !== req.params.id || updated.id.length > 200 ||
+      !updated.title || !Array.isArray(updated.players)) {
+      res.status(400).json({ error: 'Geçersiz turnuva verisi.' });
       return;
     }
-    const store = ensureStore();
-    const index = store.tournaments.findIndex((t) => t.id === id);
-    if (index === -1) {
-      store.tournaments.unshift(updated);
-    } else {
-      store.tournaments[index] = updated;
-    }
-    writeStore(store);
-    res.json({ tournament: updated });
+    try { await saveTournament(updated); res.json({ tournament: updated }); } catch (error) { next(error); }
   });
 
-  // API: Delete a tournament
-  app.delete('/api/tournaments/:id', (req, res) => {
+  app.delete('/api/tournaments/:id', async (req, res, next) => {
     const { id } = req.params;
-    const store = ensureStore();
-    store.tournaments = store.tournaments.filter((t) => t.id !== id);
-    writeStore(store);
-    res.json({ deletedId: id });
+    try {
+      if (remote) await remote.deleteTournament(id);
+      else {
+        const store = ensureStore();
+        store.tournaments = store.tournaments.filter(tournament => tournament.id !== id);
+        writeStore(store);
+      }
+      res.json({ deletedId: id });
+    } catch (error) { next(error); }
   });
 
-  // API: Aggregated cross-tournament player statistics
-  app.get('/api/players', (_req, res) => {
-    const store = ensureStore();
-    const players = computeCareerStats(store.tournaments);
-    res.json({ players });
+  app.get('/api/players', async (_req, res, next) => {
+    try { res.json({ players: computeCareerStats(await listTournaments()) }); } catch (error) { next(error); }
   });
 
   const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--production');

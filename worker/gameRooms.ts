@@ -1,4 +1,5 @@
-import { classroomApi, setupClassroom, type ClassroomDatabase } from './classroom';
+import { classroomApi } from './classroom';
+import { sqliteClassroom, type ClassroomStore } from './classroomStore';
 export { SchoolClassroom };
 
 import { isBoardGame, validTurn, type Action, type Player } from '../src/games/boardGames';
@@ -11,13 +12,13 @@ const randomId = () => crypto.randomUUID().replaceAll('-', '');
 
 type Room = RoomSnapshot & { tokens: [string, string | null] };
 
-interface Transaction {
+export interface RoomTransaction {
   get<T>(key: string): Promise<T | undefined>;
   put<T>(key: string, value: T): Promise<void>;
   setAlarm(time: number): Promise<void>;
 }
-interface RoomStorage extends Transaction {
-  transaction<T>(callback: (transaction: Transaction) => Promise<T>): Promise<T>;
+export interface RoomStorage extends RoomTransaction {
+  transaction<T>(callback: (transaction: RoomTransaction) => Promise<T>): Promise<T>;
   deleteAll(): Promise<void>;
 }
 interface Bindings {
@@ -38,7 +39,7 @@ function snapshot({ code, game, ready, moves }: Room): RoomSnapshot {
 }
 
 export class GameRoom {
-  constructor(private context: { storage: RoomStorage }) {}
+  constructor(private context: { storage: Pick<RoomStorage, 'transaction' | 'deleteAll'> }) {}
 
   async fetch(request: Request) {
     const path = new URL(request.url).pathname.split('/');
@@ -102,17 +103,16 @@ export class GameRoom {
 }
 
 class SchoolClassroom {
-  private db: ClassroomDatabase;
+  private classroom: ClassroomStore;
 
   constructor(context: { storage: { sql: { exec(statement: string, ...bindings: (string | number | null)[]): Iterable<unknown> } } },
     private env: Bindings) {
-    this.db = { query: <T,>(statement: string, ...bindings: (string | number | null)[]) =>
-      Array.from(context.storage.sql.exec(statement, ...bindings)) as T[] };
-    setupClassroom(this.db);
+    this.classroom = sqliteClassroom({ query: <T,>(statement: string, ...bindings: (string | number | null)[]) =>
+      Array.from(context.storage.sql.exec(statement, ...bindings)) as T[] });
   }
 
   fetch(request: Request) {
-    return classroomApi(request, this.db, this.env.ZEKALIG_TEACHER_PASSWORD,
+    return classroomApi(request, this.classroom, this.env.ZEKALIG_TEACHER_PASSWORD,
       request.headers.get('CF-Connecting-IP') ?? undefined);
   }
 }
@@ -127,17 +127,22 @@ export default {
     if (url.pathname !== '/api/game-rooms' && !url.pathname.startsWith('/api/game-rooms/')) {
       return env.ASSETS.fetch(request);
     }
-    const origin = request.headers.get('Origin');
-    if (origin && origin !== url.origin) return fail('Bu kaynaktan oyun odasına erişilemiyor.', 403);
-    const declaredLength = Number(request.headers.get('Content-Length') ?? 0);
-    if (declaredLength > 1024) return fail('İstek çok büyük.', 413);
-    if (url.pathname === '/api/game-rooms' && request.method === 'POST') {
-      const code = randomId().slice(0, 10).toUpperCase();
-      url.pathname = '/api/game-rooms/' + code + '/create';
-      return env.GAME_ROOMS.getByName(code).fetch(new Request(url, request));
-    }
-    const match = url.pathname.match(/^\/api\/game-rooms\/([^/]+)(?:\/(join|move))?$/);
-    if (!match || !CODE.test(match[1])) return fail('Geçerli bir oda kodu girin.', 400);
-    return env.GAME_ROOMS.getByName(match[1]).fetch(request);
+    return gameRoomRequest(request, env.GAME_ROOMS);
   },
 };
+
+export function gameRoomRequest(request: Request, rooms: Bindings['GAME_ROOMS']) {
+  const url = new URL(request.url);
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== url.origin) return fail('Bu kaynaktan oyun odasına erişilemiyor.', 403);
+  const declaredLength = Number(request.headers.get('Content-Length') ?? 0);
+  if (declaredLength > 1024) return fail('İstek çok büyük.', 413);
+  if (url.pathname === '/api/game-rooms' && request.method === 'POST') {
+    const code = randomId().slice(0, 10).toUpperCase();
+    url.pathname = '/api/game-rooms/' + code + '/create';
+    return rooms.getByName(code).fetch(new Request(url, request));
+  }
+  const match = url.pathname.match(/^\/api\/game-rooms\/([^/]+)(?:\/(join|move))?$/);
+  if (!match || !CODE.test(match[1])) return fail('Geçerli bir oda kodu girin.', 400);
+  return rooms.getByName(match[1]).fetch(request);
+}

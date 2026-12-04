@@ -2,15 +2,15 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import test from 'node:test';
-import { classroomApi, setupClassroom, type ClassroomDatabase } from './classroom';
+import { classroomApi } from './classroom';
+import { sqliteClassroom } from './classroomStore';
 import type { ClassroomReport } from '../src/classroom/protocol';
 
 test('Classroom roles, student result ownership, deduplication and credential revocation', async () => {
   const sqlite = new DatabaseSync(':memory:');
   try {
-    const db: ClassroomDatabase = { query: <T,>(statement: string, ...params: SQLInputValue[]) =>
-      sqlite.prepare(statement).all(...params) as T[] };
-    setupClassroom(db);
+    const store = sqliteClassroom({ query: <T,>(statement: string, ...params: SQLInputValue[]) =>
+      sqlite.prepare(statement).all(...params) as T[] });
     const host = 'https://zekalig.example';
     const password = 'test-only-' + randomUUID();
     const call = (path: string, data?: object, cookie?: string, origin = host, secret = password) =>
@@ -18,7 +18,7 @@ test('Classroom roles, student result ownership, deduplication and credential re
         method: data ? 'POST' : 'GET',
         headers: { 'Content-Type': 'application/json', Origin: origin, ...(cookie ? { Cookie: cookie } : {}) },
         body: data ? JSON.stringify(data) : undefined,
-      }), db, secret, 'test-ip');
+      }), store, secret, 'test-ip');
     const cookieOf = (response: Response) => {
       const header = response.headers.get('Set-Cookie');
       assert.match(header ?? '', /HttpOnly; SameSite=Strict; Max-Age=28800; Secure/);

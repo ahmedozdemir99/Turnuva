@@ -8,7 +8,7 @@ import { classroomRequest, useResultOutbox } from './client';
 import { TeacherReport } from './TeacherReport';
 import type { ClassroomSession } from './protocol';
 
-type Status = { session: ClassroomSession; configured: boolean };
+type Status = { session: ClassroomSession; configured: boolean; setupMessage?: string };
 const teacherUrl = '?yonetim=1';
 const hallUrl = '?oyun=1';
 
@@ -120,7 +120,7 @@ export function ClassroomApp() {
         <main className="mx-auto mt-8 max-w-lg space-y-4 rounded-2xl border border-indigo-200 bg-white p-5 sm:p-8">
           <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-indigo-950"><ShieldCheck aria-hidden="true" /> Öğretmen paneli</h1>
           {status.configured ? <LoginForm teacher onLogin={update} /> :
-            <p role="status" className="text-sm text-slate-700">Öğretmen girişi için sunucuda yönetici şifresi tanımlanmalı.</p>}
+            <p role="status" className="text-sm text-slate-700">{status.setupMessage ?? 'Öğretmen girişi için sunucuda yönetici şifresi tanımlanmalı.'}</p>}
         </main> :
       <StudentHall key={status?.session?.role === 'student' ? status.session.id : 'guest'}
         status={status ?? { session: null, configured: false }} onLogin={update} onLogout={() => void logout()} />}

@@ -3,6 +3,7 @@
   "main": "./worker/gameRooms.ts",
   "compatibility_date": "2026-12-03",
   "build": { "command": "npm run build:cloudflare" },
+  "secrets": { "required": ["ZEKALIG_TEACHER_PASSWORD"] },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
