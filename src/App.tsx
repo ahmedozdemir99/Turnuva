@@ -271,7 +271,7 @@ export default function App() {
           }}
           className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-indigo-950 font-display whitespace-nowrap cursor-pointer"
         >
-          <img src="/icons/favicon-v2.png" width="34" height="34" className="rounded-lg" alt="" />
+          <img src="/icons/favicon-v3.png" width="34" height="34" className="rounded-lg" alt="" />
           Yap Hamleni
         </button>
       </div>

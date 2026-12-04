@@ -1,4 +1,4 @@
-import { Chess, type Move, type PieceSymbol, type Square } from 'chess.js';
+import { Chess, DEFAULT_POSITION, type Move, type PieceSymbol, type Square } from 'chess.js';
 
 export interface OpeningMatch {
   name: string;
@@ -358,10 +358,12 @@ export interface ChessMatchInsights {
 export function analyzeChessMatch(position: Chess, activePly: number): ChessMatchInsights {
   const verbose = position.history({ verbose: true });
   const targetPly = Math.max(0, Math.min(activePly, verbose.length));
-  const sanUpToPly = verbose.slice(0, targetPly).map((move) => move.san);
-  const opening = detectChessOpening(sanUpToPly);
+  const startingFen = verbose[0]?.before ?? position.fen();
+  const opening = startingFen === DEFAULT_POSITION
+    ? detectChessOpening(verbose.slice(0, targetPly).map((move) => move.san))
+    : null;
 
-  const replay = new Chess();
+  const replay = new Chess(startingFen);
   const seen = new Set<string>();
   let currentTactics: DetectedTactic[] = [];
 

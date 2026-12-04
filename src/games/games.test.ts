@@ -371,13 +371,19 @@ test('academy lessons progress through valid study positions and demonstrate the
   for (const lesson of lessons) {
     assert.equal(lesson.line.length, lesson.prompts.length * 2 - 1);
     assert.ok(lesson.concept && lesson.takeaway);
-    assert.doesNotThrow(() => lessonPosition(lesson, lesson.line.length), lesson.id);
+    for (let cursor = 0; cursor <= lesson.line.length; cursor++) {
+      const position = lessonPosition(lesson, cursor);
+      assert.doesNotThrow(() => analyzeChessMatch(position, position.history().length), `${lesson.id} · ${cursor}`);
+    }
   }
   const byId = (id: string) => lessons.find(lesson => lesson.id === id)!;
   const after = (id: string) => lessonPosition(byId(id), byId(id).line.length);
   for (const mate of ['sah-ve-mat', 'arka-sira', 'merdiven-mati', 'vezir-mati', 'kale-mati', 'pat']) {
     assert.ok(after(mate).isCheckmate(), mate);
   }
+  const pawnCapture = after('piyon-hareketi');
+  assert.deepEqual(pawnCapture.get('d5'), { type: 'p', color: 'w' });
+  assert.equal(pawnCapture.history().at(-1), 'exd5');
   assert.equal(after('gecerek-alma').get('d5'), undefined);
   assert.equal(after('terfi').get('a8')?.type, 'q');
   assert.equal(after('rok').get('f1')?.type, 'r');
@@ -416,4 +422,9 @@ test('chess analysis detects openings and tactical motifs accurately', () => {
   const insights = analyzeChessMatch(fullMatch, 7);
   assert.equal(insights.opening?.name, 'İtalyan Açılışı (Giuoco Piano)');
   assert.ok(insights.seenTactics.includes('Kısa rok'));
+
+  const exercise = new Chess('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1');
+  exercise.move('e4');
+  assert.equal(analyzeChessMatch(exercise, 1).opening, null);
+  assert.ok(analyzeChessMatch(forkGame, 1).currentTactics.some((item) => item.kind === 'fork'));
 });
