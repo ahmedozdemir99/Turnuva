@@ -20,7 +20,7 @@ import { PlayerArchiveView } from './components/PlayerArchiveView';
 import { StandingsView } from './components/StandingsView';
 import { TournamentsOverview } from './components/TournamentsOverview';
 import { getGameLabel } from './constants/games';
-import { createInitialSeedTournaments } from './data/seedData';
+import { createInitialSeedTournaments, updateLegacySampleSchool } from './data/seedData';
 import type { Tournament } from './types/tournament';
 import {
   advanceSwissRoundInTournament,
@@ -43,7 +43,7 @@ function readStoredTournaments(): Tournament[] {
     const parsed: unknown = saved ? JSON.parse(saved) : null;
     if (Array.isArray(parsed) && parsed.every((tournament) =>
       tournament && typeof tournament.id === 'string' && Array.isArray(tournament.players)
-    )) return parsed;
+    )) return (parsed as Tournament[]).map(updateLegacySampleSchool);
   } catch {
     // Use the initial list if saved data is unavailable.
   }

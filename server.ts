@@ -7,7 +7,7 @@ import { sqliteClassroom } from './worker/classroomStore.ts';
 import { firestoreStores } from './server/firestore.ts';
 import { GameRoom, gameRoomRequest, type RoomStorage } from './worker/gameRooms.ts';
 import { createServer as createViteServer } from 'vite';
-import { createInitialSeedTournaments } from './src/data/seedData.ts';
+import { createInitialSeedTournaments, updateLegacySampleSchool } from './src/data/seedData.ts';
 import type { Tournament } from './src/types/tournament.ts';
 import { computeCareerStats } from './src/utils/tournamentEngine.ts';
 
@@ -152,8 +152,11 @@ async function startServer() {
   });
 
   // Tournament and classroom storage share the same deployment mode.
-  const listTournaments = () => remote ? remote.listTournaments() : ensureStore().tournaments
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const listTournaments = async () => {
+    const list = remote ? await remote.listTournaments() : ensureStore().tournaments
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return list.map(updateLegacySampleSchool);
+  };
   const saveTournament = async (tournament: Tournament) => {
     if (remote) return remote.saveTournament(tournament);
     const store = ensureStore();

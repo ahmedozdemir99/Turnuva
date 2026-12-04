@@ -8,6 +8,7 @@ import {
 
 export const sampleClassroom = '8-A';
 export const sampleSchool = 'İTO Şehit Er Zeki Ayvenli İmam Hatip Ortaokulu';
+export const sampleSchoolAndClass = `${sampleSchool} · ${sampleClassroom}`;
 
 export function createInitialSeedTournaments(): Tournament[] {
   // 1. Active Swiss Mangala tournament
@@ -25,7 +26,7 @@ export function createInitialSeedTournaments(): Tournament[] {
   let mangalaTournament: Tournament = {
     id: 'trn-mangala-6b-2026',
     title: `${sampleClassroom} Sınıfı Bahar Mangala Turnuvası`,
-    schoolOrClass: `${sampleSchool} · ${sampleClassroom}`,
+    schoolOrClass: sampleSchoolAndClass,
     gameType: 'mangala',
     format: 'swiss',
     status: 'active',
@@ -96,7 +97,7 @@ export function createInitialSeedTournaments(): Tournament[] {
   let chessTournament: Tournament = {
     id: 'trn-satranc-okul-2026',
     title: `${sampleClassroom} Sınıfı Satranç Kupası`,
-    schoolOrClass: `${sampleSchool} · ${sampleClassroom}`,
+    schoolOrClass: sampleSchoolAndClass,
     gameType: 'satranc',
     format: 'elimination',
     status: 'active',
@@ -147,4 +148,29 @@ export function createInitialSeedTournaments(): Tournament[] {
   });
 
   return [mangalaTournament, chessTournament];
+}
+
+export function updateLegacySampleSchool(tournament: Tournament): Tournament {
+  const legacyMangala = tournament.id === 'trn-mangala-6b-2026'
+    && tournament.schoolOrClass === 'Cumhuriyet Ortaokulu · 6-B Sınıfı';
+  const legacyChess = tournament.id === 'trn-satranc-okul-2026'
+    && tournament.schoolOrClass === 'Okul Geneli Zeka Oyunları Kulübü'
+    && tournament.title === 'Cumhuriyet Ortaokulu Satranç Kupası';
+  if (!legacyMangala && !legacyChess) return tournament;
+
+  const sample = createInitialSeedTournaments().find(({ id }) => id === tournament.id);
+  if (!sample) return tournament;
+  const title = legacyMangala && tournament.title !== '6-B Sınıfı Bahar Mangala Turnuvası'
+    ? tournament.title : sample.title;
+  return {
+    ...tournament,
+    title,
+    schoolOrClass: sampleSchoolAndClass,
+    players: tournament.players.map(player => {
+      const original = sample.players.find(({ id, name }) => id === player.id && name === player.name);
+      const previousClassroom = legacyMangala ? '6-B'
+        : ['8-A', '6-B', '7-C', '8-B', '7-A', '6-A', '6-B', '5-C'][(original?.seed ?? 0) - 1];
+      return original && player.classroom === previousClassroom ? { ...player, classroom: sampleClassroom } : player;
+    }),
+  };
 }

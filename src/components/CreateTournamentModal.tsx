@@ -15,7 +15,7 @@ import {
   suggestSwissRounds,
 } from '../utils/tournamentEngine';
 import { GameThumbnail } from './GameThumbnail';
-import { sampleClassroom, sampleSchool } from '../data/seedData';
+import { sampleClassroom, sampleSchoolAndClass } from '../data/seedData';
 
 export interface TournamentRosterPreset {
   schoolOrClass: string;
@@ -53,7 +53,7 @@ export function CreateTournamentModal({
   onCreate,
 }: CreateTournamentModalProps) {
   const [title, setTitle] = useState('');
-  const [schoolOrClass, setSchoolOrClass] = useState('');
+  const [schoolOrClass, setSchoolOrClass] = useState(sampleSchoolAndClass);
   const [gameCategory, setGameCategory] = useState<'all' | 'school' | 'puzzles'>('all');
   const [gameType, setGameType] = useState<GameType>('mangala');
   const [customGameName, setCustomGameName] = useState('');
@@ -88,6 +88,8 @@ export function CreateTournamentModal({
   );
 
   if (!isOpen) return null;
+
+  const defaultClassroom = schoolOrClass.trim() === sampleSchoolAndClass ? sampleClassroom : schoolOrClass.trim();
 
   const handleSelectGame = (nextGame: GameType) => {
     setGameType(nextGame);
@@ -129,7 +131,7 @@ export function CreateTournamentModal({
           classroom: line.slice(separator).replace(/^[-–|,;]+/, '').trim(),
         };
       }
-      return { name: line, classroom: schoolOrClass.trim() };
+      return { name: line, classroom: defaultClassroom };
     });
 
     setPlayers((prev) => [
@@ -143,7 +145,7 @@ export function CreateTournamentModal({
 
   const handleLoadSample = (sample: { name: string; classroom: string }[]) => {
     setPlayers(sample.map((s) => ({ ...s })));
-    setSchoolOrClass(current => current.trim() ? current : `${sampleSchool} · ${sampleClassroom}`);
+    setSchoolOrClass(current => current.trim() ? current : sampleSchoolAndClass);
     setCustomRounds(suggestSwissRounds(sample.length));
     setErrorMsg(null);
   };
@@ -191,7 +193,7 @@ export function CreateTournamentModal({
       const playerEntries: PlayerEntry[] = cleanedPlayers.map((p, idx) => ({
         id: `${id}-p${idx + 1}`,
         name: p.name,
-        classroom: p.classroom || schoolOrClass.trim() || 'Genel',
+        classroom: p.classroom || defaultClassroom || 'Genel',
         seed: idx + 1,
       }));
 
@@ -284,7 +286,7 @@ export function CreateTournamentModal({
                 type="text"
                 value={schoolOrClass}
                 onChange={(e) => setSchoolOrClass(e.target.value)}
-                placeholder={`Örn: ${sampleSchool} · ${sampleClassroom}`}
+                placeholder={`Örn: ${sampleSchoolAndClass}`}
                 className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
               />
             </div>
