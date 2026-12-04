@@ -1,18 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Square } from 'chess.js';
+import type { PieceSymbol, Square } from 'chess.js';
+import { RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import {
   boardActions, boardPosition, boardTitles, chessActions, chessOutcome, chessPosition, computerAction,
   type Action, type BoardGame, type Difficulty, type Player,
 } from './boardGames';
 import { useGameRoom } from './useGameRoom';
+import { ChessBoard } from './chess/ChessBoard';
+import { ChessPiece, pieceNames } from './chess/ChessPiece';
+import { useChessAudio } from './chess/useChessAudio';
 
 export const primaryButton = 'rounded-lg bg-blue-700 px-3 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-45';
 export const secondaryButton = 'rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-45';
-const chessPieces = {
-  w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
-  b: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' },
-};
-const pieceNames = { k: 'şah', q: 'vezir', r: 'kale', b: 'fil', n: 'at', p: 'piyon' };
 const instructions: Record<BoardGame, string> = {
   chess: 'Taşa, ardından gideceği kareye dokunun. Piyon son sıraya ulaşınca terfi edeceği taşı seçin.',
   mangala: 'Taş dağıtmak için kendi kuyularınızdan birini seçin. Hazinenizde daha çok taş biriktirmeye çalışın. Bir oyun tek set sürer.',
@@ -28,6 +27,7 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
   selectedGame: BoardGame; difficulty: Difficulty; invitation: string;
 }) {
   const online = useGameRoom();
+  const audio = useChessAudio();
   const [mode, setMode] = useState<'solo' | 'online'>(() => invitation || online.session ? 'online' : 'solo');
   const [localMoves, setLocalMoves] = useState<Action[]>([]);
   const [from, setFrom] = useState<Square | null>(null);
@@ -109,11 +109,18 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
     canPlay ? `Sıra sizde · ${playerName(game, turn)}` :
     mode === 'solo' ? 'Bilgisayar düşünüyor…' : `Sıra ${playerName(game, turn)} oyuncuda.`;
 
-  return <div className="space-y-4">
+  return <div className="space-y-4"
+    onPointerDownCapture={chess && audio.enabled ? audio.unlock : undefined}
+    onKeyDownCapture={chess && audio.enabled ? audio.unlock : undefined}>
     <div className="flex flex-wrap items-center gap-2">
-      <button type="button" className={mode === 'solo' ? primaryButton : secondaryButton} onClick={() => changeMode('solo')}>Bilgisayara karşı</button>
-      <button type="button" className={mode === 'online' ? primaryButton : secondaryButton} onClick={() => changeMode('online')}>Çevrimiçi</button>
-      {mode === 'solo' && <button type="button" className={secondaryButton} onClick={reset}>Yeniden başlat</button>}
+      <button type="button" aria-pressed={mode === 'solo'} className={mode === 'solo' ? primaryButton : secondaryButton} onClick={() => changeMode('solo')}>Bilgisayara karşı</button>
+      <button type="button" aria-pressed={mode === 'online'} className={mode === 'online' ? primaryButton : secondaryButton} onClick={() => changeMode('online')}>Çevrimiçi</button>
+      {mode === 'solo' && (chess
+        ? <button type="button" aria-label="Yeniden başlat" title="Yeniden başlat" className={secondaryButton} onClick={reset}><RotateCcw className="size-5" aria-hidden="true" /></button>
+        : <button type="button" className={secondaryButton} onClick={reset}>Yeniden başlat</button>)}
+      {chess && <button type="button" aria-pressed={audio.enabled} aria-label="Oyun sesi" title={audio.enabled ? 'Sesi kapat' : 'Sesi aç'} className={secondaryButton} onClick={audio.toggle}>
+        {audio.enabled ? <Volume2 className="size-5" aria-hidden="true" /> : <VolumeX className="size-5" aria-hidden="true" />}
+      </button>}
     </div>
     {mode === 'online' && !room && <div className="max-w-xl rounded-xl border border-slate-200 bg-white p-4 space-y-3">
       <p className="text-sm text-slate-700">Bir arkadaşınıza davet bağlantısı gönderin veya onun oda kodunu girin.</p>
@@ -141,30 +148,24 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
     {mode === 'online' && (online.error || online.connectionError) &&
       <p role="alert" className="max-w-xl rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{online.error ?? online.connectionError}</p>}
     {(mode === 'solo' || room) && <>
-      <p className="max-w-xl text-sm text-slate-600">{instructions[game]}</p>
-      <p role="status" className="text-base font-semibold text-slate-900">{status}{chess?.inCheck() && result === null && ' · Şah tehdidi'}</p>
-      {chess && <div className="grid aspect-square w-full max-w-[560px] grid-cols-8 overflow-hidden rounded-xl border border-slate-300" aria-label="Satranç tahtası">
-        {(side === 0 ? chess.board().flat() : chess.board().flat().reverse()).map((piece, i) => {
-          const squareIndex = side === 0 ? i : 63 - i;
-          const r = Math.floor(squareIndex / 8);
-          const c = squareIndex % 8;
-          const square = (String.fromCharCode(97 + c) + String(8 - r)) as Square;
-          const dark = (r + c) % 2 !== 0;
-          const target = destinations.includes(square);
-          return <button key={square} type="button" disabled={!canPlay || Boolean(promotion.length)} onClick={() => clickSquare(square)}
-            aria-pressed={from === square} aria-label={`${square}${piece ? ` ${piece.color === 'w' ? 'beyaz' : 'siyah'} ${pieceNames[piece.type]}` : ''}`}
-            className={`relative min-w-0 leading-none text-[clamp(1.4rem,7vw,3rem)] focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-blue-800 ${dark ? 'bg-[#ad8061]' : 'bg-[#f7e8cb]'} ${from === square ? 'ring-4 ring-inset ring-blue-700' : ''}`}>
-            {piece && <span className={piece.color === 'w' ? 'text-white drop-shadow-[0_1px_1px_#172033]' : 'text-[#202937]'}>{chessPieces[piece.color][piece.type]}</span>}
-            {target && <span aria-hidden="true" className="pointer-events-none absolute inset-0 m-auto size-3 rounded-full bg-blue-800/70" />}
-            {c === (side === 0 ? 0 : 7) && <span className="absolute left-0.5 top-0.5 text-[9px] font-bold text-slate-900">{8 - r}</span>}
-            {r === (side === 0 ? 7 : 0) && <span className="absolute bottom-0.5 right-0.5 text-[9px] font-bold text-slate-900">{square[0]}</span>}
-          </button>;
-        })}
-      </div>}
-      {promotion.length > 0 && <div className="flex flex-wrap items-center gap-2" aria-label="Piyon terfisi">
-        {promotion.map((move) => <button type="button" key={move} className={secondaryButton} onClick={() => play(move)}>{pieceNames[move[4] as keyof typeof pieceNames]}</button>)}
-        <button type="button" className={secondaryButton} onClick={() => { setPromotion([]); setFrom(null); }}>İptal</button>
-      </div>}
+      {chess ? <>
+        <ChessBoard key={room?.code ?? mode} position={chess} moveCount={moves.length} side={side}
+          selected={from} destinations={destinations} canPlay={canPlay && !promotion.length}
+          status={status} finished={result !== null} onSquare={clickSquare} playSound={audio.play} />
+        {promotion.length > 0 && <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Piyon terfisi">
+          {promotion.map((move) => {
+            const type = move[4] as PieceSymbol;
+            return <button type="button" key={move} className={`${secondaryButton} flex items-center gap-1.5 py-1.5`} onClick={() => play(move)}>
+              <span className="chess-promotion-piece"><ChessPiece type={type} color={chess.turn()} /></span>{pieceNames[type]}
+            </button>;
+          })}
+          <button type="button" className={secondaryButton} onClick={() => { setPromotion([]); setFrom(null); }}>İptal</button>
+        </div>}
+        <p className="max-w-xl text-sm text-slate-600">{instructions.chess}</p>
+      </> : <>
+        <p className="max-w-xl text-sm text-slate-600">{instructions[game]}</p>
+        <p role="status" className="text-base font-semibold text-slate-900">{status}</p>
+      </>}
       {board && game === 'mangala' && <div className="max-w-xl space-y-2 rounded-xl bg-amber-100 p-3" aria-label="Mangala tahtası">
         {([side === 0 ? 1 : 0, side] as Player[]).map((row) => {
           const indices = row === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12];

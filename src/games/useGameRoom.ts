@@ -58,7 +58,8 @@ export function useGameRoom() {
         if (abort.signal.aborted) return;
         setConnectionError(null);
         setRoom((current) => current && current.code === updated.code &&
-          (current.moves.length > updated.moves.length || (current.ready && !updated.ready)) ? current : updated);
+          (current.moves.length > updated.moves.length ||
+            (current.moves.length === updated.moves.length && (current.ready || !updated.ready))) ? current : updated);
       } catch (exception) {
         if (abort.signal.aborted) return;
         if (exception instanceof RoomError && [403, 404].includes(exception.status)) {

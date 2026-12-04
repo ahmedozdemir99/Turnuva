@@ -406,7 +406,7 @@ export default function App() {
 
           <div className="flex shrink-0 items-center gap-2">
             <InstallButton />
-            <button
+            {activeTab !== 'games' && <button
               type="button"
               onClick={() => {
                 setRosterPreset(null);
@@ -416,7 +416,7 @@ export default function App() {
             >
               <Plus className="w-4 h-4" />
               <span>Yeni Turnuva</span>
-            </button>
+            </button>}
           </div>
         </header>
 
