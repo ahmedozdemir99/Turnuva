@@ -1,8 +1,8 @@
 import type { GameResult } from '../classroom/protocol';
 import { newResultId } from '../classroom/client';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { PieceSymbol, Square } from 'chess.js';
-import { Maximize, Minimize, RotateCcw, Timer, Volume2, VolumeX } from 'lucide-react';
+import type { Chess, PieceSymbol, Square } from 'chess.js';
+import { ArrowUpDown, Bot, Check, Copy, Link2, Maximize, Minimize, RotateCcw, Swords, Timer, Trophy, Undo2, User, Volume2, VolumeX } from 'lucide-react';
 import {
   boardActions, boardTitles, chessActions, chessOutcome, computerAction, gamePosition,
   type Action, type BoardGame, type Difficulty, type Player,
@@ -15,16 +15,18 @@ import { useGameRoom } from './useGameRoom';
 import { ChessBoard } from './chess/ChessBoard';
 import { ChessNotation } from './chess/ChessNotation';
 import { ChessSettings } from './chess/ChessSettings';
-import type { ChessSettingsState } from './chess/chessPreferences';
+import type { ChessPreferences, ChessSettingsState } from './chess/chessPreferences';
 import { ChessPiece, pieceNames } from './chess/ChessPiece';
 import { useChessAudio } from './chess/useChessAudio';
-import { ClockFace, TableClock, TimeControlPicker, useClockTick } from './chess/ChessClock';
+import { ClockFace, PlayerClockBadge, TableClock, TimeControlPicker, useClockTick } from './chess/ChessClock';
 import { chessTimeControls, createChessClock, flagChessClock, switchChessClock, timeoutOutcome, type ChessClockState, type TimeControl } from './chess/chessClock';
 
-export const primaryButton = 'rounded-lg brand-action px-3 py-2.5 text-sm font-semibold disabled:opacity-45';
-export const secondaryButton = 'rounded-lg border border-indigo-200 bg-white px-3 py-2.5 text-sm font-semibold text-indigo-950 hover:bg-indigo-50 disabled:opacity-45';
+export const primaryButton = 'rounded-lg brand-action px-3 py-2 text-sm font-semibold disabled:opacity-45 cursor-pointer transition-colors whitespace-nowrap';
+export const secondaryButton = 'rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-semibold text-indigo-950 hover:bg-indigo-50 disabled:opacity-45 cursor-pointer transition-colors whitespace-nowrap';
+export const guideButton = 'rounded-lg border border-sky-300 bg-sky-100 px-3 py-2 text-sm font-semibold text-sky-950 hover:bg-sky-200 disabled:opacity-45 cursor-pointer transition-colors whitespace-nowrap';
+
 const instructions: Record<BoardGame, string> = {
-  chess: 'Taşa, ardından gideceği kareye dokunun. Piyon son sıraya ulaşınca terfi edeceği taşı seçin.',
+  chess: 'Taşa tıklayarak veya sürükleyerek hamle yapın. Piyon son sıraya ulaşınca terfi edeceği taşı seçin.',
   mangala: 'Taş dağıtmak için kendi kuyularınızdan birini seçin. Hazinenizde daha çok taş biriktirmeye çalışın. Bir oyun tek set sürer.',
   dama: 'Taşınızı yatay veya ileri oynatın. En çok taşı alabileceğiniz hamleyi seçmeniz gerekir. Son sıraya ulaşan taş dama olur.',
   'dokuz-tas': 'Sırayla birer taş yerleştirin. Aynı çizgide üç taş dizince rakipten bir taş alın. Yerleştirme bitince taşları komşu noktalara taşıyın. Üç taşı kalan oyuncu boş noktalara sıçrayabilir.',
@@ -35,6 +37,49 @@ const instructions: Record<BoardGame, string> = {
   'nokta-kutu': 'İki komşu nokta arasına bir çizgi çekin. Kareyi tamamlayan oyuncu yeniden oynar.',
   path: 'Piyonunuzu bir kare ilerletin veya bir engel koyun. Karşı piyon önünüzdeyse üzerinden atlayın. Her oyuncunun altı engeli var. Her iki tarafın da yolu açık kalmalı. Karşı sıraya ilk ulaşan kazanır.',
 };
+
+const difficultyNames: Record<Difficulty, string> = {
+  easy: 'Kolay',
+  normal: 'Orta',
+  hard: 'Zor',
+};
+
+const pieceOrder: Exclude<PieceSymbol, 'k'>[] = ['q', 'r', 'b', 'n', 'p'];
+const pieceWeights: Record<Exclude<PieceSymbol, 'k'>, number> = { q: 9, r: 5, b: 3, n: 3, p: 1 };
+const startPieceCounts: Record<Exclude<PieceSymbol, 'k'>, number> = { q: 1, r: 2, b: 2, n: 2, p: 8 };
+
+function computeMaterial(position: Chess) {
+  const counts = {
+    w: { q: 0, r: 0, b: 0, n: 0, p: 0 },
+    b: { q: 0, r: 0, b: 0, n: 0, p: 0 },
+  };
+  for (const row of position.board()) {
+    for (const cell of row) {
+      if (!cell || cell.type === 'k') continue;
+      counts[cell.color][cell.type] += 1;
+    }
+  }
+  const capturedByWhite: Exclude<PieceSymbol, 'k'>[] = [];
+  const capturedByBlack: Exclude<PieceSymbol, 'k'>[] = [];
+  let whiteScore = 0;
+  let blackScore = 0;
+  for (const type of pieceOrder) {
+    const missingBlack = Math.max(0, startPieceCounts[type] - counts.b[type]);
+    const missingWhite = Math.max(0, startPieceCounts[type] - counts.w[type]);
+    for (let i = 0; i < missingBlack; i++) capturedByWhite.push(type);
+    for (let i = 0; i < missingWhite; i++) capturedByBlack.push(type);
+    whiteScore += counts.w[type] * pieceWeights[type];
+    blackScore += counts.b[type] * pieceWeights[type];
+  }
+  return {
+    capturedByWhite,
+    capturedByBlack,
+    advantage: [
+      Math.max(0, whiteScore - blackScore),
+      Math.max(0, blackScore - whiteScore),
+    ] as [number, number],
+  };
+}
 
 function playerName(game: BoardGame, side: Player) {
   return game === 'chess' ? side === 0 ? 'Beyaz' : 'Siyah' : side === 0 ? 'Mavi' : 'Bordo';
@@ -59,8 +104,95 @@ function ChessDialog({ title, large = false, onClose, children }: {
   </dialog>;
 }
 
-export function BoardDesk({ selectedGame, difficulty, invitation, onResult, chessSettings }: {
-  selectedGame: BoardGame; difficulty: Difficulty; invitation: string; onResult?: (result: GameResult) => void; chessSettings: ChessSettingsState;
+function PlayerStrip({
+  label,
+  subtitle,
+  isBot,
+  player,
+  isTurn,
+  captured,
+  advantage,
+  clock,
+  clockNow,
+  turn,
+  pieceStyle,
+}: {
+  label: string;
+  subtitle: string;
+  isBot: boolean;
+  player: Player;
+  isTurn: boolean;
+  captured: Exclude<PieceSymbol, 'k'>[];
+  advantage: number;
+  clock: ChessClockState | null | undefined;
+  clockNow: number;
+  turn: Player;
+  pieceStyle: ChessPreferences['pieces'];
+}) {
+  const opponentColor = player === 0 ? 'b' : 'w';
+  return (
+    <div className="chess-player-strip" data-turn={isTurn}>
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span
+          aria-hidden="true"
+          className={`grid size-9 shrink-0 place-items-center rounded-lg border ${
+            player === 0
+              ? 'border-slate-300 bg-slate-50 text-slate-900'
+              : 'border-slate-700 bg-slate-800 text-white'
+          }`}
+        >
+          {isBot ? <Bot className="size-4" /> : <User className="size-4" />}
+        </span>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="truncate text-sm font-bold text-slate-900">{label}</span>
+            <span className="text-xs font-medium text-slate-500">{subtitle}</span>
+          </div>
+          <div className="mt-0.5 flex min-h-4 flex-wrap items-center gap-0.5">
+            {captured.map((type, idx) => (
+              <span key={`${type}-${idx}`} className="inline-grid size-4 place-items-center">
+                <ChessPiece type={type} color={opponentColor} style={pieceStyle} />
+              </span>
+            ))}
+            {advantage > 0 && (
+              <span className="ml-1 text-xs font-bold tabular-nums text-slate-700">+{advantage}</span>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="shrink-0">
+        {clock ? (
+          <PlayerClockBadge clock={clock} now={clockNow} turn={turn} player={player} />
+        ) : (
+          <span
+            className={`inline-block rounded-md px-2.5 py-1 text-xs font-semibold ${
+              isTurn
+                ? 'bg-sky-100 text-sky-950 border border-sky-300'
+                : 'text-slate-400'
+            }`}
+          >
+            {isTurn ? 'Sıra' : 'Bekliyor'}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function BoardDesk({
+  selectedGame,
+  difficulty,
+  invitation,
+  onResult,
+  onRoomGameChange,
+  chessSettings,
+}: {
+  selectedGame: BoardGame;
+  difficulty: Difficulty;
+  invitation: string;
+  onResult?: (result: GameResult) => void;
+  onRoomGameChange?: (game: BoardGame) => void;
+  chessSettings: ChessSettingsState;
 }) {
   const online = useGameRoom();
   const audio = useChessAudio(chessSettings.preferences);
@@ -71,15 +203,19 @@ export function BoardDesk({ selectedGame, difficulty, invitation, onResult, ches
   const [local, setLocal] = useState<{ moves: Action[]; clock: ChessClockState | null }>({ moves: [], clock: null });
   const [focusBoard, setFocusBoard] = useState(false);
   const [tableClock, setTableClock] = useState(false);
+  const [flipped, setFlipped] = useState(false);
+  const [viewPly, setViewPly] = useState<number | null>(null);
   const [from, setFrom] = useState<Square | null>(null);
   const [promotion, setPromotion] = useState<string[]>([]);
   const [barrier, setBarrier] = useState(false);
   const [code, setCode] = useState(invitation);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
+
   const room = mode === 'online' ? online.room : null;
   const game = mode === 'online' ? online.session?.game ?? selectedGame : selectedGame;
   const side = room ? online.session?.side ?? 0 : 0;
+  const displaySide: Player = flipped ? (side === 0 ? 1 : 0) : side;
   const moves = room?.moves ?? local.moves;
   const position = useMemo(() => gamePosition(game, moves), [game, moves]);
   const chess = 'board' in position ? position : null;
@@ -95,8 +231,22 @@ export function BoardDesk({ selectedGame, difficulty, invitation, onResult, ches
   const flagged = mode === 'solo' ? expired?.flagged : clock?.flagged;
   const result = chess && flagged != null ? timeoutOutcome(chess, flagged) : positionResult;
   const clockWaiting = mode === 'solo' && clock?.runningSince === null && flagged == null && !moves.length;
-  const canPlay = result === null && !clockWaiting && expired?.flagged == null && turn === side &&
+  const reviewing = chess !== null && viewPly !== null && viewPly < moves.length;
+  const displayedChess = useMemo(() => {
+    if (!chess) return null;
+    if (viewPly === null || viewPly >= moves.length) return chess;
+    const preview = gamePosition('chess', moves.slice(0, viewPly));
+    return 'board' in preview ? preview : chess;
+  }, [chess, viewPly, moves]);
+  const canPlay = !reviewing && result === null && !clockWaiting && expired?.flagged == null && turn === side &&
     (mode === 'solo' || Boolean(room?.ready && !online.busy && !online.connectionError));
+  const material = useMemo(() => displayedChess ? computeMaterial(displayedChess) : null, [displayedChess]);
+
+  useEffect(() => {
+    if (mode === 'online' && online.session?.game) {
+      onRoomGameChange?.(online.session.game);
+    }
+  }, [mode, online.session?.game, onRoomGameChange]);
 
   useEffect(() => {
     online.setEnded(mode === 'online' && Boolean(room) && result !== null);
@@ -107,6 +257,16 @@ export function BoardDesk({ selectedGame, difficulty, invitation, onResult, ches
     const id = room ? 'online-' + room.code : soloId;
     onResult({ id, game, mode, outcome: result === 'draw' ? 'draw' : result === side ? 'win' : 'loss' });
   }, [game, mode, onResult, result, room?.code, room?.ready, side, soloId]);
+
+  useEffect(() => {
+    setViewPly(null);
+  }, [moves.length, room?.code, mode]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
 
   function applyLocalMove(action: Action, expected: Action[], player: Player) {
     const at = performance.now();
@@ -146,8 +306,20 @@ export function BoardDesk({ selectedGame, difficulty, invitation, onResult, ches
     if (!canPlay) return;
     setFrom(null);
     setPromotion([]);
+    setViewPly(null);
     if (mode === 'online') void online.play(action);
     else applyLocalMove(action, moves, side);
+  }
+
+  function undoSoloMoves() {
+    if (mode !== 'solo' || result !== null || turn !== side || moves.length < 2) return;
+    setFrom(null);
+    setPromotion([]);
+    setViewPly(null);
+    setLocal(current => ({
+      ...current,
+      moves: current.moves.slice(0, -2),
+    }));
   }
 
   function changeMode(next: 'solo' | 'online') {
@@ -155,6 +327,7 @@ export function BoardDesk({ selectedGame, difficulty, invitation, onResult, ches
     setFrom(null);
     setBarrier(false);
     setPromotion([]);
+    setViewPly(null);
   }
 
   function reset(nextControl = control) {
@@ -163,6 +336,7 @@ export function BoardDesk({ selectedGame, difficulty, invitation, onResult, ches
     setFrom(null);
     setPromotion([]);
     setBarrier(false);
+    setViewPly(null);
   }
 
   function clickSquare(square: Square) {
@@ -173,164 +347,445 @@ export function BoardDesk({ selectedGame, difficulty, invitation, onResult, ches
     setFrom(chess.get(square)?.color === chess.turn() ? square : null);
   }
 
+  function dropMove(fromSquare: Square, toSquare: Square) {
+    if (!chess || !canPlay || promotion.length) return;
+    const match = chessActions(chess, fromSquare).filter((move) => move.slice(2, 4) === toSquare);
+    if (match.length > 1) { setFrom(fromSquare); setPromotion(match); return; }
+    if (match.length === 1) { play(match[0]); return; }
+    setFrom(chess.get(toSquare)?.color === chess.turn() ? toSquare : null);
+  }
+
+  function rematchOnline() {
+    if (!room) return;
+    const nextGame = room.game;
+    const nextControl = room.clock?.control ?? roomControl;
+    online.leave();
+    setConfirmLeave(false);
+    setCopied(null);
+    void online.connect(nextGame, undefined, nextControl);
+  }
+
   const validMoves = board && game !== 'chess' && !isTraditional(game) && !isClassic(game) ? boardActions(game, board) : [];
-  const destinations = from && chess ? chessActions(chess, from).map((move) => move.slice(2, 4)) : [];
+  const destinations = from && chess && canPlay ? chessActions(chess, from).map((move) => move.slice(2, 4)) : [];
   const waiting = mode === 'online' && !room?.ready;
-  const status = room && waiting ? 'Oda hazır. İkinci oyuncu bekleniyor.' :
+  const status = reviewing ? `İnceleme modu · ${viewPly}. hamle` :
+    room && waiting ? 'Oda hazır. İkinci oyuncu bekleniyor.' :
     flagged != null ? `${playerName(game, flagged)} süreyi doldurdu. ${result === 'draw' ? 'Berabere.' : `${playerName(game, result!)} kazandı.`}` :
     result === 'draw' ? 'Oyun berabere bitti.' : result !== null ? `${playerName(game, result)} kazandı.` :
     clockWaiting ? 'Başlamak için saati başlatın.' : expired?.flagged != null ? 'Süre doldu. Sunucu bekleniyor…' :
     canPlay ? `Sıra sizde · ${playerName(game, turn)}` :
     mode === 'solo' ? 'Bilgisayar düşünüyor…' : `Sıra ${playerName(game, turn)} oyuncuda.`;
 
-  const chessSurface = chess && <div className="chess-play-surface">
-    {clock && <div className="chess-match-clock">
-      <ClockFace clock={expired ?? clock} now={clockNow} turn={turn} side={side} />
-      {clockWaiting && <button type="button" className={primaryButton} onClick={() => {
-        const at = performance.now();
-        setLocal(current => current.clock && current.clock.runningSince === null ?
-          { ...current, clock: { ...current.clock, runningSince: at } } : current);
-      }}>Saati başlat</button>}
-    </div>}
-    <ChessBoard key={room?.code ?? soloId} position={chess} moveCount={moves.length} side={side}
-      selected={from} destinations={destinations} canPlay={canPlay && !promotion.length}
-      status={status} finished={result !== null} onSquare={clickSquare} playSound={audio.play} preferences={chessSettings.preferences} />
-    {canPlay && promotion.length > 0 && <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Piyon terfisi">
-      {promotion.map((move) => {
-        const type = move[4] as PieceSymbol;
-        return <button type="button" key={move} className={`${secondaryButton} flex items-center gap-1.5 py-1.5`} onClick={() => play(move)}>
-          <span className="chess-promotion-piece"><ChessPiece type={type} color={chess.turn()} style={chessSettings.preferences.pieces} /></span>{pieceNames[type]}
-        </button>;
-      })}
-      <button type="button" className={secondaryButton} onClick={() => { setPromotion([]); setFrom(null); }}>İptal</button>
-    </div>}
-  </div>;
+  const topPlayer: Player = displaySide === 0 ? 1 : 0;
+  const bottomPlayer: Player = displaySide;
 
-  return <div className="space-y-4"
-    onPointerDownCapture={chess && audio.enabled ? audio.unlock : undefined}
-    onKeyDownCapture={chess && audio.enabled ? audio.unlock : undefined}>
-    <div className="flex flex-wrap items-center gap-2">
-      <button type="button" aria-pressed={mode === 'solo'} className={mode === 'solo' ? primaryButton : secondaryButton} onClick={() => changeMode('solo')}>Bilgisayara karşı</button>
-      <button type="button" aria-pressed={mode === 'online'} className={mode === 'online' ? primaryButton : secondaryButton} onClick={() => changeMode('online')}>Çevrimiçi</button>
-      {mode === 'solo' && (chess
-        ? <button type="button" aria-label="Yeniden başlat" title="Yeniden başlat" className={secondaryButton} onClick={() => reset()}><RotateCcw className="size-5" aria-hidden="true" /></button>
-        : <button type="button" className={secondaryButton} onClick={() => reset()}>Yeniden başlat</button>)}
-      {chess && <button type="button" aria-pressed={audio.enabled} aria-label="Oyun sesi" title={audio.enabled ? 'Sesi kapat' : 'Sesi aç'} className={secondaryButton} onClick={() => {
-        if (chessSettings.preferences.muted) void audio.unlock();
-        chessSettings.update('muted', !chessSettings.preferences.muted);
-      }}>
-        {audio.enabled ? <Volume2 className="size-5" aria-hidden="true" /> : <VolumeX className="size-5" aria-hidden="true" />}
-      </button>}
-    </div>
-    {chess && <div className="flex flex-wrap items-end gap-2">
-      {mode === 'solo' || !room ? <TimeControlPicker value={mode === 'solo' ? control : roomControl}
-        disabled={mode === 'solo' && (local.moves.length > 0 || local.clock?.runningSince != null) && result === null}
-        onChange={next => {
-          if (mode === 'online') { setRoomControl(next); return; }
-          setControl(next);
-          reset(next);
-        }} /> :
-        <p className="rounded-lg border border-indigo-100 bg-white px-3 py-2 text-sm font-semibold">
-          {chessTimeControls[room.clock?.control ?? 'untimed'].label}
-        </p>}
-      {(mode === 'solo' || room) && <button type="button" className={secondaryButton} onClick={() => setFocusBoard(true)}>
-        <Maximize className="mr-1 inline size-4" aria-hidden="true" /> Tahta modu
-      </button>}
-      <button type="button" className={secondaryButton} onClick={() => setTableClock(true)}>
-        <Timer className="mr-1 inline size-4" aria-hidden="true" /> Masa saati
-      </button>
-    </div>}
-    {tableClock && <ChessDialog title="Masa saati" onClose={() => setTableClock(false)}>
-      <TableClock initialControl={control === 'untimed' ? 'rapid' : control} actionClass={primaryButton} secondaryClass={secondaryButton} />
-    </ChessDialog>}
-    {mode === 'online' && !room && <div className="max-w-xl rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-      <p className="text-sm text-slate-700">Yeni bir oda açıp oluşan 10 haneli kodu arkadaşına ver veya arkadaşının verdiği oda kodunu girip hemen bağlan.</p>
-      <button disabled={online.busy || Boolean(online.session)} type="button" className={primaryButton} onClick={() => online.connect(selectedGame, undefined, roomControl)}>{boardTitles[selectedGame]} odası aç</button>
-      <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void online.connect(selectedGame, code); }}>
-        <input aria-label="Oda kodu" autoCapitalize="characters" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} maxLength={120} placeholder="10 haneli oda kodunu girin" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 font-mono uppercase" />
-        <button disabled={online.busy || Boolean(online.session)} className={secondaryButton}>Odaya katıl</button>
-      </form>
-      {online.session && <button type="button" className={secondaryButton} onClick={online.leave}>Oturumu kapat</button>}
-    </div>}
-    {mode === 'online' && room && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3.5 text-sm">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <span className="font-semibold text-slate-900">{boardTitles[room.game]} · {playerName(game, side)}</span>
-        <span className="rounded-md bg-white border border-blue-200 px-2.5 py-1 font-mono font-bold tracking-wider text-blue-900 select-all">
-          {room.code}
-        </span>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <button className={secondaryButton} type="button" onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(room.code);
-            setCopied(true);
-          } catch { setCopied(false); }
-        }}>{copied ? 'Kod kopyalandı' : 'Oda kodunu kopyala'}</button>
-        <button className={secondaryButton} type="button" onClick={async () => {
-          const invite = new URL(location.pathname, location.origin);
-          invite.searchParams.set('room', room.code);
-        invite.searchParams.set('oyun', room.game);
-          try {
-            await navigator.clipboard.writeText(invite.href);
-            setCopied(true);
-          } catch { setCopied(false); }
-        }}>Davet linki</button>
-        {!confirmLeave ? <button className={secondaryButton} disabled={online.busy} type="button" onClick={() => setConfirmLeave(true)}>Ayrıl</button> :
-          <><button className={secondaryButton} type="button" onClick={() => { online.leave(); setConfirmLeave(false); setCopied(false); }}>Odadan ayrılmayı onayla</button>
-            <button className={secondaryButton} type="button" onClick={() => setConfirmLeave(false)}>İptal</button></>}
-      </div>
-    </div>}
-    {mode === 'online' && (online.error || online.connectionError) &&
-      <p role="alert" className="max-w-xl rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{online.error ?? online.connectionError}</p>}
-    {(mode === 'solo' || room) && <>
-      {chess ? <>
-        {focusBoard ? <ChessDialog title="Tahta modu" large onClose={() => setFocusBoard(false)}>
-          <div className="chess-focus-area" data-promotion={canPlay && promotion.length > 0} data-clock={Boolean(clock)} data-clock-waiting={clockWaiting}>
-            {chessSurface}
-          </div>
-        </ChessDialog> : chessSurface}
-        <ChessNotation position={chess} />
-        <ChessSettings {...chessSettings} />
-        <p className="max-w-xl text-sm text-slate-600">{instructions.chess}</p>
-      </> : <>
-        <p className="max-w-xl text-sm text-slate-600">{instructions[game]}</p>
-        <p role="status" className="text-base font-semibold text-slate-900">{status}</p>
-      </>}
-      {classic && <ClassicBoard key={room?.code ?? mode} position={classic} canPlay={canPlay} onPlay={play} />}
-      {traditional && isTraditional(game) && <TraditionalBoard key={room?.code ?? mode} game={game} position={traditional} side={side} canPlay={canPlay} onPlay={play} />}
-      {board && game === 'mangala' && <div className="max-w-xl space-y-2 rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-100 to-orange-200 p-3 shadow-inner" aria-label="Mangala tahtası">
-        {([side === 0 ? 1 : 0, side] as Player[]).map((row) => {
-          const indices = row === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12];
-          if (row !== side) indices.reverse();
-          return <div key={row}>
-            <p className="mb-1 text-sm font-semibold text-amber-950">{playerName(game, row)} hazine {board.cells[row === 0 ? 6 : 13]}</p>
-            <div className="grid grid-cols-6 gap-1.5">{indices.map((pit) =>
-              <button key={pit} type="button" aria-label={`${playerName(game, row)} kuyu ${pit % 7 + 1}, ${board.cells[pit]} taş`}
-                disabled={!canPlay || !validMoves.includes(pit)} onClick={() => play(pit)}
-                className="min-h-12 rounded-full border-2 border-amber-800 bg-amber-700 font-bold text-white shadow-sm enabled:hover:bg-amber-900 disabled:border-amber-300 disabled:bg-orange-50 disabled:text-amber-950">{board.cells[pit]}</button>)}</div>
-          </div>;
-        })}
-      </div>}
-      {board && (game === 'orbit' || game === 'path') && <>
-        {game === 'path' && <div className="flex flex-wrap gap-2 items-center">
-          <button type="button" className={!barrier ? primaryButton : secondaryButton} onClick={() => setBarrier(false)}>Piyonu oynat</button>
-          <button type="button" className={barrier ? primaryButton : secondaryButton} onClick={() => setBarrier(true)}>Engel koy ({board.walls[side]})</button>
-        </div>}
-        <div className="grid aspect-square w-full max-w-[500px] grid-cols-7 gap-1 rounded-2xl bg-gradient-to-br from-[#76284f] to-sky-700 p-2 shadow-sm" aria-label={boardTitles[game] + ' tahtası'}>
-          {(side === 0 ? board.cells : board.cells.slice().reverse()).map((cell, index) => {
-            const i = side === 0 ? index : 48 - index;
-            const owner = game === 'orbit' ? cell - 1 : board.pawns.indexOf(i);
-            const obstacle = game === 'path' && cell;
-            const action = game === 'path' && barrier ? 49 + i : i;
-            const enabled = canPlay && validMoves.includes(action);
-            return <button type="button" key={i} disabled={!enabled} onClick={() => play(action)}
-              aria-label={`${Math.floor(i / 7) + 1}. sıra, ${i % 7 + 1}. sütun${owner === 0 ? ', Mavi' : owner === 1 ? ', Bordo' : obstacle ? ', engel' : ''}`}
-              className={`grid place-items-center rounded-md ${obstacle ? 'bg-fuchsia-800' : (index % 2 ? 'bg-sky-100' : 'bg-sky-50')} ${enabled ? 'hover:bg-blue-100 ring-1 ring-inset ring-blue-300' : ''}`}>
-              {owner >= 0 && <span className={`aspect-square w-3/5 rounded-full ${owner === 0 ? 'bg-gradient-to-br from-cyan-300 to-blue-700 ring-1 ring-blue-800 shadow-sm' : 'bg-gradient-to-br from-rose-300 to-[#80254d] ring-1 ring-[#6a1c3b] shadow-sm'}`} />}
-            </button>;
-          })}
+  const describePlayer = (player: Player) => {
+    if (mode === 'solo') {
+      return player === 0
+        ? { label: 'Siz', subtitle: 'Beyaz', isBot: false }
+        : { label: 'Bilgisayar', subtitle: `Siyah · ${difficultyNames[difficulty]}`, isBot: true };
+    }
+    return player === side
+      ? { label: 'Siz', subtitle: playerName('chess', player), isBot: false }
+      : { label: room?.ready ? 'Rakip' : 'Bekleniyor', subtitle: playerName('chess', player), isBot: false };
+  };
+
+  const renderStrip = (player: Player) => {
+    if (!material) return null;
+    const meta = describePlayer(player);
+    const captured = player === 0 ? material.capturedByWhite : material.capturedByBlack;
+    return (
+      <PlayerStrip
+        label={meta.label}
+        subtitle={meta.subtitle}
+        isBot={meta.isBot}
+        player={player}
+        isTurn={result === null && turn === player && (mode === 'solo' || Boolean(room?.ready))}
+        captured={captured}
+        advantage={material.advantage[player]}
+        clock={expired ?? clock}
+        clockNow={clockNow}
+        turn={turn}
+        pieceStyle={chessSettings.preferences.pieces}
+      />
+    );
+  };
+
+  const chessBoardBlock = displayedChess && (
+    <div className="chess-play-surface">
+      {!focusBoard && renderStrip(topPlayer)}
+      {focusBoard && clock && (
+        <div className="chess-match-clock">
+          <ClockFace clock={expired ?? clock} now={clockNow} turn={turn} side={displaySide} />
         </div>
-      </>}
-    </>}
-  </div>;
+      )}
+      {clockWaiting && (
+        <button
+          type="button"
+          className={primaryButton}
+          onClick={() => {
+            const at = performance.now();
+            setLocal(current => current.clock && current.clock.runningSince === null
+              ? { ...current, clock: { ...current.clock, runningSince: at } }
+              : current);
+          }}
+        >
+          Saati başlat ve oyuna başla
+        </button>
+      )}
+      <ChessBoard
+        key={room?.code ?? soloId}
+        position={displayedChess}
+        moveCount={reviewing ? viewPly ?? 0 : moves.length}
+        side={displaySide}
+        selected={canPlay ? from : null}
+        destinations={destinations}
+        canPlay={canPlay && !promotion.length}
+        status={status}
+        finished={result !== null}
+        onSquare={clickSquare}
+        onDropMove={dropMove}
+        playSound={audio.play}
+        preferences={chessSettings.preferences}
+      />
+      {!focusBoard && renderStrip(bottomPlayer)}
+      {canPlay && promotion.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 p-2.5" role="group" aria-label="Piyon terfisi">
+          <span className="text-xs font-semibold text-indigo-950">Terfi seçin:</span>
+          {promotion.map((move) => {
+            const type = move[4] as PieceSymbol;
+            return (
+              <button type="button" key={move} className={`${secondaryButton} flex items-center gap-1.5 py-1.5`} onClick={() => play(move)}>
+                <span className="chess-promotion-piece"><ChessPiece type={type} color={displayedChess.turn()} style={chessSettings.preferences.pieces} /></span>
+                {pieceNames[type]}
+              </button>
+            );
+          })}
+          <button type="button" className={secondaryButton} onClick={() => { setPromotion([]); setFrom(null); }}>İptal</button>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div
+      className="space-y-4"
+      onPointerDownCapture={chess && audio.enabled ? audio.unlock : undefined}
+      onKeyDownCapture={chess && audio.enabled ? audio.unlock : undefined}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" aria-pressed={mode === 'solo'} className={mode === 'solo' ? primaryButton : secondaryButton} onClick={() => changeMode('solo')}>
+            Bilgisayara karşı
+          </button>
+          <button type="button" aria-pressed={mode === 'online'} className={mode === 'online' ? primaryButton : secondaryButton} onClick={() => changeMode('online')}>
+            Çevrimiçi
+          </button>
+          {mode === 'solo' && (
+            <button type="button" className={secondaryButton} onClick={() => reset()}>
+              <RotateCcw className="mr-1.5 inline size-4" aria-hidden="true" /> Yeniden başlat
+            </button>
+          )}
+        </div>
+        {chess && (
+          <div className="flex flex-wrap items-center gap-2">
+            {mode === 'solo' && (
+              <button
+                type="button"
+                className={secondaryButton}
+                disabled={result !== null || turn !== side || moves.length < 2}
+                onClick={undoSoloMoves}
+                title="Son hamleyi geri al"
+              >
+                <Undo2 className="mr-1 inline size-4" aria-hidden="true" /> Geri al
+              </button>
+            )}
+            <button
+              type="button"
+              aria-pressed={flipped}
+              className={secondaryButton}
+              onClick={() => setFlipped(f => !f)}
+              title="Tahtayı çevir"
+            >
+              <ArrowUpDown className="mr-1 inline size-4" aria-hidden="true" /> Çevir
+            </button>
+            {(mode === 'solo' || room) && (
+              <button type="button" className={secondaryButton} onClick={() => setFocusBoard(true)}>
+                <Maximize className="mr-1 inline size-4" aria-hidden="true" /> Tahta modu
+              </button>
+            )}
+            <button type="button" className={secondaryButton} onClick={() => setTableClock(true)}>
+              <Timer className="mr-1 inline size-4" aria-hidden="true" /> Masa saati
+            </button>
+            <button
+              type="button"
+              aria-pressed={audio.enabled}
+              aria-label="Oyun sesi"
+              title={audio.enabled ? 'Sesi kapat' : 'Sesi aç'}
+              className={secondaryButton}
+              onClick={() => {
+                if (chessSettings.preferences.muted) void audio.unlock();
+                chessSettings.update('muted', !chessSettings.preferences.muted);
+              }}
+            >
+              {audio.enabled ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {chess && (
+        <div className="flex flex-wrap items-end gap-3">
+          {mode === 'solo' || !room ? (
+            <TimeControlPicker
+              value={mode === 'solo' ? control : roomControl}
+              disabled={mode === 'solo' && (local.moves.length > 0 || local.clock?.runningSince != null) && result === null}
+              onChange={next => {
+                if (mode === 'online') { setRoomControl(next); return; }
+                setControl(next);
+                reset(next);
+              }}
+            />
+          ) : (
+            <p className="rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-1.5 text-xs font-semibold text-indigo-950">
+              Süre: {chessTimeControls[room.clock?.control ?? 'untimed'].label}
+            </p>
+          )}
+        </div>
+      )}
+
+      {tableClock && (
+        <ChessDialog title="Masa saati" onClose={() => setTableClock(false)}>
+          <TableClock initialControl={control === 'untimed' ? 'rapid' : control} actionClass={primaryButton} secondaryClass={secondaryButton} />
+        </ChessDialog>
+      )}
+
+      {mode === 'online' && !room && (
+        <div className="max-w-xl space-y-3 rounded-xl border border-indigo-200 bg-white p-4 shadow-xs">
+          <p className="text-sm text-slate-700">
+            Yeni bir oda açıp oluşan 10 haneli kodu arkadaşına ver veya arkadaşının gönderdiği oda kodunu/linkini yapıştırıp hemen bağlan.
+          </p>
+          <button
+            disabled={online.busy || Boolean(online.session)}
+            type="button"
+            className={primaryButton}
+            onClick={() => online.connect(selectedGame, undefined, roomControl)}
+          >
+            <Swords className="mr-1.5 inline size-4" aria-hidden="true" /> {boardTitles[selectedGame]} odası aç
+          </button>
+          <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void online.connect(selectedGame, code); }}>
+            <input
+              aria-label="Oda kodu"
+              autoCapitalize="characters"
+              spellCheck={false}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              maxLength={120}
+              placeholder="10 haneli oda kodu veya davet linki"
+              className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
+            />
+            <button disabled={online.busy || Boolean(online.session)} className={secondaryButton}>Odaya katıl</button>
+          </form>
+          {online.session && <button type="button" className={secondaryButton} onClick={online.leave}>Eski oda oturumunu kapat</button>}
+        </div>
+      )}
+
+      {mode === 'online' && room && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 text-sm">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="font-semibold text-slate-900">{boardTitles[room.game]} · {playerName(game, side)}</span>
+            <span className="rounded-md border border-sky-300 bg-white px-2.5 py-1 font-mono font-bold tracking-wider text-sky-950 select-all">
+              {room.code}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              className={guideButton}
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(room.code);
+                  setCopied('code');
+                } catch { setCopied(null); }
+              }}
+            >
+              {copied === 'code' ? <Check className="mr-1 inline size-4 text-emerald-700" aria-hidden="true" /> : <Copy className="mr-1 inline size-4" aria-hidden="true" />}
+              {copied === 'code' ? 'Kod kopyalandı' : 'Oda kodunu kopyala'}
+            </button>
+            <button
+              className={secondaryButton}
+              type="button"
+              onClick={async () => {
+                const invite = new URL(location.pathname, location.origin);
+                invite.searchParams.set('room', room.code);
+                invite.searchParams.set('oyun', room.game);
+                try {
+                  await navigator.clipboard.writeText(invite.href);
+                  setCopied('link');
+                } catch { setCopied(null); }
+              }}
+            >
+              {copied === 'link' ? <Check className="mr-1 inline size-4 text-emerald-700" aria-hidden="true" /> : <Link2 className="mr-1 inline size-4" aria-hidden="true" />}
+              {copied === 'link' ? 'Link kopyalandı' : 'Davet linki'}
+            </button>
+            {!confirmLeave ? (
+              <button className={secondaryButton} disabled={online.busy} type="button" onClick={() => setConfirmLeave(true)}>Ayrıl</button>
+            ) : (
+              <>
+                <button className={secondaryButton} type="button" onClick={() => { online.leave(); setConfirmLeave(false); setCopied(null); }}>
+                  Odadan ayrılmayı onayla
+                </button>
+                <button className={secondaryButton} type="button" onClick={() => setConfirmLeave(false)}>İptal</button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {mode === 'online' && (online.error || online.connectionError) && (
+        <p role="alert" className="max-w-xl rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          {online.error ?? online.connectionError}
+        </p>
+      )}
+
+      {(mode === 'solo' || room) && (
+        <>
+          {chess ? (
+            <div className="chess-arena">
+              <div className="min-w-0 space-y-2">
+                {focusBoard ? (
+                  <ChessDialog title="Tahta modu" large onClose={() => setFocusBoard(false)}>
+                    <div className="chess-focus-area" data-promotion={canPlay && promotion.length > 0} data-clock={Boolean(clock)} data-clock-waiting={clockWaiting}>
+                      {chessBoardBlock}
+                    </div>
+                  </ChessDialog>
+                ) : chessBoardBlock}
+                <p className="text-xs text-slate-600">{instructions.chess}</p>
+              </div>
+
+              <aside className="min-w-0 space-y-3" aria-label="Maç kontrol ve notasyon paneli">
+                {reviewing && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2.5 text-xs font-semibold text-sky-950">
+                    <span>İnceleme modu ({viewPly}. hamle)</span>
+                    <button type="button" className="underline cursor-pointer" onClick={() => setViewPly(null)}>
+                      Canlı konuma dön
+                    </button>
+                  </div>
+                )}
+
+                {result !== null && (
+                  <div className="space-y-2.5 rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 text-emerald-950" role="status">
+                    <p className="flex items-center gap-2 text-sm font-bold">
+                      <Trophy className="size-4 shrink-0 text-amber-600" aria-hidden="true" />
+                      {result === 'draw' ? 'Berabere!' : `${playerName('chess', result)} kazandı!`}
+                    </p>
+                    <p className="text-xs text-emerald-900">
+                      {flagged != null ? 'Süre doldu.' : chess.isCheckmate() ? 'Şah mat ile oyun tamamlandı.' : 'Oyun sona erdi.'}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {mode === 'solo' ? (
+                        <button type="button" className={primaryButton} onClick={() => reset()}>
+                          Yeni maç başlat
+                        </button>
+                      ) : (
+                        <button type="button" className={primaryButton} onClick={rematchOnline} disabled={online.busy}>
+                          Yeni oda ile rövanş
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <ChessNotation position={chess} viewPly={viewPly} onSelectPly={setViewPly} />
+                <ChessSettings {...chessSettings} />
+              </aside>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p role="status" className="text-base font-semibold text-slate-900">{status}</p>
+                {result !== null && mode === 'online' && room && (
+                  <button type="button" className={primaryButton} onClick={rematchOnline} disabled={online.busy}>
+                    Yeni oda ile rövanş
+                  </button>
+                )}
+              </div>
+              <p className="max-w-xl text-sm text-slate-600">{instructions[game]}</p>
+            </div>
+          )}
+
+          {classic && <ClassicBoard key={room?.code ?? mode} position={classic} canPlay={canPlay} onPlay={play} />}
+          {traditional && isTraditional(game) && (
+            <TraditionalBoard key={room?.code ?? mode} game={game} position={traditional} side={side} canPlay={canPlay} onPlay={play} />
+          )}
+          {board && game === 'mangala' && (
+            <div className="max-w-xl space-y-2 rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-100 to-orange-200 p-3 shadow-inner" aria-label="Mangala tahtası">
+              {([side === 0 ? 1 : 0, side] as Player[]).map((row) => {
+                const indices = row === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12];
+                if (row !== side) indices.reverse();
+                return (
+                  <div key={row}>
+                    <p className="mb-1 text-sm font-semibold text-amber-950">{playerName(game, row)} hazine {board.cells[row === 0 ? 6 : 13]}</p>
+                    <div className="grid grid-cols-6 gap-1.5">
+                      {indices.map((pit) => (
+                        <button
+                          key={pit}
+                          type="button"
+                          aria-label={`${playerName(game, row)} kuyu ${pit % 7 + 1}, ${board.cells[pit]} taş`}
+                          disabled={!canPlay || !validMoves.includes(pit)}
+                          onClick={() => play(pit)}
+                          className="min-h-12 rounded-full border-2 border-amber-800 bg-amber-700 font-bold text-white shadow-sm enabled:hover:bg-amber-900 disabled:border-amber-300 disabled:bg-orange-50 disabled:text-amber-950 cursor-pointer"
+                        >
+                          {board.cells[pit]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {board && (game === 'orbit' || game === 'path') && (
+            <>
+              {game === 'path' && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" className={!barrier ? primaryButton : secondaryButton} onClick={() => setBarrier(false)}>Piyonu oynat</button>
+                  <button type="button" className={barrier ? primaryButton : secondaryButton} onClick={() => setBarrier(true)}>Engel koy ({board.walls[side]})</button>
+                </div>
+              )}
+              <div className="grid aspect-square w-full max-w-[500px] grid-cols-7 gap-1 rounded-2xl bg-gradient-to-br from-[#76284f] to-sky-700 p-2 shadow-sm" aria-label={boardTitles[game] + ' tahtası'}>
+                {(side === 0 ? board.cells : board.cells.slice().reverse()).map((cell, index) => {
+                  const i = side === 0 ? index : 48 - index;
+                  const owner = game === 'orbit' ? cell - 1 : board.pawns.indexOf(i);
+                  const obstacle = game === 'path' && cell;
+                  const action = game === 'path' && barrier ? 49 + i : i;
+                  const enabled = canPlay && validMoves.includes(action);
+                  return (
+                    <button
+                      type="button"
+                      key={i}
+                      disabled={!enabled}
+                      onClick={() => play(action)}
+                      aria-label={`${Math.floor(i / 7) + 1}. sıra, ${i % 7 + 1}. sütun${owner === 0 ? ', Mavi' : owner === 1 ? ', Bordo' : obstacle ? ', engel' : ''}`}
+                      className={`grid place-items-center rounded-md ${obstacle ? 'bg-fuchsia-800' : (index % 2 ? 'bg-sky-100' : 'bg-sky-50')} ${enabled ? 'hover:bg-blue-100 ring-1 ring-inset ring-blue-300 cursor-pointer' : ''}`}
+                    >
+                      {owner >= 0 && (
+                        <span
+                          className={`aspect-square w-3/5 rounded-full ${
+                            owner === 0
+                              ? 'bg-gradient-to-br from-cyan-300 to-blue-700 ring-1 ring-blue-800 shadow-sm'
+                              : 'bg-gradient-to-br from-rose-300 to-[#80254d] ring-1 ring-[#6a1c3b] shadow-sm'
+                          }`}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
 }

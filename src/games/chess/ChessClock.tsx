@@ -15,14 +15,37 @@ export function useClockTick(running: boolean) {
 export function TimeControlPicker({ value, onChange, timedOnly = false, disabled = false }: {
   value: TimeControl; onChange: (control: TimeControl) => void; timedOnly?: boolean; disabled?: boolean;
 }) {
-  return <label className="grid gap-1 text-sm font-semibold text-indigo-950">
+  return <label className="grid gap-1 text-xs font-semibold text-indigo-950">
     Süre kontrolü
-    <select className="max-w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 font-normal disabled:opacity-60"
+    <select className="max-w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-2 text-sm font-normal disabled:opacity-60"
       value={value} disabled={disabled} onChange={event => onChange(event.target.value as TimeControl)}>
       {Object.entries(chessTimeControls).filter(([key]) => !timedOnly || key !== 'untimed').map(([key, { label }]) =>
         <option key={key} value={key}>{label}</option>)}
     </select>
   </label>;
+}
+
+export function PlayerClockBadge({ clock, now, turn, player }: {
+  clock: ChessClockState;
+  now: number;
+  turn: Player;
+  player: Player;
+}) {
+  const remaining = clockRemaining(clock, turn, now);
+  const active = clock.runningSince !== null && turn === player;
+  const time = clockDisplay(remaining[player]);
+  const low = remaining[player] <= 10_000;
+  return (
+    <div
+      className="chess-clock-badge"
+      data-active={active}
+      data-low={low}
+      role="timer"
+      aria-label={`${player === 0 ? 'Beyaz' : 'Siyah'} kalan süre ${time}`}
+    >
+      <span className="tabular-nums">{time}</span>
+    </div>
+  );
 }
 
 export function ClockFace({ clock, now, turn, side, onPress }: {

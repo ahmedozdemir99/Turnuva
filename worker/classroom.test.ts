@@ -151,6 +151,10 @@ test('Direct student login without teacher codes and online room create/join/mov
     }, first.token);
     assert.equal(saveRes.status, 200);
 
+    const statsRes = await call('my-stats', undefined, first.token);
+    assert.equal(statsRes.status, 200);
+    assert.deepEqual(await statsRes.json(), { total: 1, wins: 1, solved: 0 });
+
     // Re-entering with same name/class reuses the student record
     const secondRes = await call('student-direct-login', { name: 'zeynep yılmaz', classroom: '6-a' });
     assert.equal(secondRes.status, 200);

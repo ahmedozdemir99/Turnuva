@@ -169,6 +169,10 @@ export async function classroomApi(request: Request, store: ClassroomStore, pass
   }
 
   const session = await readSession(request, store, password);
+  if (request.method === 'GET' && route === '/my-stats') {
+    if (session?.role !== 'student') return error('Önce adınızla giriş yapın.', 401);
+    return json(await store.studentStats(session.id));
+  }
   if (request.method === 'POST' && route === '/results') {
     if (session?.role !== 'student') return error('Önce adınızla giriş yapın.', 401);
     if (body.studentId !== session.id) return error('Öğrenci oturumu değişti.', 403);

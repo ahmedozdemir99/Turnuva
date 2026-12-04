@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { secondaryButton } from '../games/BoardDesk';
+import { Download, RefreshCw, Search } from 'lucide-react';
+import { guideButton, secondaryButton } from '../games/BoardDesk';
 import { classroomRequest } from './client';
 import { gameNames, modeNames, outcomeNames, type ClassroomReport, type RoomActivity } from './protocol';
 
 const dateFormat = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
 
+function csvSafeCell(value: string | number) {
+  const text = String(value);
+  const neutralized = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${neutralized.replaceAll('"', '""')}"`;
+}
+
 function ActivityTime({ at }: { at: number }) {
   const date = new Date(at);
-  return <time dateTime={date.toISOString()} className="text-slate-600">{dateFormat.format(date)}</time>;
+  return <time dateTime={date.toISOString()} className="text-slate-600 tabular-nums">{dateFormat.format(date)}</time>;
 }
 
 function RoomRow({ room, names }: { room: RoomActivity; names: Map<string, string> }) {
@@ -24,7 +31,7 @@ function RoomRow({ room, names }: { room: RoomActivity; names: Map<string, strin
     </div>
     <div className="flex flex-wrap items-center justify-between gap-1 text-sm text-slate-700">
       <span className="break-words">{players[0]} · {players[1]}</span>
-      <span>{room.moveCount} hamle · <ActivityTime at={room.updatedAt} /></span>
+      <span className="tabular-nums">{room.moveCount} hamle · <ActivityTime at={room.updatedAt} /></span>
     </div>
   </li>;
 }
@@ -32,9 +39,9 @@ function RoomRow({ room, names }: { room: RoomActivity; names: Map<string, strin
 export function TeacherReport() {
   const [report, setReport] = useState<ClassroomReport | null>(null);
   const [selected, setSelected] = useState('');
+  const [query, setQuery] = useState('');
   const [issue, setIssue] = useState('');
   const pending = useRef(false);
-  const filter = (studentId: string) => !selected || studentId === selected;
   const names = useMemo(() => new Map(report?.students.map(student => [student.id, student.name])), [report]);
   const refresh = useCallback(async () => {
     if (pending.current) return;
@@ -49,13 +56,47 @@ export function TeacherReport() {
     return () => window.clearInterval(timer);
   }, [refresh]);
 
-  const rooms = (report?.rooms ?? []).filter(room => !selected || room.studentIds.includes(selected));
+  const normalizedQuery = query.trim().toLocaleLowerCase('tr-TR');
+  const matchesStudent = useCallback((studentId: string) => {
+    if (selected && studentId !== selected) return false;
+    if (!normalizedQuery) return true;
+    const studentName = (names.get(studentId) ?? '').toLocaleLowerCase('tr-TR');
+    return studentName.includes(normalizedQuery);
+  }, [selected, normalizedQuery, names]);
+
+  const rooms = (report?.rooms ?? []).filter(room => {
+    if (selected && !room.studentIds.includes(selected)) return false;
+    if (!normalizedQuery) return true;
+    const pNames = room.studentIds.map(id => (id ? names.get(id) ?? '' : '').toLocaleLowerCase('tr-TR')).join(' ');
+    return room.code.toLocaleLowerCase('tr-TR').includes(normalizedQuery) ||
+      gameNames[room.game].toLocaleLowerCase('tr-TR').includes(normalizedQuery) ||
+      pNames.includes(normalizedQuery);
+  });
   const liveRooms = rooms.filter(room => room.expiresAt > Date.now() && room.outcome === null);
-  const totals = (report?.totals ?? []).filter(row => filter(row.studentId));
-  const recent = (report?.latest ?? []).filter(row => filter(row.studentId));
-  const students = (report?.students ?? []).filter(student => filter(student.id));
+  const totals = (report?.totals ?? []).filter(row => matchesStudent(row.studentId));
+  const recent = (report?.latest ?? []).filter(row => matchesStudent(row.studentId));
+  const students = (report?.students ?? []).filter(student => matchesStudent(student.id));
   const signins = students.flatMap(student => student.lastLoginAt ? [{ ...student, lastLoginAt: student.lastLoginAt }] : [])
     .sort((a, b) => b.lastLoginAt - a.lastLoginAt);
+
+  function exportCsv() {
+    if (!report) return;
+    const header = ['Öğrenci', 'Oyun', 'Oyun Modu', 'Sonuç', 'Adet'].map(csvSafeCell).join(';');
+    const lines = totals.map(row => [
+      names.get(row.studentId) ?? row.studentId,
+      gameNames[row.game],
+      modeNames[row.mode],
+      outcomeNames[row.outcome],
+      row.count,
+    ].map(csvSafeCell).join(';'));
+    const blob = new Blob(['\uFEFF' + [header, ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'zekalig-sinif-raporu.csv';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   return <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6">
     <div className="zekalig-banner space-y-2 p-5 sm:p-8">
@@ -63,14 +104,35 @@ export function TeacherReport() {
       <p className="text-sm text-indigo-50">Öğrenci girişlerini, çevrimiçi odaları ve oyun sonuçlarını takip edin.</p>
     </div>
     <section className="space-y-4 rounded-2xl border border-indigo-200 bg-white p-4" aria-label="Sınıf özeti">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <label className="grid min-w-0 max-w-full gap-1 text-sm font-semibold">Öğrenci
-          <select value={selected} onChange={event => setSelected(event.target.value)} className="min-h-10 min-w-0 rounded-lg border border-indigo-200 bg-white px-3">
-            <option value="">Tüm öğrenciler</option>
-            {report?.students.map(student => <option key={student.id} value={student.id}>{student.name}</option>)}
-          </select>
-        </label>
-        <button className={secondaryButton} type="button" onClick={() => void refresh()}>Paneli yenile</button>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="grid min-w-0 max-w-full gap-1 text-sm font-semibold">Öğrenci
+            <select value={selected} onChange={event => setSelected(event.target.value)} className="min-h-10 min-w-0 rounded-lg border border-indigo-200 bg-white px-3 font-normal">
+              <option value="">Tüm öğrenciler</option>
+              {report?.students.map(student => <option key={student.id} value={student.id}>{student.name}</option>)}
+            </select>
+          </label>
+          <label className="grid min-w-0 gap-1 text-sm font-semibold">Ara
+            <div className="relative flex items-center">
+              <Search className="pointer-events-none absolute left-3 size-4 text-slate-400" aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={event => setQuery(event.target.value)}
+                placeholder="Öğrenci veya oda kodu..."
+                className="min-h-10 rounded-lg border border-indigo-200 bg-white pl-9 pr-3 text-sm font-normal"
+              />
+            </div>
+          </label>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button className={guideButton} type="button" disabled={!totals.length} onClick={exportCsv}>
+            <Download className="mr-1.5 inline size-4" aria-hidden="true" /> CSV İndir
+          </button>
+          <button className={secondaryButton} type="button" onClick={() => void refresh()}>
+            <RefreshCw className="mr-1.5 inline size-4" aria-hidden="true" /> Paneli yenile
+          </button>
+        </div>
       </div>
       {issue && <p className="text-sm text-rose-800" role="alert">{issue}</p>}
       {!report && !issue && <p className="text-sm text-slate-600" role="status">Sınıf verileri yükleniyor…</p>}
@@ -81,7 +143,7 @@ export function TeacherReport() {
           { label: 'Oyun kaydı', value: totals.reduce((sum, row) => sum + row.count, 0) },
         ].map(item => <div key={item.label} className="rounded-lg bg-indigo-50 p-2 text-center sm:p-3">
           <dt className="text-xs font-semibold text-slate-700 sm:text-sm">{item.label}</dt>
-          <dd className="text-xl font-bold text-indigo-950">{item.value}</dd>
+          <dd className="text-xl font-bold tabular-nums text-indigo-950">{item.value}</dd>
         </div>)}
       </dl>}
     </section>
@@ -90,7 +152,7 @@ export function TeacherReport() {
         <h2 className="font-display text-xl font-bold">Çevrimiçi odalar</h2>
         {rooms.length ? <ul className="divide-y divide-indigo-100">
           {rooms.map(room => <RoomRow key={room.code} room={room} names={names} />)}
-        </ul> : <p className="text-sm text-slate-600">Henüz oda hareketi kaydedilmedi.</p>}
+        </ul> : <p className="text-sm text-slate-600">Eşleşen oda hareketi bulunamadı.</p>}
       </section>
       <section className="space-y-3 rounded-2xl border border-indigo-200 bg-white p-4">
         <h2 className="font-display text-xl font-bold">Son öğrenci girişleri</h2>
@@ -103,7 +165,7 @@ export function TeacherReport() {
       <section className="space-y-4 rounded-2xl border border-indigo-200 bg-white p-4">
         <h2 className="font-display text-xl font-bold">Oyun istatistikleri</h2>
         {totals.length ? <div className="overflow-x-auto">
-          <table className="w-full min-w-md text-left text-sm">
+          <table className="w-full min-w-md text-left text-sm tabular-nums">
             <thead className="bg-indigo-50"><tr>{['Öğrenci', 'Oyun', 'Oyun modu', 'Sonuç', 'Adet'].map(title => <th key={title} scope="col" className="p-2">{title}</th>)}</tr></thead>
             <tbody>{totals.map(row =>
               <tr key={`${row.studentId}-${row.game}-${row.mode}-${row.outcome}`} className="border-b border-indigo-100">

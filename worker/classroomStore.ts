@@ -17,6 +17,7 @@ export interface ClassroomStore {
   addStudent(student: Student, code: string): Promise<boolean>;
   renewCode(id: string, code: string): Promise<Student | undefined>;
   addResult(studentId: string, result: GameResult, at: number): Promise<void>;
+  studentStats(studentId: string): Promise<{ total: number; wins: number; solved: number }>;
   recordRoom(room: RoomActivity): Promise<void>;
   report(): Promise<ClassroomReport>;
   getTeacherCredential(): Promise<string | undefined>;
@@ -109,6 +110,20 @@ export function sqliteClassroom(db: ClassroomDatabase): ClassroomStore {
     async addResult(studentId, { id, game, outcome, mode }, at) {
       db.query(`INSERT INTO results(studentId, id, game, outcome, mode, at) VALUES (?, ?, ?, ?, ?, ?)
         ON CONFLICT(studentId, id) DO NOTHING`, studentId, id, game, outcome, mode, at);
+    },
+    async studentStats(studentId) {
+      const row = db.query<{ total: number; wins: number; solved: number }>(
+        `SELECT COUNT(*) AS total,
+          COALESCE(SUM(CASE WHEN outcome = 'win' THEN 1 ELSE 0 END), 0) AS wins,
+          COALESCE(SUM(CASE WHEN outcome = 'solved' THEN 1 ELSE 0 END), 0) AS solved
+         FROM results WHERE studentId = ?`,
+        studentId
+      )[0];
+      return {
+        total: Number(row?.total ?? 0),
+        wins: Number(row?.wins ?? 0),
+        solved: Number(row?.solved ?? 0),
+      };
     },
     async recordRoom(room) {
       db.query(`INSERT INTO room_activity(code, updatedAt, revision, summary) VALUES (?, ?, ?, ?)

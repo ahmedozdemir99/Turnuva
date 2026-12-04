@@ -117,6 +117,20 @@ export function firestoreStores(projectId: string, databaseId?: string) {
         if ((error as { code?: number }).code !== 6) throw error; // ALREADY_EXISTS: same result was submitted before.
       }
     },
+    async studentStats(studentId) {
+      const snap = await students.doc(studentId).get();
+      const tally = (snap.data() as StudentDocument | undefined)?.tally ?? {};
+      let total = 0;
+      let wins = 0;
+      let solved = 0;
+      for (const [key, count] of Object.entries(tally)) {
+        const outcome = key.split(':')[2];
+        total += count;
+        if (outcome === 'win') wins += count;
+        if (outcome === 'solved') solved += count;
+      }
+      return { total, wins, solved };
+    },
     recordRoom(room) {
       const document = activity.doc(room.code);
       return firestore.runTransaction(async transaction => {

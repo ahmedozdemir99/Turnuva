@@ -111,18 +111,43 @@ function StudentDirectLoginForm({ onLogin }: { onLogin: (session: ClassroomSessi
   );
 }
 
+type StudentStats = { total: number; wins: number; solved: number };
+
 function StudentHall({ status, onLogin, onLogout }: {
   status: Status; onLogin: (session: ClassroomSession) => void; onLogout: () => void;
 }) {
   const student = status.session?.role === 'student' ? status.session : null;
   const results = useResultOutbox(student?.id);
+  const [stats, setStats] = useState<StudentStats | null>(null);
   const invitation = new URLSearchParams(location.search).get('room') ?? '';
+
+  useEffect(() => {
+    if (!student?.id) {
+      setStats(null);
+      return;
+    }
+    let active = true;
+    void classroomRequest<StudentStats>('my-stats')
+      .then(data => { if (active) setStats(data); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [student?.id, results.message]);
 
   return <main className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
     {student ? <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-white p-4" aria-label="Öğrenci oturumu">
       <div>
         <p className="font-bold text-indigo-950">{student.name}</p>
-        <p className="text-sm text-slate-600">Oynadığın oyunların sonuçları otomatik olarak öğretmen paneline kaydedilir.</p>
+        <p className="text-sm text-slate-600">
+          Oynadığın oyunların sonuçları otomatik olarak öğretmen paneline kaydedilir
+          {stats && (
+            <>
+              {' · '}
+              <span className="font-semibold text-sky-900 tabular-nums">
+                {stats.total} oyun · {stats.wins} galibiyet · {stats.solved} bulmaca
+              </span>
+            </>
+          )}
+        </p>
       </div>
       <button type="button" className={secondaryButton} onClick={onLogout}>Çıkış yap</button>
     </section> : <section className="space-y-3 rounded-2xl border border-sky-200 bg-white p-4">
