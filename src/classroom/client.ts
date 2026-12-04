@@ -3,15 +3,40 @@ import type { GameResult } from './protocol';
 
 export const newResultId = () => crypto.randomUUID().replaceAll('-', '');
 
+// Held purely in JS memory (never written to localStorage/sessionStorage) as an
+// iframe-resilient fallback alongside the server's HttpOnly Partitioned cookie.
+let memoryAuthToken: string | null = null;
+
+export function setAuthToken(token: string | null) {
+  memoryAuthToken = token;
+}
+
+export function getAuthHeaders(): Record<string, string> {
+  return memoryAuthToken ? { Authorization: `Bearer ${memoryAuthToken}` } : {};
+}
+
 export async function classroomRequest<T>(path: string, body?: object): Promise<T> {
-  const response = await fetch('/api/classroom/' + path, body ? {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  } : { cache: 'no-store' });
+  const headers: Record<string, string> = {
+    ...getAuthHeaders(),
+    ...(body ? { 'Content-Type': 'application/json' } : {}),
+  };
+  const response = await fetch(
+    '/api/classroom/' + path,
+    body
+      ? { method: 'POST', headers, body: JSON.stringify(body), credentials: 'same-origin' }
+      : { cache: 'no-store', headers, credentials: 'same-origin' }
+  );
   if (!response.headers.get('Content-Type')?.includes('application/json')) {
     throw new Error('Sınıf sunucusuna ulaşılamadı.');
   }
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? 'İşlem tamamlanamadı.');
+  const data = (await response.json()) as Record<string, unknown>;
+  if (!response.ok) throw new Error((data.error as string) ?? 'İşlem tamamlanamadı.');
+  if (typeof data.token === 'string') {
+    setAuthToken(data.token);
+  }
+  if (path === 'logout') {
+    setAuthToken(null);
+  }
   return data as T;
 }
 

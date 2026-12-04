@@ -30,6 +30,7 @@ import {
 } from './utils/tournamentEngine';
 
 import { InstallButton } from './components/InstallButton';
+import { getAuthHeaders } from './classroom/client';
 import { GameHall } from './games/GameHall';
 
 type WorkspaceTab = 'overview' | 'fixture' | 'standings' | 'archive' | 'games';
@@ -82,7 +83,11 @@ export default function App() {
     let mounted = true;
     async function load() {
       try {
-        const res = await fetch('/api/tournaments', { signal: controller.signal });
+        const res = await fetch('/api/tournaments', {
+          signal: controller.signal,
+          headers: getAuthHeaders(),
+          credentials: 'same-origin',
+        });
         if (!res.ok) throw new Error('API error');
         const data = (await res.json()) as { tournaments: Tournament[] };
         if (!mounted) return;
@@ -124,7 +129,8 @@ export default function App() {
     try {
       const res = await fetch(`/api/tournaments/${encodeURIComponent(updated.id)}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        credentials: 'same-origin',
         body: JSON.stringify(updated),
       });
       if (!res.ok) throw new Error('Save failed');
@@ -144,7 +150,8 @@ export default function App() {
     try {
       const res = await fetch('/api/tournaments', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        credentials: 'same-origin',
         body: JSON.stringify(newTournament),
       });
       if (!res.ok) throw new Error('Create failed');
@@ -159,7 +166,11 @@ export default function App() {
     setActiveTournamentId((current) => current === id ? null : current);
     if (DEVICE_STORAGE) return;
     try {
-      const response = await fetch(`/api/tournaments/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const response = await fetch(`/api/tournaments/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+        credentials: 'same-origin',
+      });
       if (!response.ok) throw new Error('Delete failed');
       setSyncWarning(null);
     } catch {

@@ -4,12 +4,49 @@ import type { ClassroomStore } from './classroomStore';
 const sessionDuration = 8 * 60 * 60;
 const cookieName = 'zekalig_session';
 const cookiePattern = /(?:^|;\s*)zekalig_session=([a-f0-9]{64})(?:;|$)/;
+const bearerPattern = /^Bearer\s+([a-f0-9]{64})$/i;
 const alphabet = /^[a-f0-9]{32}$/;
 const encoder = new TextEncoder();
 const randomToken = () => crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', '');
+
 async function digest(value: string) {
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value)));
   return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function toHex(bytes: Uint8Array) {
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function fromHex(hex: string) {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+async function hashPassword(password: string): Promise<string> {
+  const salt = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const derived = new Uint8Array(
+    await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100_000 }, key, 256)
+  );
+  return `pbkdf2$${toHex(salt)}$${toHex(derived)}`;
+}
+
+async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const parts = stored.split('$');
+  if (parts.length !== 3 || parts[0] !== 'pbkdf2') return false;
+  const [, saltHex, hashHex] = parts;
+  if (!/^[a-f0-9]{32}$/.test(saltHex) || !/^[a-f0-9]{64}$/.test(hashHex)) return false;
+  const salt = fromHex(saltHex);
+  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const derived = new Uint8Array(
+    await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100_000 }, key, 256)
+  );
+  return equalHash(toHex(derived), hashHex);
 }
 
 function json(value: unknown, status = 200, extra?: Record<string, string>) {
@@ -21,27 +58,47 @@ function error(message: string, status: number) {
 function cookie(request: Request, token: string, maxAge: number) {
   const url = new URL(request.url);
   const secure = !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) || url.protocol === 'https:';
-  return { 'Set-Cookie': `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure ? '; Secure' : ''}` };
+  // SameSite=None; Secure; Partitioned is required for cross-origin preview iframes (e.g. AI Studio).
+  return {
+    'Set-Cookie': secure
+      ? `${cookieName}=${token}; Path=/; HttpOnly; SameSite=None; Max-Age=${maxAge}; Secure; Partitioned`
+      : `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`,
+  };
 }
 export function classroomReady(password: string | undefined): password is string {
   return typeof password === 'string' && password.trim() === password && password.length >= 16 && password.length <= 200;
 }
+
+async function resolveRevision(store: ClassroomStore, password?: string): Promise<string | undefined> {
+  if (classroomReady(password)) return digest(password);
+  return store.getTeacherCredential();
+}
+
+function extractToken(request: Request): string | undefined {
+  const fromBearer = request.headers.get('authorization')?.match(bearerPattern)?.[1];
+  if (fromBearer) return fromBearer;
+  return request.headers.get('cookie')?.match(cookiePattern)?.[1];
+}
+
 export async function readSession(request: Request, store: ClassroomStore, password?: string): Promise<ClassroomSession> {
-  const raw = request.headers.get('cookie')?.match(cookiePattern)?.[1];
-  if (!raw || !classroomReady(password)) return null;
-  const [token, revision] = await Promise.all([digest(raw), digest(password)]);
-  const session = await store.readSession(token, revision, Date.now());
+  const raw = extractToken(request);
+  if (!raw) return null;
+  const revision = await resolveRevision(store, password);
+  if (!revision) return null;
+  const session = await store.readSession(await digest(raw), revision, Date.now());
   if (session?.role === 'teacher') return { role: 'teacher' };
   if (session?.role === 'student' && session.studentId && session.name) {
     return { role: 'student', id: session.studentId, name: session.name };
   }
   return null;
 }
+
 export function classroomWriteAllowed(request: Request) {
   return (!request.headers.has('origin') || request.headers.get('origin') === new URL(request.url).origin)
     && request.headers.get('sec-fetch-site') !== 'cross-site';
 }
 function equalHash(first: string, second: string) {
+  if (first.length !== second.length) return false;
   let difference = 0;
   for (let i = 0; i < first.length; i++) difference |= first.charCodeAt(i) ^ second.charCodeAt(i);
   return difference === 0;
@@ -61,10 +118,18 @@ function validResult(body: Record<string, unknown>): body is Record<string, unkn
 export async function classroomApi(request: Request, store: ClassroomStore, password?: string, ip = ''): Promise<Response> {
   const route = new URL(request.url).pathname.slice('/api/classroom'.length);
   if (request.method !== 'GET' && !classroomWriteAllowed(request)) return error('İstek kaynağı geçersiz.', 403);
+
+  const envConfigured = classroomReady(password);
+  const storedCredential = envConfigured ? undefined : await store.getTeacherCredential();
+  const hasAnyCredential = envConfigured || Boolean(storedCredential);
+
   if (request.method === 'GET' && route === '/session') {
-    return json({ session: await readSession(request, store, password), configured: classroomReady(password) });
+    return json({
+      session: hasAnyCredential ? await readSession(request, store, password) : null,
+      configured: true,
+      needsSetup: !hasAnyCredential,
+    });
   }
-  if (!classroomReady(password)) return error('Öğretmen erişimi henüz yapılandırılmadı.', 503);
 
   let body: Record<string, unknown> = {};
   if (request.method === 'POST') {
@@ -78,30 +143,71 @@ export async function classroomApi(request: Request, store: ClassroomStore, pass
     } catch { return error('Geçersiz istek.', 400); }
   }
 
+  // First-run teacher password bootstrap when env secret is not set and no credential exists yet
+  if (request.method === 'POST' && route === '/teacher-setup') {
+    if (hasAnyCredential) {
+      return error('Öğretmen şifresi zaten tanımlanmış.', 409);
+    }
+    const candidatePassword = body.password;
+    if (
+      typeof candidatePassword !== 'string' ||
+      candidatePassword.trim() !== candidatePassword ||
+      candidatePassword.length < 8 ||
+      candidatePassword.length > 200
+    ) {
+      return error('Öğretmen şifresi başı ve sonu boşluksuz en az 8 karakter olmalıdır.', 400);
+    }
+    const credHash = await hashPassword(candidatePassword);
+    const claimed = await store.setTeacherCredential(credHash);
+    if (!claimed) {
+      return error('Öğretmen şifresi zaten tanımlanmış.', 409);
+    }
+    const token = randomToken();
+    const now = Date.now();
+    await store.openSession(await digest(token), credHash, now + sessionDuration * 1000);
+    const session: ClassroomSession = { role: 'teacher' };
+    return json({ session, token }, 201, cookie(request, token, sessionDuration));
+  }
+
+  if (!hasAnyCredential) return error('Öğretmen erişimi henüz yapılandırılmadı.', 503);
+
   if (request.method === 'POST' && (route === '/teacher-login' || route === '/student-login')) {
     const teacher = route === '/teacher-login';
     const value = teacher ? body.password : body.code;
     if (typeof value !== 'string' || !value.length || value.length > 200) return error('Giriş bilgisi eksik.', 400);
     const normalized = teacher ? value : value.toLowerCase().replace(/[\s-]/g, '');
     if (!teacher && !/^[a-f0-9]{16}$/.test(normalized)) return error('Öğrenci kodu geçersiz.', 401);
-    const [attemptId, candidate, revision] = await Promise.all([
-      digest(`${route}:${ip}`), digest(normalized), digest(password),
+
+    const revision = envConfigured ? await digest(password!) : storedCredential!;
+    const [attemptId, candidate] = await Promise.all([
+      digest(`${route}:${ip}`),
+      digest(normalized),
     ]);
     const now = Date.now();
     const attempts = await store.countAttempt(attemptId, now, now + 600_000);
     if (attempts > (teacher ? 12 : 120)) return error('Çok fazla giriş denemesi. 10 dakika sonra tekrar deneyin.', 429);
 
-    const student = teacher ? undefined : await store.findStudent(candidate);
-    if (teacher ? !equalHash(candidate, revision) : !student) return error(teacher ? 'Öğretmen şifresi hatalı.' : 'Öğrenci kodu geçersiz.', 401);
-    const token = randomToken();
-    if (!await store.openSession(await digest(token), revision, now + sessionDuration * 1000, student)) {
-      return error('Öğrenci kodu değişti. Yeni kodla tekrar giriş yapın.', 401);
+    if (teacher) {
+      const ok = envConfigured ? equalHash(candidate, revision) : await verifyPassword(value, storedCredential!);
+      if (!ok) return error('Öğretmen şifresi hatalı.', 401);
+      const token = randomToken();
+      await store.openSession(await digest(token), revision, now + sessionDuration * 1000);
+      const session: ClassroomSession = { role: 'teacher' };
+      return json({ session, token }, 200, cookie(request, token, sessionDuration));
+    } else {
+      const student = await store.findStudent(candidate);
+      if (!student) return error('Öğrenci kodu geçersiz.', 401);
+      const token = randomToken();
+      if (!await store.openSession(await digest(token), revision, now + sessionDuration * 1000, student)) {
+        return error('Öğrenci kodu değişti. Yeni kodla tekrar giriş yapın.', 401);
+      }
+      const session: ClassroomSession = { role: 'student', id: student.id, name: student.name };
+      return json({ session, token }, 200, cookie(request, token, sessionDuration));
     }
-    const session: ClassroomSession = student ? { role: 'student', id: student.id, name: student.name } : { role: 'teacher' };
-    return json({ session }, 200, cookie(request, token, sessionDuration));
   }
+
   if (request.method === 'POST' && route === '/logout') {
-    const raw = request.headers.get('cookie')?.match(cookiePattern)?.[1];
+    const raw = extractToken(request);
     if (raw) await store.closeSession(await digest(raw));
     return json({ session: null }, 200, cookie(request, '', 0));
   }

@@ -61,17 +61,15 @@ async function startServer() {
 
   const projectId = process.env.ZEKALIG_FIRESTORE_PROJECT;
   const remote = projectId ? firestoreStores(projectId, process.env.ZEKALIG_FIRESTORE_DATABASE) : undefined;
-  // Cloud Run instances do not share local storage.
-  const needsPersistentStore = Boolean(process.env.K_SERVICE) && !remote;
-  const classroom = remote?.classroom ?? (needsPersistentStore ? undefined : (() => {
+  const classroom = remote?.classroom ?? (() => {
     ensureStore();
     const database = new DatabaseSync(path.join(DATA_DIR, 'classroom.sqlite'));
     return sqliteClassroom({ query: <T,>(statement: string, ...bindings: SQLInputValue[]) =>
       database.prepare(statement).all(...bindings) as T[] });
-  })());
+  })();
   const password = process.env.ZEKALIG_TEACHER_PASSWORD;
   const toRequest = (req: express.Request) => {
-    const host = req.get('host');
+    const host = req.get('x-forwarded-host')?.split(',')[0].trim() || req.get('host');
     const protocol = req.get('x-forwarded-proto')?.split(',')[0].trim() === 'https' ? 'https' : req.protocol;
     const headers = new Headers();
     for (const name of ['cookie', 'origin', 'sec-fetch-site', 'content-type', 'authorization', 'content-length']) {
@@ -97,15 +95,6 @@ async function startServer() {
   });
   app.all('/api/classroom/*', async (req, res, next) => {
     try {
-      if (!classroom) {
-        res.setHeader('Cache-Control', 'no-store');
-        if (req.method === 'GET' && req.path === '/api/classroom/session') {
-          res.json({ session: null, configured: false, setupMessage: 'Öğretmen paneli için kalıcı Firestore bağlantısı gerekli.' });
-        } else {
-          res.status(503).json({ error: 'Kalıcı Firestore bağlantısı yapılandırılmadı.' });
-        }
-        return;
-      }
       const response = await classroomApi(toRequest(req), classroom, password, req.ip);
       for (const [key, value] of response.headers) res.setHeader(key, value);
       res.status(response.status).send(await response.text());
@@ -115,7 +104,7 @@ async function startServer() {
     res.setHeader('Cache-Control', 'no-store');
     try {
       const request = toRequest(req);
-      if (!classroom || (req.method !== 'GET' && !classroomWriteAllowed(request)) ||
+      if ((req.method !== 'GET' && !classroomWriteAllowed(request)) ||
           (await readSession(request, classroom, password))?.role !== 'teacher') {
         res.status(403).json({ error: 'Öğretmen girişi gerekli.' });
         return;

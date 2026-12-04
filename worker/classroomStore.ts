@@ -16,6 +16,8 @@ export interface ClassroomStore {
   renewCode(id: string, code: string): Promise<Student | undefined>;
   addResult(studentId: string, result: GameResult, at: number): Promise<void>;
   report(): Promise<ClassroomReport>;
+  getTeacherCredential(): Promise<string | undefined>;
+  setTeacherCredential(hash: string): Promise<boolean>;
 }
 
 type Value = string | number | null;
@@ -34,6 +36,7 @@ export function sqliteClassroom(db: ClassroomDatabase): ClassroomStore {
   )`);
   db.query('CREATE INDEX IF NOT EXISTS results_recent ON results(at DESC)');
   db.query('CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL)');
+  db.query('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
 
   return {
     async countAttempt(id, at, expires) {
@@ -78,6 +81,18 @@ export function sqliteClassroom(db: ClassroomDatabase): ClassroomStore {
         totals: db.query('SELECT studentId, game, outcome, mode, COUNT(*) AS count FROM results GROUP BY studentId, game, outcome, mode'),
         latest: db.query('SELECT studentId, id, game, outcome, mode, at FROM results ORDER BY at DESC LIMIT 100'),
       };
+    },
+    async getTeacherCredential() {
+      const row = db.query<{ value: string }>(
+        "SELECT value FROM settings WHERE key = 'teacher_credential'"
+      )[0];
+      return row?.value || undefined;
+    },
+    async setTeacherCredential(hash) {
+      return db.query<{ key: string }>(
+        "INSERT INTO settings(key, value) VALUES ('teacher_credential', ?) ON CONFLICT(key) DO NOTHING RETURNING key",
+        hash
+      ).length > 0;
     },
   };
 }
