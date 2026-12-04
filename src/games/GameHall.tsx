@@ -94,21 +94,21 @@ export function GameHall({ invitation, onResult }: { invitation: string; onResul
           <div>
             <h1 id="game-hall-title" className="font-display text-3xl font-bold leading-tight sm:text-4xl">Oyun Salonu</h1>
             <p className="mt-2 max-w-md text-sm font-medium text-indigo-50 sm:text-base">Bilgisayara karşı oyna, arkadaşınla oda kur veya bir bulmaca çöz.</p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
               <button
                 type="button"
                 ref={guideButtonRef}
                 onClick={() => openGuide(false)}
-                className={`${guideButton} inline-flex items-center gap-2`}
+                className={`${guideButton} w-full sm:w-auto`}
               >
-                <BookOpen className="size-4" aria-hidden="true" /> Nasıl Oynanır?
+                <BookOpen className="size-4 shrink-0" aria-hidden="true" /> Nasıl Oynanır?
               </button>
               <button
                 type="button"
                 onClick={() => openGuide(true)}
-                className={`${guideButton} inline-flex items-center gap-2`}
+                className={`${guideButton} w-full sm:w-auto`}
               >
-                <PlayCircle className="size-4" aria-hidden="true" /> Video Anlatım
+                <PlayCircle className="size-4 shrink-0" aria-hidden="true" /> Video Anlatım
               </button>
             </div>
           </div>
@@ -132,49 +132,65 @@ export function GameHall({ invitation, onResult }: { invitation: string; onResul
           ))}
         </div>
         <div className="game-surface space-y-4 rounded-2xl border p-3 sm:p-5" data-tone={active.tone}>
-          <div className="game-surface-header flex flex-wrap items-center justify-between gap-3 rounded-xl p-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="flex items-center gap-2 font-display text-xl font-bold">
-                <Icon className="size-5" aria-hidden="true" /> {active.name}
-              </h2>
-              <div className="flex flex-wrap items-center gap-1.5">
+          <div className="game-surface-header flex flex-col gap-3 rounded-xl p-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 font-display text-xl font-bold">
+                  <Icon className="size-5 shrink-0" aria-hidden="true" /> {active.name}
+                </h2>
+                <label className="flex items-center gap-2 text-xs font-semibold sm:hidden">
+                  <span>{isBoardGame(game) ? 'Seviye' : 'Zorluk'}</span>
+                  <select
+                    aria-label={isBoardGame(game) ? 'Bilgisayar seviyesi' : 'Zorluk'}
+                    value={difficulty}
+                    onChange={(event) => setDifficulty(event.target.value as Difficulty)}
+                    aria-describedby={game === 'chess' ? 'chess-level-description' : undefined}
+                    className="min-h-10 rounded-lg border border-current/25 bg-white px-2.5 py-2 text-sm font-medium text-slate-800"
+                  >
+                    <option value="easy">Kolay</option>
+                    <option value="normal">Orta</option>
+                    <option value="hard">Zor</option>
+                  </select>
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                 <button
                   type="button"
                   onClick={() => openGuide(false)}
-                  className={`${guideButton} inline-flex items-center gap-1.5 text-xs sm:text-sm`}
+                  className={`${guideButton} w-full sm:w-auto`}
                 >
-                  <BookOpen className="size-4" aria-hidden="true" /> Nasıl Oynanır?
+                  <BookOpen className="size-4 shrink-0" aria-hidden="true" /> Nasıl Oynanır?
                 </button>
                 <button
                   type="button"
                   onClick={() => openGuide(true)}
-                  className={`${guideButton} inline-flex items-center gap-1.5 text-xs sm:text-sm`}
+                  className={`${guideButton} w-full sm:w-auto`}
                 >
-                  <PlayCircle className="size-4" aria-hidden="true" /> Video
+                  <PlayCircle className="size-4 shrink-0" aria-hidden="true" /> Video
                 </button>
                 {game === 'chess' && (
                   <button
                     type="button"
                     ref={academyButton}
-                    className={`${secondaryButton} inline-flex items-center gap-1.5 text-xs sm:text-sm`}
+                    className={`${secondaryButton} col-span-2 w-full sm:col-span-1 sm:w-auto`}
                     onClick={() => {
                       setAcademy(true);
                       requestAnimationFrame(() => document.getElementById('chess-academy-title')?.focus());
                     }}
                   >
-                    <BookOpen className="size-4" aria-hidden="true" /> Satranç Akademisi
+                    <BookOpen className="size-4 shrink-0" aria-hidden="true" /> Satranç Akademisi
                   </button>
                 )}
               </div>
             </div>
-            <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+            <label className="hidden items-center gap-2 text-sm font-semibold sm:flex">
               {isBoardGame(game) ? 'Bilgisayar seviyesi' : 'Zorluk'}
               <select
                 aria-label={isBoardGame(game) ? 'Bilgisayar seviyesi' : 'Zorluk'}
                 value={difficulty}
                 onChange={(event) => setDifficulty(event.target.value as Difficulty)}
                 aria-describedby={game === 'chess' ? 'chess-level-description' : undefined}
-                className="rounded-lg border border-current/25 bg-white px-2.5 py-2 text-slate-800 font-medium"
+                className="min-h-10 rounded-lg border border-current/25 bg-white px-3 py-2 text-sm font-medium text-slate-800"
               >
                 <option value="easy">Kolay</option>
                 <option value="normal">Orta</option>

@@ -103,18 +103,18 @@ export function PuzzleDesk({ kind, difficulty, onResult }: { kind: PuzzleKind; d
         </button>;
       })}
     </div>
-    <div className="flex flex-wrap gap-1.5" aria-label="Sayı tuşları">
-      {stocks.map((n) => <button type="button" key={n} className={secondaryButton} onClick={() => enter(n)} disabled={complete}>{n}</button>)}
-      <button type="button" className={secondaryButton} disabled={complete} onClick={() => enter(0)}>Sil</button>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(2.75rem,1fr))] gap-1.5 sm:flex sm:flex-wrap sm:items-center" aria-label="Sayı tuşları">
+      {stocks.map((n) => <button type="button" key={n} className={`${secondaryButton} w-full px-2.5 sm:w-auto sm:min-w-10`} onClick={() => enter(n)} disabled={complete}>{n}</button>)}
+      <button type="button" className={`${secondaryButton} w-full px-3 sm:w-auto sm:min-w-10`} disabled={complete} onClick={() => enter(0)}>Sil</button>
     </div>
-    <div className="flex flex-wrap gap-2">
-      <button type="button" className={primaryButton} disabled={complete} onClick={() => {
+    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+      <button type="button" className={`${primaryButton} col-span-2 w-full sm:col-span-1 sm:w-auto`} disabled={complete} onClick={() => {
         setChecked(true);
         if (values.some((v, i) => v && !validCell(puzzle, values, i))) setMessage('Kırmızı hücreleri yeniden kontrol edin.');
         else setMessage('Şu ana kadar kural ihlali yok. Boş hücreleri doldurmaya devam edin.');
       }}>Kontrol et</button>
-      <button type="button" className={secondaryButton} disabled={complete} onClick={hint}>Bir ipucu</button>
-      <button type="button" className={secondaryButton} onClick={restart}>Yeni bulmaca</button>
+      <button type="button" className={`${secondaryButton} w-full sm:w-auto`} disabled={complete} onClick={hint}>Bir ipucu</button>
+      <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={restart}>Yeni bulmaca</button>
     </div>
     <p className={complete ? 'font-semibold text-emerald-800' : 'text-sm text-slate-700'} role="status">{complete ? 'Bulmacayı tamamladınız!' : message}</p>
   </section>;
@@ -153,24 +153,24 @@ export function RebusDesk({ difficulty, onResult }: { difficulty: Difficulty; on
     <figure className="flex min-h-44 items-center justify-center overflow-hidden rounded-2xl border border-sky-200 bg-white p-3 sm:min-h-56 sm:p-5">
       <img key={item.id} src={`/games/resfebe/${item.id}.webp`} alt={item.alt} className="max-h-64 w-full object-contain" />
     </figure>
-    <form className="flex flex-wrap gap-2" onSubmit={(event) => {
+    <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => {
       event.preventDefault();
       if (!answer.trim() || resolved) return;
       if (matchesRebusAnswer(item, answer)) resolve('solved');
       else setStatus('wrong');
     }}>
       <input aria-label="Gizli sözcük" maxLength={40} value={answer} disabled={resolved} onChange={(event) => { setAnswer(event.target.value); setStatus('idle'); }}
-        placeholder="Yanıtınız" className="min-w-32 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base" />
+        placeholder="Yanıtınız" className="min-h-10 min-w-32 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base" />
       <button className={primaryButton} disabled={!answer.trim() || resolved}>Kontrol et</button>
     </form>
-    <div className="flex flex-wrap gap-2">
-      <button className={secondaryButton} type="button" disabled={resolved || hintLevel >= 2}
+    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+      <button className={`${secondaryButton} w-full sm:w-auto`} type="button" disabled={resolved || hintLevel >= 2}
         onClick={() => setHintLevel((current) => current + 1)} aria-controls="rebus-hints">
         {hintLevel === 0 ? 'İpucu 1' : 'İpucu 2'}
       </button>
-      <button className={secondaryButton} type="button" disabled={resolved} onClick={() => resolve('revealed')}>Çözümü göster</button>
-      <button className={secondaryButton} type="button" onClick={() => changeCard(-1)}>Önceki</button>
-      <button className={secondaryButton} type="button" onClick={() => changeCard(1)}>Sonraki resfebe</button>
+      <button className={`${secondaryButton} w-full sm:w-auto`} type="button" disabled={resolved} onClick={() => resolve('revealed')}>Çözümü göster</button>
+      <button className={`${secondaryButton} w-full sm:w-auto`} type="button" onClick={() => changeCard(-1)}>Önceki</button>
+      <button className={`${secondaryButton} w-full sm:w-auto`} type="button" onClick={() => changeCard(1)}>Sonraki resfebe</button>
     </div>
     <div id="rebus-hints" aria-live="polite" className="space-y-1 text-sm text-slate-700">
       {hintLevel >= 1 && <p>{item.hint}</p>}

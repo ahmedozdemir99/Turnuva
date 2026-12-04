@@ -63,9 +63,9 @@ export function InstallButton() {
         aria-label="Uygulamayı yükle"
         aria-expanded={prompt ? undefined : showHelp}
         title="Uygulamayı yükle"
-        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+        className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-white px-3.5 py-2 text-sm font-semibold leading-none text-indigo-950 hover:bg-indigo-50 cursor-pointer transition-colors"
       >
-        <Download className="h-4 w-4" aria-hidden="true" />
+        <Download className="size-4 shrink-0" aria-hidden="true" />
         <span className="hidden sm:inline">Yükle</span>
       </button>
       {showHelp && (

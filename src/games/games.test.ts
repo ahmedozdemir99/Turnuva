@@ -364,7 +364,7 @@ test('every academy lesson has its own video source', () => {
 });
 
 test('academy lessons progress through valid study positions and demonstrate their stated tactics', () => {
-  assert.equal(lessons.length, 17);
+  assert.equal(lessons.length, 27);
   assert.equal(new Set(lessons.map(lesson => lesson.id)).size, lessons.length);
   for (const lesson of lessons) {
     assert.equal(lesson.line.length, lesson.prompts.length * 2 - 1);
@@ -373,7 +373,9 @@ test('academy lessons progress through valid study positions and demonstrate the
   }
   const byId = (id: string) => lessons.find(lesson => lesson.id === id)!;
   const after = (id: string) => lessonPosition(byId(id), byId(id).line.length);
-  for (const mate of ['arka-sira', 'kale-mati', 'pat']) assert.ok(after(mate).isCheckmate(), mate);
+  for (const mate of ['sah-ve-mat', 'arka-sira', 'merdiven-mati', 'vezir-mati', 'kale-mati', 'pat']) {
+    assert.ok(after(mate).isCheckmate(), mate);
+  }
   assert.equal(after('gecerek-alma').get('d5'), undefined);
   assert.equal(after('terfi').get('a8')?.type, 'q');
   assert.equal(after('rok').get('f1')?.type, 'r');

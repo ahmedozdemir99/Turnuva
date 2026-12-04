@@ -4,6 +4,14 @@ type ChessLessonVideo = YouTubeSource & { title: string };
 const federation = 'Türkiye Satranç Federasyonu';
 
 export const chessLessonVideos: Readonly<Partial<Record<string, ChessLessonVideo>>> = {
+  'piyon-hareketi': { id: 'YVBEO6Rvm7w', title: 'Piyonun hareketi', publisher: federation },
+  'kale-hareketi': { id: 'TQk05pXoVgM', title: 'Kalenin hareketi', publisher: federation },
+  'fil-hareketi': { id: 'EUFEXm133DU', title: 'Filin hareketi', publisher: 'Satranç Okulu' },
+  'at-hareketi': { id: 'sKDz1EtY45s', title: 'Atın hareketi', publisher: federation },
+  'vezir-hareketi': { id: 'b-HIVzGjAHM', title: 'Vezirin hareketi', publisher: federation },
+  'sah-hareketi': { id: 'El2VawCpTQc', title: 'Şahın hareketi', publisher: 'Öğretmen Algül' },
+  'tas-degeri': { id: '9w7E0mF2qXM', title: 'Taş değişimleri ve değerleri', publisher: federation },
+  'sah-ve-mat': { id: 'pw3eXtRACqI', title: 'Şah çekmek ve mat etmek', publisher: federation },
   merkez: { id: 'e3kBjuBWQ4k', title: 'Açılış ilkeleri', publisher: federation },
   gelisim: { id: 'liLiTkr8eW8', title: 'Taşları geliştirmek', publisher: 'Burak Biçer' },
   rok: { id: 'iKpSScgqYOo', title: 'Rok hamlesi', publisher: federation },
@@ -19,6 +27,8 @@ export const chessLessonVideos: Readonly<Partial<Record<string, ChessLessonVideo
   'arka-sira': { id: '8vaSkJ1TChs', title: 'Arka sıra matı', publisher: 'bakanchess' },
   karsilik: { id: 'PQOTaCUuf68', title: 'Opozisyon', publisher: federation },
   terfi: { id: 'SD4fWB4j03w', title: 'Rok ve piyonun dönüşümü', publisher: 'Satranç Okulu' },
+  'merdiven-mati': { id: 'vyRm_owWBWQ', title: 'Merdiven matı', publisher: federation },
+  'vezir-mati': { id: '1gusvOf3pEg', title: 'Vezir matı', publisher: federation },
   'kale-mati': { id: 'JRleu1_iCzw', title: 'Kale matı', publisher: federation },
   pat: { id: 'm2PbXrsl0vo', title: 'Pat', publisher: federation },
 };

@@ -21,9 +21,9 @@ import { useChessAudio } from './chess/useChessAudio';
 import { ClockFace, PlayerClockBadge, TableClock, TimeControlPicker, useClockTick } from './chess/ChessClock';
 import { chessTimeControls, createChessClock, flagChessClock, switchChessClock, timeoutOutcome, type ChessClockState, type TimeControl } from './chess/chessClock';
 
-export const primaryButton = 'rounded-lg brand-action px-3 py-2 text-sm font-semibold disabled:opacity-45 cursor-pointer transition-colors whitespace-nowrap';
-export const secondaryButton = 'rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-semibold text-indigo-950 hover:bg-indigo-50 disabled:opacity-45 cursor-pointer transition-colors whitespace-nowrap';
-export const guideButton = 'rounded-lg border border-sky-300 bg-sky-100 px-3 py-2 text-sm font-semibold text-sky-950 hover:bg-sky-200 disabled:opacity-45 cursor-pointer transition-colors whitespace-nowrap';
+export const primaryButton = 'inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg brand-action px-2.5 py-2 text-[13px] font-semibold leading-none sm:px-3.5 sm:text-sm disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors';
+export const secondaryButton = 'inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-white px-2.5 py-2 text-[13px] font-semibold leading-none text-indigo-950 hover:bg-indigo-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors';
+export const guideButton = 'inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-300 bg-sky-100 px-2.5 py-2 text-[13px] font-semibold leading-none text-sky-950 hover:bg-sky-200 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors';
 
 const instructions: Record<BoardGame, string> = {
   chess: 'Taşa tıklayarak veya sürükleyerek hamle yapın. Piyon son sıraya ulaşınca terfi edeceği taşı seçin.',
@@ -96,7 +96,7 @@ function ChessDialog({ title, large = false, onClose, children }: {
       <div className="chess-dialog-header">
         <h2 className="text-base font-bold text-indigo-950">{title}</h2>
         <button type="button" className={secondaryButton} onClick={() => element.current?.close()}>
-          {large && <Minimize className="mr-1 inline size-4" aria-hidden="true" />} Kapat
+          {large && <Minimize className="size-4 shrink-0" aria-hidden="true" />} Kapat
         </button>
       </div>
       {children}
@@ -455,9 +455,9 @@ export function BoardDesk({
           {promotion.map((move) => {
             const type = move[4] as PieceSymbol;
             return (
-              <button type="button" key={move} className={`${secondaryButton} flex items-center gap-1.5 py-1.5`} onClick={() => play(move)}>
+              <button type="button" key={move} className={secondaryButton} onClick={() => play(move)}>
                 <span className="chess-promotion-piece"><ChessPiece type={type} color={displayedChess.turn()} style={chessSettings.preferences.pieces} /></span>
-                {pieceNames[type]}
+                <span>{pieceNames[type]}</span>
               </button>
             );
           })}
@@ -473,86 +473,97 @@ export function BoardDesk({
       onPointerDownCapture={chess && audio.enabled ? audio.unlock : undefined}
       onKeyDownCapture={chess && audio.enabled ? audio.unlock : undefined}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" aria-pressed={mode === 'solo'} className={mode === 'solo' ? primaryButton : secondaryButton} onClick={() => changeMode('solo')}>
-            Bilgisayara karşı
-          </button>
-          <button type="button" aria-pressed={mode === 'online'} className={mode === 'online' ? primaryButton : secondaryButton} onClick={() => changeMode('online')}>
-            Çevrimiçi
-          </button>
-          {mode === 'solo' && (
-            <button type="button" className={secondaryButton} onClick={() => reset()}>
-              <RotateCcw className="mr-1.5 inline size-4" aria-hidden="true" /> Yeniden başlat
+      <div className="space-y-2.5">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+          <div className={`grid gap-2 sm:flex sm:flex-wrap sm:items-center ${mode === 'solo' && !chess ? 'grid-cols-2' : 'grid-cols-2'}`}>
+            <button type="button" aria-pressed={mode === 'solo'} className={`${mode === 'solo' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('solo')}>
+              Bilgisayara karşı
             </button>
-          )}
-        </div>
-        {chess && (
-          <div className="flex flex-wrap items-center gap-2">
-            {mode === 'solo' && (
+            <button type="button" aria-pressed={mode === 'online'} className={`${mode === 'online' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('online')}>
+              Çevrimiçi
+            </button>
+            {mode === 'solo' && !chess && (
+              <button type="button" className={`${secondaryButton} col-span-2 w-full sm:col-span-1 sm:w-auto`} onClick={() => reset()}>
+                <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Yeniden başlat
+              </button>
+            )}
+          </div>
+
+          {chess && (
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              {mode === 'solo' && (
+                <>
+                  <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={() => reset()}>
+                    <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Yeniden başlat
+                  </button>
+                  <button
+                    type="button"
+                    className={`${secondaryButton} w-full sm:w-auto`}
+                    disabled={result !== null || turn !== side || moves.length < 2}
+                    onClick={undoSoloMoves}
+                    title="Son hamleyi geri al"
+                  >
+                    <Undo2 className="size-4 shrink-0" aria-hidden="true" /> Geri al
+                  </button>
+                </>
+              )}
               <button
                 type="button"
-                className={secondaryButton}
-                disabled={result !== null || turn !== side || moves.length < 2}
-                onClick={undoSoloMoves}
-                title="Son hamleyi geri al"
+                aria-pressed={flipped}
+                className={`${secondaryButton} w-full sm:w-auto`}
+                onClick={() => setFlipped(f => !f)}
+                title="Tahtayı çevir"
               >
-                <Undo2 className="mr-1 inline size-4" aria-hidden="true" /> Geri al
+                <ArrowUpDown className="size-4 shrink-0" aria-hidden="true" /> Çevir
               </button>
-            )}
-            <button
-              type="button"
-              aria-pressed={flipped}
-              className={secondaryButton}
-              onClick={() => setFlipped(f => !f)}
-              title="Tahtayı çevir"
-            >
-              <ArrowUpDown className="mr-1 inline size-4" aria-hidden="true" /> Çevir
-            </button>
-            {(mode === 'solo' || room) && (
-              <button type="button" className={secondaryButton} onClick={() => setFocusBoard(true)}>
-                <Maximize className="mr-1 inline size-4" aria-hidden="true" /> Tahta modu
+              {(mode === 'solo' || room) && (
+                <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={() => setFocusBoard(true)}>
+                  <Maximize className="size-4 shrink-0" aria-hidden="true" /> Tahta modu
+                </button>
+              )}
+              <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={() => setTableClock(true)}>
+                <Timer className="size-4 shrink-0" aria-hidden="true" /> Masa saati
               </button>
+              <button
+                type="button"
+                aria-pressed={audio.enabled}
+                aria-label="Oyun sesi"
+                title={audio.enabled ? 'Sesi kapat' : 'Sesi aç'}
+                className={`${secondaryButton} w-full sm:w-auto`}
+                onClick={() => {
+                  if (chessSettings.preferences.muted) void audio.unlock();
+                  chessSettings.update('muted', !chessSettings.preferences.muted);
+                }}
+              >
+                {audio.enabled ? <Volume2 className="size-4 shrink-0" aria-hidden="true" /> : <VolumeX className="size-4 shrink-0" aria-hidden="true" />}
+                <span className="sm:hidden">{audio.enabled ? 'Ses: Açık' : 'Ses: Kapalı'}</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {chess && (
+          <div className="flex flex-wrap items-end gap-3">
+            {mode === 'solo' || !room ? (
+              <div className="w-full sm:w-auto">
+                <TimeControlPicker
+                  value={mode === 'solo' ? control : roomControl}
+                  disabled={mode === 'solo' && (local.moves.length > 0 || local.clock?.runningSince != null) && result === null}
+                  onChange={next => {
+                    if (mode === 'online') { setRoomControl(next); return; }
+                    setControl(next);
+                    reset(next);
+                  }}
+                />
+              </div>
+            ) : (
+              <p className="inline-flex min-h-10 items-center rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 text-xs font-semibold text-indigo-950">
+                Süre: {chessTimeControls[room.clock?.control ?? 'untimed'].label}
+              </p>
             )}
-            <button type="button" className={secondaryButton} onClick={() => setTableClock(true)}>
-              <Timer className="mr-1 inline size-4" aria-hidden="true" /> Masa saati
-            </button>
-            <button
-              type="button"
-              aria-pressed={audio.enabled}
-              aria-label="Oyun sesi"
-              title={audio.enabled ? 'Sesi kapat' : 'Sesi aç'}
-              className={secondaryButton}
-              onClick={() => {
-                if (chessSettings.preferences.muted) void audio.unlock();
-                chessSettings.update('muted', !chessSettings.preferences.muted);
-              }}
-            >
-              {audio.enabled ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
-            </button>
           </div>
         )}
       </div>
-
-      {chess && (
-        <div className="flex flex-wrap items-end gap-3">
-          {mode === 'solo' || !room ? (
-            <TimeControlPicker
-              value={mode === 'solo' ? control : roomControl}
-              disabled={mode === 'solo' && (local.moves.length > 0 || local.clock?.runningSince != null) && result === null}
-              onChange={next => {
-                if (mode === 'online') { setRoomControl(next); return; }
-                setControl(next);
-                reset(next);
-              }}
-            />
-          ) : (
-            <p className="rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-1.5 text-xs font-semibold text-indigo-950">
-              Süre: {chessTimeControls[room.clock?.control ?? 'untimed'].label}
-            </p>
-          )}
-        </div>
-      )}
 
       {tableClock && (
         <ChessDialog title="Masa saati" onClose={() => setTableClock(false)}>
@@ -568,12 +579,12 @@ export function BoardDesk({
           <button
             disabled={online.busy || Boolean(online.session)}
             type="button"
-            className={primaryButton}
+            className={`${primaryButton} w-full sm:w-auto`}
             onClick={() => online.connect(selectedGame, undefined, roomControl)}
           >
-            <Swords className="mr-1.5 inline size-4" aria-hidden="true" /> {boardTitles[selectedGame]} odası aç
+            <Swords className="size-4 shrink-0" aria-hidden="true" /> {boardTitles[selectedGame]} odası aç
           </button>
-          <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void online.connect(selectedGame, code); }}>
+          <form className="grid grid-cols-1 items-center gap-2 sm:flex" onSubmit={(e) => { e.preventDefault(); void online.connect(selectedGame, code); }}>
             <input
               aria-label="Oda kodu"
               autoCapitalize="characters"
@@ -582,25 +593,25 @@ export function BoardDesk({
               onChange={(e) => setCode(e.target.value)}
               maxLength={120}
               placeholder="10 haneli oda kodu veya davet linki"
-              className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
+              className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
             />
-            <button disabled={online.busy || Boolean(online.session)} className={secondaryButton}>Odaya katıl</button>
+            <button disabled={online.busy || Boolean(online.session)} className={`${secondaryButton} w-full sm:w-auto`}>Odaya katıl</button>
           </form>
-          {online.session && <button type="button" className={secondaryButton} onClick={online.leave}>Eski oda oturumunu kapat</button>}
+          {online.session && <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={online.leave}>Eski oda oturumunu kapat</button>}
         </div>
       )}
 
       {mode === 'online' && room && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 text-sm">
-          <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-col gap-3 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 text-sm md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-start">
             <span className="font-semibold text-slate-900">{boardTitles[room.game]} · {playerName(game, side)}</span>
-            <span className="rounded-md border border-sky-300 bg-white px-2.5 py-1 font-mono font-bold tracking-wider text-sky-950 select-all">
+            <span className="inline-flex min-h-10 items-center rounded-lg border border-sky-300 bg-white px-3 font-mono font-bold tracking-wider text-sky-950 select-all">
               {room.code}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <button
-              className={guideButton}
+              className={`${guideButton} w-full sm:w-auto`}
               type="button"
               onClick={async () => {
                 try {
@@ -609,11 +620,11 @@ export function BoardDesk({
                 } catch { setCopied(null); }
               }}
             >
-              {copied === 'code' ? <Check className="mr-1 inline size-4 text-emerald-700" aria-hidden="true" /> : <Copy className="mr-1 inline size-4" aria-hidden="true" />}
-              {copied === 'code' ? 'Kod kopyalandı' : 'Oda kodunu kopyala'}
+              {copied === 'code' ? <Check className="size-4 shrink-0 text-emerald-700" aria-hidden="true" /> : <Copy className="size-4 shrink-0" aria-hidden="true" />}
+              {copied === 'code' ? 'Kod kopyalandı' : 'Kodu kopyala'}
             </button>
             <button
-              className={secondaryButton}
+              className={`${secondaryButton} w-full sm:w-auto`}
               type="button"
               onClick={async () => {
                 const invite = new URL(location.pathname, location.origin);
@@ -625,17 +636,17 @@ export function BoardDesk({
                 } catch { setCopied(null); }
               }}
             >
-              {copied === 'link' ? <Check className="mr-1 inline size-4 text-emerald-700" aria-hidden="true" /> : <Link2 className="mr-1 inline size-4" aria-hidden="true" />}
+              {copied === 'link' ? <Check className="size-4 shrink-0 text-emerald-700" aria-hidden="true" /> : <Link2 className="size-4 shrink-0" aria-hidden="true" />}
               {copied === 'link' ? 'Link kopyalandı' : 'Davet linki'}
             </button>
             {!confirmLeave ? (
-              <button className={secondaryButton} disabled={online.busy} type="button" onClick={() => setConfirmLeave(true)}>Ayrıl</button>
+              <button className={`${secondaryButton} col-span-2 w-full sm:col-span-1 sm:w-auto`} disabled={online.busy} type="button" onClick={() => setConfirmLeave(true)}>Ayrıl</button>
             ) : (
               <>
-                <button className={secondaryButton} type="button" onClick={() => { online.leave(); setConfirmLeave(false); setCopied(null); }}>
-                  Odadan ayrılmayı onayla
+                <button className={`${secondaryButton} w-full sm:w-auto`} type="button" onClick={() => { online.leave(); setConfirmLeave(false); setCopied(null); }}>
+                  Ayrılmayı onayla
                 </button>
-                <button className={secondaryButton} type="button" onClick={() => setConfirmLeave(false)}>İptal</button>
+                <button className={`${secondaryButton} w-full sm:w-auto`} type="button" onClick={() => setConfirmLeave(false)}>İptal</button>
               </>
             )}
           </div>
@@ -696,7 +707,9 @@ export function BoardDesk({
                   </div>
                 )}
 
-                <ChessNotation position={chess} viewPly={viewPly} onSelectPly={setViewPly} />
+                {moves.length > 0 && (
+                  <ChessNotation position={chess} viewPly={viewPly} onSelectPly={setViewPly} />
+                )}
                 <ChessSettings {...chessSettings} />
               </aside>
             </div>

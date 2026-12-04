@@ -68,9 +68,9 @@ export function ChessNotation({ position, viewPly = null, onSelectPly }: {
   }
 
   const navBtn =
-    'grid size-8 place-items-center rounded-md border border-indigo-200 bg-white text-indigo-950 hover:bg-indigo-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors';
+    'grid size-8 shrink-0 place-items-center rounded-md border border-indigo-200 bg-white text-indigo-950 hover:bg-indigo-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors';
   const actionBtn =
-    'inline-flex items-center gap-1.5 rounded-md border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-indigo-900 hover:bg-indigo-50 disabled:opacity-45 cursor-pointer transition-colors';
+    'inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-semibold leading-none text-indigo-900 hover:bg-indigo-50 disabled:opacity-45 cursor-pointer transition-colors';
 
   return (
     <section
@@ -211,7 +211,7 @@ export function ChessNotation({ position, viewPly = null, onSelectPly }: {
             type="button"
             onClick={() => setShowLegend(v => !v)}
             aria-expanded={showLegend}
-            className="text-xs font-semibold text-sky-800 hover:text-sky-950 underline cursor-pointer"
+            className="inline-flex min-h-8 items-center text-xs font-semibold text-sky-800 hover:text-sky-950 underline cursor-pointer whitespace-nowrap"
           >
             {showLegend ? 'Kısaltmaları gizle' : 'Kısaltmalar'}
           </button>

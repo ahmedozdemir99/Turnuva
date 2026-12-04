@@ -80,7 +80,7 @@ function StudentDirectLoginForm({ onLogin }: { onLogin: (session: ClassroomSessi
   }
 
   return (
-    <form className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)]" onSubmit={submit}>
+    <form className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)_auto]" onSubmit={submit}>
       <label className="grid min-w-0 gap-1 text-sm font-semibold text-slate-800">
         Adın ve Soyadın
         <input
@@ -103,7 +103,7 @@ function StudentDirectLoginForm({ onLogin }: { onLogin: (session: ClassroomSessi
           className="min-h-10 w-full min-w-0 rounded-lg border border-indigo-200 bg-white px-3 text-base font-normal"
         />
       </label>
-      <button className={`${primaryButton} col-span-full justify-self-start`} disabled={busy}>
+      <button className={`${primaryButton} w-full sm:w-auto`} disabled={busy}>
         {busy ? 'Giriliyor...' : 'Giriş yap'}
       </button>
       {issue && <p className="col-span-full text-sm text-rose-800" role="alert">{issue}</p>}
@@ -219,7 +219,7 @@ export function ClassroomApp() {
       >
         <img src="/icons/favicon-v2.png" width="34" height="34" alt="" className="rounded-lg" /> Yap Hamleni
       </a>
-      <nav aria-label="Erişim menüsü" className="flex flex-wrap gap-2">
+      <nav aria-label="Erişim menüsü" className="flex flex-wrap items-center gap-2">
         <InstallButton />
         {teacher ? <>
           {status?.session?.role === 'teacher' && <>
@@ -237,7 +237,15 @@ export function ClassroomApp() {
             >
               Turnuvalar ve fikstür
             </a>
-            <button className={secondaryButton} type="button" onClick={() => void logout()}><LogOut aria-hidden="true" className="size-4" /><span className="sr-only">Öğretmen oturumunu kapat</span></button>
+            <button
+              className={secondaryButton}
+              type="button"
+              title="Öğretmen oturumunu kapat"
+              onClick={() => void logout()}
+            >
+              <LogOut aria-hidden="true" className="size-4 shrink-0" />
+              <span className="sr-only">Öğretmen oturumunu kapat</span>
+            </button>
           </>}
           <a
             href={hallUrl}

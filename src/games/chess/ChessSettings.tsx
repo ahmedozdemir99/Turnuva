@@ -5,7 +5,7 @@ import { useChessAudio } from './useChessAudio';
 
 export function ChessSettings({ preferences, update }: ChessSettingsState) {
   const audio = useChessAudio(preferences);
-  const selectClass = 'min-w-0 rounded-lg border border-indigo-200 bg-white px-3 py-2 font-normal';
+  const selectClass = 'min-h-10 min-w-0 rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-normal';
   return <details className="max-w-[37rem] rounded-xl border border-indigo-200 bg-white text-slate-900">
     <summary className="cursor-pointer list-none rounded-xl px-4 py-3 text-sm font-semibold text-indigo-950">
       <span className="inline-flex items-center gap-2"><Settings2 className="size-4" aria-hidden="true" /> Tahta, taş ve ses ayarları</span>
@@ -50,7 +50,7 @@ export function ChessSettings({ preferences, update }: ChessSettingsState) {
             </span>)}
         </div>
         <button type="button" disabled={preferences.muted || !preferences.volume}
-          className="rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-semibold text-indigo-950 disabled:opacity-50"
+          className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-indigo-200 bg-white px-3.5 py-2 text-sm font-semibold leading-none text-indigo-950 hover:bg-indigo-50 disabled:opacity-50 cursor-pointer"
           onClick={() => { void audio.unlock().then(() => audio.play('castle')); }}>Sesi dene</button>
       </div>
       <a href="/games/chess/credits.txt" target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-sky-800 underline">Taş ve ses kaynakları</a>

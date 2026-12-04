@@ -422,8 +422,8 @@ export default function App() {
           <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 bg-indigo-50/80 px-4 py-2 sm:px-6">
             {DEVICE_STORAGE && <p className="text-xs text-slate-600">Turnuva kayıtları bu cihazdaki tarayıcıda saklanır.</p>}
             <button type="button" onClick={() => setActiveTab('games')}
-              className="inline-flex items-center gap-2 rounded-xl bg-sky-100 px-3 py-2 text-sm font-semibold text-sky-900 hover:bg-sky-200">
-              <Gamepad2 className="size-4" aria-hidden="true" /> Oyun Salonu
+              className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-sky-300 bg-sky-100 px-3.5 py-2 text-sm font-semibold leading-none text-sky-950 hover:bg-sky-200 cursor-pointer transition-colors">
+              <Gamepad2 className="size-4 shrink-0" aria-hidden="true" /> Oyun Salonu
             </button>
           </div>
         )}

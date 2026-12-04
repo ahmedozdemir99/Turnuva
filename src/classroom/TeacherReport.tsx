@@ -104,10 +104,10 @@ export function TeacherReport() {
       <p className="text-sm text-indigo-50">Öğrenci girişlerini, çevrimiçi odaları ve oyun sonuçlarını takip edin.</p>
     </div>
     <section className="space-y-4 rounded-2xl border border-indigo-200 bg-white p-4" aria-label="Sınıf özeti">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-end">
           <label className="grid min-w-0 max-w-full gap-1 text-sm font-semibold">Öğrenci
-            <select value={selected} onChange={event => setSelected(event.target.value)} className="min-h-10 min-w-0 rounded-lg border border-indigo-200 bg-white px-3 font-normal">
+            <select value={selected} onChange={event => setSelected(event.target.value)} className="min-h-10 w-full min-w-0 rounded-lg border border-indigo-200 bg-white px-3 font-normal sm:w-auto">
               <option value="">Tüm öğrenciler</option>
               {report?.students.map(student => <option key={student.id} value={student.id}>{student.name}</option>)}
             </select>
@@ -120,17 +120,17 @@ export function TeacherReport() {
                 value={query}
                 onChange={event => setQuery(event.target.value)}
                 placeholder="Öğrenci veya oda kodu..."
-                className="min-h-10 rounded-lg border border-indigo-200 bg-white pl-9 pr-3 text-sm font-normal"
+                className="min-h-10 w-full rounded-lg border border-indigo-200 bg-white pl-9 pr-3 text-sm font-normal sm:w-56"
               />
             </div>
           </label>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button className={guideButton} type="button" disabled={!totals.length} onClick={exportCsv}>
-            <Download className="mr-1.5 inline size-4" aria-hidden="true" /> CSV İndir
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+          <button className={`${guideButton} w-full sm:w-auto`} type="button" disabled={!totals.length} onClick={exportCsv}>
+            <Download className="size-4 shrink-0" aria-hidden="true" /> CSV İndir
           </button>
-          <button className={secondaryButton} type="button" onClick={() => void refresh()}>
-            <RefreshCw className="mr-1.5 inline size-4" aria-hidden="true" /> Paneli yenile
+          <button className={`${secondaryButton} w-full sm:w-auto`} type="button" onClick={() => void refresh()}>
+            <RefreshCw className="size-4 shrink-0" aria-hidden="true" /> Paneli yenile
           </button>
         </div>
       </div>

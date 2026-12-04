@@ -111,7 +111,7 @@ export function TournamentsOverview({
       {/* Filter Toolbar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center p-1 bg-indigo-100 rounded-lg">
+          <div className="inline-flex min-h-10 items-center p-1 bg-indigo-100 rounded-lg">
             {(
               [
                 { key: 'all', label: 'Tümü' },
@@ -123,7 +123,7 @@ export function TournamentsOverview({
                 key={tab.key}
                 type="button"
                 onClick={() => setStatusFilter(tab.key)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex min-h-8 items-center justify-center px-3 py-1.5 text-xs font-medium leading-none rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   statusFilter === tab.key
                     ? 'bg-white text-indigo-950 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -138,7 +138,7 @@ export function TournamentsOverview({
             value={gameFilter}
             onChange={(e) => setGameFilter(e.target.value as 'all' | GameType)}
             aria-label="Branşa göre filtrele"
-            className="px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer"
+            className="min-h-10 px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer"
           >
             <option value="all">Tüm Branşlar</option>
             {GAME_LIST.map((g) => (
@@ -156,7 +156,7 @@ export function TournamentsOverview({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Turnuva, sınıf veya oyun ara..."
-            className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="min-h-10 w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
       </div>
@@ -269,17 +269,17 @@ export function TournamentsOverview({
                       <button
                         type="button"
                         onClick={() => onSelectTournament(t.id, 'fixture')}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        className="inline-flex min-h-9 items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold leading-none text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <span>Fikstür</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                       </button>
                       <button
                         type="button"
                         onClick={() => onSelectTournament(t.id, 'standings')}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        className="inline-flex min-h-9 items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium leading-none text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        <BarChart3 className="w-3.5 h-3.5" />
+                        <BarChart3 className="w-3.5 h-3.5 shrink-0" />
                         <span>Tablo</span>
                       </button>
                     </div>
@@ -288,7 +288,7 @@ export function TournamentsOverview({
                       <button
                         type="button"
                         onClick={() => onCloneRoster(t)}
-                        className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg transition-colors cursor-pointer"
+                        className="grid size-9 place-items-center text-slate-400 hover:text-blue-600 rounded-lg transition-colors cursor-pointer"
                         title="Bu öğrenci kadrosuyla yeni turnuva aç"
                         aria-label="Kadroyla yeni turnuva oluştur"
                       >
@@ -303,14 +303,14 @@ export function TournamentsOverview({
                               onDeleteTournament(t.id);
                               setConfirmDeleteId(null);
                             }}
-                            className="px-2 py-1 text-xs font-semibold text-white bg-red-600 rounded hover:bg-red-700 cursor-pointer"
+                            className="inline-flex min-h-9 items-center justify-center px-2.5 py-1.5 text-xs font-semibold leading-none text-white bg-red-600 rounded-lg hover:bg-red-700 cursor-pointer whitespace-nowrap"
                           >
                             Sil
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="px-2 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                            className="inline-flex min-h-9 items-center justify-center px-2.5 py-1.5 text-xs font-medium leading-none text-slate-600 hover:text-slate-900 rounded-lg cursor-pointer whitespace-nowrap"
                           >
                             Vazgeç
                           </button>
@@ -319,7 +319,7 @@ export function TournamentsOverview({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(t.id)}
-                          className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg transition-colors cursor-pointer"
+                          className="grid size-9 place-items-center text-slate-400 hover:text-red-600 rounded-lg transition-colors cursor-pointer"
                           aria-label="Turnuvayı sil"
                         >
                           <Trash2 className="w-4 h-4" />

@@ -44,7 +44,7 @@ export function YouTubeVideo({ video, title, defaultOpen = false }: {
         type="button"
         onClick={() => setOpen(!isOpen)}
         aria-expanded={isOpen}
-        className="flex w-full items-center justify-center gap-2 rounded-lg border border-sky-300 bg-sky-100 px-3 py-2.5 text-sm font-semibold text-sky-950 hover:bg-sky-200 transition-colors cursor-pointer"
+        className="flex min-h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-sky-300 bg-sky-100 px-3.5 py-2 text-sm font-semibold leading-none text-sky-950 hover:bg-sky-200 transition-colors cursor-pointer"
       >
         {isOpen ? (
           <>

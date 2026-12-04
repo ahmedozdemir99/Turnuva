@@ -26,16 +26,16 @@ export function GameGuide({ selected, defaultOpenVideo = false, onSelect, onPlay
         <h2 id="guide-heading" tabIndex={-1} className="flex items-center gap-3 font-display text-3xl font-bold">
           <BookOpen className="size-6 shrink-0" aria-hidden="true" /> Nasıl Oynanır?
         </h2>
-        <button type="button" onClick={onClose} className={`${secondaryButton} inline-flex items-center gap-2 whitespace-nowrap`}>
-          <ArrowLeft className="size-4" aria-hidden="true" /> Oyun Salonuna Dön
+        <button type="button" onClick={onClose} className={`${secondaryButton} w-full sm:w-auto`}>
+          <ArrowLeft className="size-4 shrink-0" aria-hidden="true" /> Oyun Salonuna Dön
         </button>
       </div>
       <div className="space-y-5 rounded-2xl border border-sky-200 bg-white p-4 sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
           <label className="grid w-full max-w-md gap-1 text-sm font-semibold text-slate-800">
             Rehberini açmak istediğin oyun
             <select
-              className="w-full min-w-0 rounded-lg border border-sky-200 bg-white px-3 py-2 text-base font-normal"
+              className="min-h-10 w-full min-w-0 rounded-lg border border-sky-200 bg-white px-3 py-2 text-sm font-normal"
               value={selected}
               onChange={event => onSelect(event.target.value as GuideGame)}
             >
@@ -44,7 +44,7 @@ export function GameGuide({ selected, defaultOpenVideo = false, onSelect, onPlay
             </select>
           </label>
           {!tabletop.has(selected) && (
-            <button type="button" className={primaryButton} onClick={() => onPlay(selected)}>
+            <button type="button" className={`${primaryButton} w-full sm:w-auto`} onClick={() => onPlay(selected)}>
               {details.label} Oyna
             </button>
           )}

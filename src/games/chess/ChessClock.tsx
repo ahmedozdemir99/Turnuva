@@ -17,7 +17,7 @@ export function TimeControlPicker({ value, onChange, timedOnly = false, disabled
 }) {
   return <label className="grid gap-1 text-xs font-semibold text-indigo-950">
     Süre kontrolü
-    <select className="max-w-full rounded-lg border border-indigo-200 bg-white px-2.5 py-2 text-sm font-normal disabled:opacity-60"
+    <select className="min-h-10 w-full max-w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-normal sm:w-auto disabled:opacity-60"
       value={value} disabled={disabled} onChange={event => onChange(event.target.value as TimeControl)}>
       {Object.entries(chessTimeControls).filter(([key]) => !timedOnly || key !== 'untimed').map(([key, { label }]) =>
         <option key={key} value={key}>{label}</option>)}
