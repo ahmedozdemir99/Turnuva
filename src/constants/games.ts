@@ -73,10 +73,14 @@ export const GAMES: Record<GameType, GameMeta> = {
   resfebe: additionalGame('resfebe', 'Resfebe', 'Görsel ve harflerden gizli sözcüğü bulma'),
   'doner-sira': additionalGame('doner-sira', 'Döner Sıra', 'Kayan satırlarda beş taş dizme'),
   'yol-yarisi': additionalGame('yol-yarisi', 'Yol Yarışı', 'Engeller arasında karşı kenara ulaşma'),
+  nim: additionalGame('nim', 'Nim', 'Tek yığından taş al ve son taşı bırakma', 'Set Skoru'),
+  reversi: additionalGame('reversi', 'Reversi', 'Rakip disklerini kendi renginize çevirin', 'Taş'),
+  'uc-tas': additionalGame('uc-tas', 'Üç Taş', 'Üç taşı hizala veya komşu boş noktaya kaydır', 'Set Skoru'),
+  'nokta-kutu': additionalGame('nokta-kutu', 'Nokta ve Kutu', 'Noktaları birleştirerek kutuları kapat', 'Kutu'),
   diger: {
     id: 'diger',
     label: 'Diğer Zeka Oyunu',
-    shortDesc: 'Reversi, Tangram, Q-Bitz veya seçtiğiniz başka bir okul oyunu',
+    shortDesc: 'Tangram, Q-Bitz veya seçtiğiniz başka bir okul oyunu',
     firstSideLabel: '1. Oyuncu',
     secondSideLabel: '2. Oyuncu',
     scoreUnitLabel: 'Skor',
@@ -86,11 +90,11 @@ export const GAMES: Record<GameType, GameMeta> = {
   },
 };
 
-export const SCHOOL_GAME_IDS: GameType[] = ['satranc', 'mangala', 'pentago', 'abluka', 'kulami', 'kure', 'koridor', 'dama', 'dokuz-tas'];
+export const SCHOOL_GAME_IDS: GameType[] = ['satranc', 'mangala', 'pentago', 'abluka', 'kulami', 'kure', 'koridor', 'dama', 'dokuz-tas', 'reversi', 'uc-tas'];
 export const PUZZLE_GAME_IDS: GameType[] = ['sudoku', 'kendoku', 'apartman', 'resfebe'];
 
 const orderedGameIds: GameType[] = [
-  ...SCHOOL_GAME_IDS, ...PUZZLE_GAME_IDS, 'doner-sira', 'yol-yarisi', 'diger',
+  ...SCHOOL_GAME_IDS, ...PUZZLE_GAME_IDS, 'doner-sira', 'yol-yarisi', 'nim', 'nokta-kutu', 'diger',
 ];
 export const GAME_LIST: GameMeta[] = orderedGameIds.map((id) => GAMES[id]);
 

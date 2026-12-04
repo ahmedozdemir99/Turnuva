@@ -1,0 +1,148 @@
+import type { GameType } from '../types/tournament';
+
+export const tableOnlyGames = ['pentago', 'koridor', 'abluka', 'kulami', 'kure'] as const;
+type GameGuide = { goal: string; steps: [string, string, string]; tip: string };
+export const gameGuides = {
+  satranc: {
+    goal: 'Rakip şahı mat et.',
+    steps: ['Beyaz başlar. Taşı ve gideceği kareyi seç; her taşın hareketi farklıdır.',
+      'Şah tehdit altındaysa tehdidi kaldır. Kuralları sağlandığında rok yapabilir veya geçerek alabilirsin.',
+      'Piyon son sıraya ulaşırsa terfi eder. Tehdit altındaki şahın yasal kaçışı yoksa mat olur.'],
+    tip: 'Kale düz, fil çapraz, vezir her iki yönde gider. At L biçiminde sıçrar. Şah bir kare gider. Piyon ileri gider, çapraz alır.',
+  },
+  mangala: {
+    goal: 'Hazinende rakibinden daha çok taş biriktir.',
+    steps: ['Kendi dolu kuyunu seç. Taşları sıradaki kuyulara tek tek dağıt, rakibin hazinesini atla.',
+      'Son taş hazinene düşerse tekrar oyna. Rakip kuyusundaki son taş sayıyı çift yaparsa o taşları al.',
+      'Son taşın kendi boş kuyuna düşerse karşı dolu kuyuyla birlikte al. Bir taraf boşalınca kalan taşlar kuyuları önce bitenin hazinesine gider.'],
+    tip: 'Yığında bir taş varsa hemen sonraki kuyuya bırakılır. Birden fazla taş varsa biri seçilen kuyuda kalır.',
+  },
+  dama: {
+    goal: 'Rakibin taşlarını al veya hamle yapamaz duruma getir.',
+    steps: ['Normal taşlar bir kare ileri ya da yana gider. Çapraz hareket yoktur.',
+      'Taş almak zorunludur. En çok taşı alabileceğin zinciri seç ve aynı taşla tamamla.',
+      'Son sıraya varan taş dama olur. Dama boş hat boyunca ileri, geri ve yana gidebilir.'],
+    tip: 'Çapraz alma yoktur. Zincir sırasında bir sonraki hamlenin taşını değiştiremezsin.',
+  },
+  'dokuz-tas': {
+    goal: 'Rakibi iki taşa düşür veya hamlesiz bırak.',
+    steps: ['Dokuz taşını sırayla boş noktalara yerleştir.',
+      'Bir çizgide üç taş dizdiğinde rakibin bir taşını al. Mümkünse rakibin kurulmuş üçlüsünün dışından seç.',
+      'Taşlar yerleşince çizgilerde komşu boş noktaya kaydır. Üç taşın kalırsa boş bir noktaya sıçrayabilirsin.'],
+    tip: 'Sadece tahtadaki çizgiler boyunca kurulan üçlüler sayılır.',
+  },
+  'doner-sira': {
+    goal: 'Satır kaydıktan sonra aynı renkte beşli sıra kur.',
+    steps: ['Bir boş kareye taşını koy.',
+      'Taş koyduğun satır bir kare döner. Mavi sağa, bordo sola kaydırır. Uçtaki taş diğer uca geçer.',
+      'Tahta durduğunda yatay, dikey veya çapraz beşli kazandırır. İki renk aynı anda beşli kurarsa beraberlik olur.'],
+    tip: 'Hamleden önce satırdaki taşların nerede kalacağına bak.',
+  },
+  'yol-yarisi': {
+    goal: 'Piyonunu rakip taraftaki son sıraya ulaştır.',
+    steps: ['Sıranda ya piyonunu komşu kareye ilerlet ya da boş bir kareye engel koy.',
+      'Rakip önündeyse arkasındaki açık kareye atlayabilirsin.',
+      'Altı engelini kullanırken her iki oyuncunun da hedefe uzanan en az bir yolu açık bırak.'],
+    tip: 'Bir engelin rakibin yolunu uzatması kadar kendi rotanı etkilemesi de önemlidir.',
+  },
+  sudoku: {
+    goal: '9 × 9 tahtayı kurallara uygun doldur.',
+    steps: ['Bir boş hücreyi seç ve 1–9 arasından bir rakam gir.',
+      'Her rakam bir satırda, sütunda ve 3 × 3 kutuda yalnızca bir kez bulunabilir.',
+      'Bütün hücreleri doldur. Takılırsan Kontrol et veya İpucu düğmesini kullan.'],
+    tip: 'Önce bir kutuda yalnızca bir yere sığan rakamları ara.',
+  },
+  kendoku: {
+    goal: 'Hem satır ve sütun kurallarını hem de işlem hedeflerini sağla.',
+    steps: ['Her satıra ve sütuna tahta boyutu kadar farklı sayı yerleştir.',
+      'Kesikli çizgili her gruptaki sayılar köşedeki işlemle belirtilen hedefe ulaşmalıdır.',
+      'Bir sayının hem işlem grubuna hem de satır ve sütununa uyduğunu kontrol et.'],
+    tip: 'Önce tek hücreli ve az olasılıklı grupları çöz.',
+  },
+  apartman: {
+    goal: 'Binaları bütün görüş ipuçlarına uyacak biçimde sırala.',
+    steps: ['Bir hücreye bina yüksekliğini yaz. Aynı yükseklik her satır ve sütunda bir kez kullanılır.',
+      'Kenardaki sayı, o yönden bakınca kaç bina görüldüğünü gösterir. Yüksek bina arkasındaki alçak binaları gizler.',
+      'Dört kenardaki ipuçlarını da sağlayana kadar yerleşimi tamamla.'],
+    tip: 'İpucu 1 ise o yönden ilk bina, satırın en yüksek binasıdır.',
+  },
+  resfebe: {
+    goal: 'Görselde saklanan Türkçe sözcüğü bul.',
+    steps: ['Resimleri, harfleri ve işaretleri tek tek incele.',
+      'Yerleşim, yön, okunuş veya üstü çizilmiş harfler ipucu olabilir.',
+      'Sözcüğü yazıp kontrol et. Takılırsan ipuçlarını sırayla aç.'],
+    tip: 'Bir görselin nesne adı kadar konumu veya yönü de sözcüğün parçası olabilir.',
+  },
+  nim: {
+    goal: 'Son taşı sen al.',
+    steps: ['Başlangıçta yığınlarda 3, 5 ve 7 taş vardır.',
+      'Sıranda yalnızca bir yığın seç. O yığından bir veya daha fazla taş al.',
+      'Sıra rakibe geçer. Bütün yığınlardaki son taşı alan kazanır.'],
+    tip: 'Rakibe iki eşit ve boş olmayan yığın bırakırsan, onun hamlelerini diğer yığında eşleyebilirsin.',
+  },
+  reversi: {
+    goal: 'Oyun bittiğinde kendi renginde daha fazla disk bulundur.',
+    steps: ['Orta dört karede iki mavi ve iki bordo diskle başla.',
+      'Boş kareye taş koyarak arada kalan rakip disklerini çevir. Bir hamle birden fazla yönde disk çevirebilir.',
+      'Hamlesi olmayan oyuncunun sırası geçer. İki taraf da hamle yapamazsa diskleri say.'],
+    tip: 'Köşeye yerleşen disk çevrilemez. Köşenin yanına oynamadan önce rakibe köşe açıp açmadığına bak.',
+  },
+  'uc-tas': {
+    goal: 'Üç taşını bir düz çizgide hizala.',
+    steps: ['İki oyuncu üçer taşı boş noktalara sırayla koyar.',
+      'Taşların tamamı yerleşince bir taşını çizgi boyunca hemen yanındaki boş noktaya kaydır.',
+      'Yatay, dikey veya çapraz üçlü kazandırır. Aynı durum üçüncü kez tekrarlanırsa oyun beraberlik olur.'],
+    tip: 'Çapraz komşuluk merkezden geçen iki köşegen üzerindedir.',
+  },
+  'nokta-kutu': {
+    goal: 'Rakibinden daha çok kutu kapat.',
+    steps: ['Yatay veya dikey iki komşu noktayı bir çizgiyle birleştir.',
+      'Bir kutunun dördüncü kenarını çizdiğinde kutuyu kazanır ve tekrar oynarsın.',
+      'Tüm kutular dolunca say. En çok kutuyu alan kazanır.'],
+    tip: 'Üç kenarı tamamlayıp dördüncüyü rakibe bırakmak ona puan ve ek hamle verir.',
+  },
+  pentago: {
+    goal: 'Taşlarınla yatay, dikey veya çapraz bir beşli kur.',
+    steps: ['Dört parçalı tahtadaki boş bir noktaya bir taş koy.',
+      'Bir çeyrek tahtayı 90 derece çevir. Dönüş hem senin hem rakibin taşlarını yer değiştirir.',
+      'Her hamleden sonra beşli olup olmadığına bak. Turnuvada set bitişlerinde güncel kuralları izleyin.'],
+    tip: 'Beşliyi yalnızca mevcut konumda değil, bir parça döndükten sonra da ara.',
+  },
+  koridor: {
+    goal: 'Piyonunu tahtanın karşı kenarına ulaştır.',
+    steps: ['Sıranda piyonunu bir kare ilerlet veya iki geçidi kapatan bir duvar yerleştir.',
+      'Önündeki rakip piyonun arkası açıksa üzerinden atla. Arkası kapalıysa izin verilen yan geçişe bak.',
+      'Duvar koyarken iki oyuncunun da karşı kenara ulaşabileceği bir yol bırak.'],
+    tip: 'Tahtadaki geçitlere duvar koyulur. Piyonun gideceği kare tamamen kapatılmaz.',
+  },
+  abluka: {
+    goal: 'Rakibin taşını hareket edemez duruma getir.',
+    steps: ['Kendi ana taşını komşu boş bir kareye taşı. Çapraz komşuya da gidebilirsin.',
+      'Taşı hareket ettirdikten sonra boş bir kareyi engel taşıyla kapat.',
+      'Sırası geldiğinde taşı için açık komşu kare bulamayan oyuncu seti kaybeder.'],
+    tip: 'Engel taşları kaldırılmaz ve taşların üzerinden atlanmaz.',
+  },
+  kulami: {
+    goal: 'Ahşap bölgelerde çoğunluğu alarak daha çok puan topla.',
+    steps: ['İlk taşı boş bir yuvaya koy.',
+      'Sonraki taşını rakibin son taşının satırına ya da sütununa yerleştir. Kurallarda belirtilen son kullanılan bölgelerden kaçın.',
+      'Bir bölgede daha çok taşı olan oyuncu o bölgenin puanını alır. Eşit bölgeler puan getirmez.'],
+    tip: 'Büyük bölgede tek taş fark etmek, küçük bir bölgedeki büyük üstünlükten daha değerli olabilir.',
+  },
+  kure: {
+    goal: 'Sıkıştırarak rakibinin dört taşını oyundan çıkar.',
+    steps: ['Taşını kurallı komşu boş yuvaya hareket ettir.',
+      'Rakip taşları iki kendi taşın arasında bırakırsan sıkışan taşları al.',
+      'Kendi taşlarından yatay, dikey veya çapraz bir dörtlü oluşturma. Dört rakip taşı aldığında kazanırsın.'],
+    tip: 'Başlangıç sırasına ve rakip sırasına ilişkin hareket kısıtlarını güncel turnuva kuralından kontrol et.',
+  },
+} satisfies Record<Exclude<GameType, 'diger'>, GameGuide>;
+
+export const guideSources: Partial<Record<keyof typeof gameGuides, string>> = {
+  nim: 'https://nrich.maths.org/problems/nim',
+  reversi: 'https://www.worldothello.org/about/about-othello/othello-rules/official-rules/english',
+  pentago: 'https://yunusemre.meb.gov.tr/www/turkiye-akil-ve-zeka-oyunlari-turnuvasi-duyurusu-ve-belgeleri/icerik/5353/tr',
+  abluka: 'https://yunusemre.meb.gov.tr/www/turkiye-akil-ve-zeka-oyunlari-turnuvasi-duyurusu-ve-belgeleri/icerik/5353/tr',
+  kulami: 'https://yunusemre.meb.gov.tr/www/turkiye-akil-ve-zeka-oyunlari-turnuvasi-duyurusu-ve-belgeleri/icerik/5353/tr',
+  kure: 'https://yunusemre.meb.gov.tr/www/turkiye-akil-ve-zeka-oyunlari-turnuvasi-duyurusu-ve-belgeleri/icerik/5353/tr',
+};

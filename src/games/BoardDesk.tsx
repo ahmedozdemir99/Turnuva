@@ -4,10 +4,12 @@ import { useEffect, useMemo, useState } from 'react';
 import type { PieceSymbol, Square } from 'chess.js';
 import { RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import {
-  boardActions, boardPosition, boardTitles, chessActions, chessOutcome, chessPosition, computerAction,
+  boardActions, boardTitles, chessActions, chessOutcome, computerAction, gamePosition,
   type Action, type BoardGame, type Difficulty, type Player,
 } from './boardGames';
-import { isTraditional, traditionalPosition } from './traditionalGames';
+import { ClassicBoard } from './ClassicBoard';
+import { isClassic } from './classicGames';
+import { isTraditional } from './traditionalGames';
 import { TraditionalBoard } from './TraditionalBoard';
 import { useGameRoom } from './useGameRoom';
 import { ChessBoard } from './chess/ChessBoard';
@@ -22,6 +24,10 @@ const instructions: Record<BoardGame, string> = {
   dama: 'Taşınızı yatay veya ileri oynatın. En çok taşı alabileceğiniz hamleyi seçmeniz gerekir. Son sıraya ulaşan taş dama olur.',
   'dokuz-tas': 'Sırayla birer taş yerleştirin. Aynı çizgide üç taş dizince rakipten bir taş alın. Yerleştirme bitince taşları komşu noktalara taşıyın. Üç taşı kalan oyuncu boş noktalara sıçrayabilir.',
   orbit: 'Boş kareye taş koyun. Satırınız bir kare döner. Mavi sağa, bordo sola kaydırır. Yatay, dikey veya çapraz beşli sıra kazanır.',
+  nim: 'Bir yığın seçin ve o yığından kaç taş alacağınızı belirleyin. Son taşı alan kazanır.',
+  reversi: 'Rakip taşları iki kendi taşınızın arasına sıkıştırabileceğiniz boş kareyi seçin.',
+  'uc-tas': 'Üç taşınızı aynı çizgiye dizin. Taşlar yerleşince komşu boş noktaya kaydırın.',
+  'nokta-kutu': 'İki komşu nokta arasına bir çizgi çekin. Kareyi tamamlayan oyuncu yeniden oynar.',
   path: 'Piyonunuzu bir kare ilerletin veya bir engel koyun. Karşı piyon önünüzdeyse üzerinden atlayın. Her oyuncunun altı engeli var. Her iki tarafın da yolu açık kalmalı. Karşı sıraya ilk ulaşan kazanır.',
 };
 
@@ -47,11 +53,11 @@ export function BoardDesk({ selectedGame, difficulty, invitation, onResult }: {
   const game = mode === 'online' ? online.session?.game ?? selectedGame : selectedGame;
   const side = room ? online.session?.side ?? 0 : 0;
   const moves = room?.moves ?? localMoves;
-  const position = useMemo(() => game === 'chess' ? chessPosition(moves) :
-    isTraditional(game) ? traditionalPosition(game, moves) : boardPosition(game, moves), [game, moves]);
+  const position = useMemo(() => gamePosition(game, moves), [game, moves]);
   const chess = 'board' in position ? position : null;
   const board = 'walls' in position ? position : null;
   const traditional = 'reserves' in position ? position : null;
+  const classic = 'kind' in position ? position : null;
   const result = 'outcome' in position ? position.outcome : chessOutcome(position);
   const turn = 'outcome' in position ? position.turn : position.turn() === 'w' ? 0 : 1;
   const canPlay = result === null && turn === side && (mode === 'solo' || Boolean(room?.ready && !online.busy && !online.connectionError));
@@ -117,7 +123,7 @@ export function BoardDesk({ selectedGame, difficulty, invitation, onResult }: {
     setFrom(chess.get(square)?.color === chess.turn() ? square : null);
   }
 
-  const validMoves = board && game !== 'chess' && !isTraditional(game) ? boardActions(game, board) : [];
+  const validMoves = board && game !== 'chess' && !isTraditional(game) && !isClassic(game) ? boardActions(game, board) : [];
   const destinations = from && chess ? chessActions(chess, from).map((move) => move.slice(2, 4)) : [];
   const waiting = mode === 'online' && !room?.ready;
   const status = room && waiting ? 'Oda hazır. İkinci oyuncu bekleniyor.' :
@@ -164,6 +170,7 @@ export function BoardDesk({ selectedGame, difficulty, invitation, onResult }: {
         <button className={secondaryButton} type="button" onClick={async () => {
           const invite = new URL(location.pathname, location.origin);
           invite.searchParams.set('room', room.code);
+        invite.searchParams.set('oyun', room.game);
           try {
             await navigator.clipboard.writeText(invite.href);
             setCopied(true);
@@ -195,6 +202,7 @@ export function BoardDesk({ selectedGame, difficulty, invitation, onResult }: {
         <p className="max-w-xl text-sm text-slate-600">{instructions[game]}</p>
         <p role="status" className="text-base font-semibold text-slate-900">{status}</p>
       </>}
+      {classic && <ClassicBoard key={room?.code ?? mode} position={classic} canPlay={canPlay} onPlay={play} />}
       {traditional && isTraditional(game) && <TraditionalBoard key={room?.code ?? mode} game={game} position={traditional} side={side} canPlay={canPlay} onPlay={play} />}
       {board && game === 'mangala' && <div className="max-w-xl space-y-2 rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-100 to-orange-200 p-3 shadow-inner" aria-label="Mangala tahtası">
         {([side === 0 ? 1 : 0, side] as Player[]).map((row) => {

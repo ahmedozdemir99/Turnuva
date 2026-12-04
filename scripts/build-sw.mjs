@@ -7,7 +7,7 @@ const packageJson = JSON.parse(await readFile(new URL('../package.json', import.
 // Serve the same app at /ac without relying on an installed worker to handle navigation.
 await copyFile(new URL('index.html', dist), new URL('ac.html', dist));
 const files = (await readdir(dist, { recursive: true, withFileTypes: true }))
-  .filter((entry) => entry.isFile() && !['sw.js', 'ac.html', '_headers', '_redirects'].includes(entry.name))
+  .filter((entry) => entry.isFile() && !entry.name.endsWith('.mp4') && !['sw.js', 'ac.html', '_headers', '_redirects'].includes(entry.name))
   .map((entry) => join(entry.parentPath, entry.name).slice(decodeURIComponent(dist.pathname).length))
   .sort();
 

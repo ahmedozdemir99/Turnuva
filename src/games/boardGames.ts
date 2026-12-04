@@ -2,8 +2,10 @@ import { Chess, type Square } from 'chess.js';
 import { searchChess } from './chess/chessComputer';
 import { isTraditional, traditionalActions, traditionalComputer, traditionalPosition, type TraditionalGame } from './traditionalGames';
 
+import { classicActions, classicComputer, classicPosition, classicTitles, isClassic, type ClassicGame } from './classicGames';
+
 type GridGame = 'mangala' | 'orbit' | 'path';
-export type BoardGame = 'chess' | GridGame | TraditionalGame;
+export type BoardGame = 'chess' | GridGame | TraditionalGame | ClassicGame;
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type Player = 0 | 1;
 export type Outcome = Player | 'draw' | null;
@@ -19,7 +21,7 @@ export interface BoardState {
 
 export const boardTitles: Record<BoardGame, string> = {
   chess: 'Satranç', mangala: 'Mangala', orbit: 'Döner Sıra', path: 'Yol Yarışı',
-  dama: 'Türk Daması', 'dokuz-tas': 'Dokuz Taş',
+  dama: 'Türk Daması', 'dokuz-tas': 'Dokuz Taş', ...classicTitles,
 };
 
 export function isBoardGame(value: unknown): value is BoardGame {
@@ -184,6 +186,13 @@ export function boardPosition(game: GridGame, history: Action[]) {
   return history.reduce<BoardState>((state, action) => advanceBoard(game, state, Number(action)), initialBoard(game));
 }
 
+export function gamePosition(game: BoardGame, history: Action[]) {
+  if (game === 'chess') return chessPosition(history);
+  if (isClassic(game)) return classicPosition(game, history);
+  if (isTraditional(game)) return traditionalPosition(game, history);
+  return boardPosition(game, history);
+}
+
 export function validTurn(game: BoardGame, history: Action[], player: Player, action: unknown) {
   if (game === 'chess') {
     const position = chessPosition(history);
@@ -193,6 +202,10 @@ export function validTurn(game: BoardGame, history: Action[], player: Player, ac
   if (isTraditional(game)) {
     const position = traditionalPosition(game, history);
     return position.turn === player && traditionalActions(game, position).includes(action as Action);
+  }
+  if (isClassic(game)) {
+    const state = classicPosition(game, history);
+    return state.turn === player && classicActions(state).includes(action as Action);
   }
   const position = boardPosition(game, history);
   return position.turn === player && typeof action === 'number' && boardActions(game, position).includes(action);
@@ -213,6 +226,7 @@ const random = <T,>(items: T[]): T | undefined => items[Math.floor(Math.random()
 export function computerAction(game: BoardGame, history: Action[], difficulty: Difficulty, timeLimit?: number): Action | undefined {
   if (game === 'chess') return searchChess(chessPosition(history), difficulty, timeLimit).move;
 
+  if (isClassic(game)) return classicComputer(classicPosition(game, history), difficulty, timeLimit);
   if (isTraditional(game)) return traditionalComputer(game, traditionalPosition(game, history), difficulty);
   const state = boardPosition(game, history);
   const moves = boardActions(game, state);

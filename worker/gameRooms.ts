@@ -2,10 +2,9 @@ import { classroomApi, readSession } from './classroom';
 import { sqliteClassroom, type ClassroomStore } from './classroomStore';
 export { SchoolClassroom };
 
-import { boardPosition, chessOutcome, chessPosition, isBoardGame, validTurn, type Action, type Player } from '../src/games/boardGames';
+import { chessOutcome, gamePosition, isBoardGame, validTurn, type Action, type Player } from '../src/games/boardGames';
 import type { RoomSnapshot } from '../src/games/roomProtocol';
 import type { RoomActivity } from '../src/classroom/protocol';
-import { isTraditional, traditionalPosition } from '../src/games/traditionalGames';
 
 const ROOM_TTL = 48 * 60 * 60 * 1000;
 const CODE = /^[A-F0-9]{10}$/;
@@ -56,9 +55,8 @@ export class GameRoom {
     const expiresAt = updatedAt + ROOM_TTL;
     await storage.put('room', room);
     await storage.setAlarm(expiresAt);
-    const outcome = room.game === 'chess' ? chessOutcome(chessPosition(room.moves)) :
-      isTraditional(room.game) ? traditionalPosition(room.game, room.moves).outcome :
-        boardPosition(room.game, room.moves).outcome;
+    const position = gamePosition(room.game, room.moves);
+    const outcome = 'outcome' in position ? position.outcome : chessOutcome(position);
     return { response, activity: {
       code: room.code, game: room.game, studentIds: room.studentIds ?? [null, null],
       ready: room.ready, moveCount: room.moves.length, outcome, updatedAt, expiresAt,

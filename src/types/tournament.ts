@@ -1,4 +1,4 @@
-export type GameType = 'mangala' | 'satranc' | 'pentago' | 'koridor' | 'sudoku' | 'kendoku' | 'apartman' | 'resfebe' | 'doner-sira' | 'yol-yarisi' | 'abluka' | 'kulami' | 'kure' | 'dama' | 'dokuz-tas' | 'diger';
+export type GameType = 'mangala' | 'satranc' | 'pentago' | 'koridor' | 'sudoku' | 'kendoku' | 'apartman' | 'resfebe' | 'doner-sira' | 'yol-yarisi' | 'abluka' | 'kulami' | 'kure' | 'dama' | 'dokuz-tas' | 'nim' | 'reversi' | 'uc-tas' | 'nokta-kutu' | 'diger';
 
 export type TournamentFormat = 'swiss' | 'elimination';
 

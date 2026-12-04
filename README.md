@@ -27,7 +27,8 @@ Firestore etkin olduğunda öğrenci sonuçları, turnuvalar ve çevrimiçi odal
 
 ## Oyun Salonu
 
-- Satranç, Mangala, Döner Sıra ve Yol Yarışı bilgisayara karşı veya oda koduyla iki kişi oynanabilir. Kolay, orta ve zor ayarları bilgisayar rakibini değiştirir.
+- Satranç, Mangala, Türk Daması, Dokuz Taş, Döner Sıra, Yol Yarışı, Nim, Reversi, Üç Taş ve Nokta ve Kutu bilgisayara karşı veya oda koduyla iki kişi oynanabilir. Kolay, orta ve zor ayarları bilgisayar rakibini değiştirir.
+- **Nasıl Oynanır?** rehberinde Oyun Salonu ve masa oyunu branşlarının kuralları, görselleri ve kısa anlatım videoları bulunur. Yazılı rehber ve görseller çevrimdışı kullanılabilir. Videolar bağlantı gerektirir.
 - Sudoku, Kendoku, Resfebe ve Apartmanlar tek kişiliktir ve üç zorluk düzeyi sunar. İlk ziyaret sonrasında oyun salonunun istemci dosyaları çevrimdışı kullanılabilir.
 - Çevrimiçi oyun odalarını Cloudflare Workers bir Durable Object içinde, Firestore ile yapılandırılmış Node.js sürümü ise Firestore içinde tutar. Odalara hesap açmadan kodla katılınır. Oyunlar en son katılım veya hamleden 48 saat sonra silinir. Turnuva kayıtları odalarla paylaşılmaz.
 - Oyun salonunu çevrimiçi odalarla geliştirmek için `npx wrangler dev` kullanın. `npm test` oyun ve bulmaca kontrollerini çalıştırır.

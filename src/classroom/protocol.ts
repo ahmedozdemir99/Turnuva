@@ -1,9 +1,10 @@
 import type { BoardGame, Player } from '../games/boardGames';
+import { classicTitles } from '../games/classicGames';
 
 export const gameNames = {
   chess: 'Satranç', mangala: 'Mangala', dama: 'Türk Daması', 'dokuz-tas': 'Dokuz Taş',
   orbit: 'Döner Sıra', path: 'Yol Yarışı', sudoku: 'Sudoku', kendoku: 'Kendoku',
-  apartman: 'Apartmanlar', rebus: 'Resfebe',
+  apartman: 'Apartmanlar', rebus: 'Resfebe', ...classicTitles,
 } as const;
 export const outcomeNames = {
   win: 'Galibiyet', loss: 'Yenilgi', draw: 'Beraberlik', solved: 'Çözüldü', revealed: 'Çözüm gösterildi',

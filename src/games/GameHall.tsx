@@ -1,7 +1,8 @@
 import type { GameResult } from '../classroom/protocol';
-import { useState } from 'react';
-import { BrickWall, Calculator, Dices, Gamepad2, Grid2X2, Layers2, CircleDot, LayoutGrid, Puzzle, Route, Swords, Type } from 'lucide-react';
-import { BoardDesk } from './BoardDesk';
+import { useRef, useState } from 'react';
+import { BrickWall, Calculator, Dices, Gamepad2, Grid2X2, Layers2, BookOpen, Coins, Square, Shapes, CircleDot, LayoutGrid, Puzzle, Route, Swords, Type } from 'lucide-react';
+import { GameGuide, type GuideGame } from './GameGuide';
+import { BoardDesk, secondaryButton } from './BoardDesk';
 import { GameThumbnail } from '../components/GameThumbnail';
 import type { GameType } from '../types/tournament';
 import { PuzzleDesk, RebusDesk } from './PuzzleDesk';
@@ -13,13 +14,17 @@ const catalog = [
   { id: 'mangala', photo: 'mangala', name: 'Mangala', icon: Dices, tone: 'amber' },
   { id: 'dama', photo: 'dama', name: 'Türk Daması', icon: Layers2, tone: 'sky' },
   { id: 'dokuz-tas', photo: 'dokuz-tas', name: 'Dokuz Taş', icon: CircleDot, tone: 'pink' },
+  { id: 'nim', photo: 'nim', name: 'Nim', icon: Coins, tone: 'amber' },
+  { id: 'reversi', photo: 'reversi', name: 'Reversi', icon: CircleDot, tone: 'teal' },
+  { id: 'uc-tas', photo: 'uc-tas', name: 'Üç Taş', icon: Shapes, tone: 'pink' },
+  { id: 'nokta-kutu', photo: 'nokta-kutu', name: 'Nokta ve Kutu', icon: Square, tone: 'indigo' },
   { id: 'orbit', photo: 'doner-sira', name: 'Döner Sıra', icon: Grid2X2, tone: 'rose' },
   { id: 'path', photo: 'yol-yarisi', name: 'Yol Yarışı', icon: Route, tone: 'sky' },
   { id: 'sudoku', photo: 'sudoku', name: 'Sudoku', icon: LayoutGrid, tone: 'teal' },
   { id: 'kendoku', photo: 'kendoku', name: 'Kendoku', icon: Calculator, tone: 'indigo' },
   { id: 'apartman', photo: 'apartman', name: 'Apartmanlar', icon: BrickWall, tone: 'orange' },
   { id: 'rebus', photo: 'resfebe', name: 'Resfebe', icon: Type, tone: 'pink' },
-] satisfies { id: BoardGame | PuzzleKind | 'rebus'; name: string; icon: typeof Puzzle; tone: string; photo: GameType }[];
+] satisfies { id: BoardGame | PuzzleKind | 'rebus'; name: string; icon: typeof Puzzle; tone: string; photo: Exclude<GameType, 'diger'> }[];
 type Game = typeof catalog[number]['id'];
 
 const chessLevels: Record<Difficulty, string> = {
@@ -29,48 +34,71 @@ const chessLevels: Record<Difficulty, string> = {
 };
 
 export function GameHall({ invitation, onResult }: { invitation: string; onResult?: (result: GameResult) => void }) {
-  const [game, select] = useState<Game>(() =>
-    !invitation && new URLSearchParams(window.location.search).get('oyun') === 'resfebe' ? 'rebus' : 'chess'
-  );
+  const [game, select] = useState<Game>(() => {
+    const route = new URLSearchParams(window.location.search).get('oyun');
+    return catalog.find(entry => entry.id === (route === 'resfebe' ? 'rebus' : route))?.id ?? 'chess';
+  });
+  const [guide, setGuide] = useState<GuideGame | null>(() =>
+    new URLSearchParams(window.location.search).has('rehber') ? 'satranc' : null);
+  const guideButton = useRef<HTMLButtonElement>(null);
   const [difficulty, setDifficulty] = useState<Difficulty>(() => game === 'rebus' ? 'normal' : 'easy');
   const active = catalog.find(({ id }) => id === game)!;
   const Icon = active.icon;
-  return <section className="space-y-5" aria-labelledby="game-hall-title">
-    <div className="zekalig-banner flex items-center justify-between gap-4 p-5 sm:p-8">
-      <div>
-        <h1 id="game-hall-title" className="font-display text-3xl font-bold leading-tight sm:text-4xl">Oyun Salonu</h1>
-        <p className="mt-2 max-w-md text-sm font-medium text-indigo-50 sm:text-base">Bilgisayara karşı oyna, arkadaşınla oda kur veya bir bulmaca çöz.</p>
+  function closeGuide() {
+    setGuide(null);
+    requestAnimationFrame(() => guideButton.current?.focus());
+  }
+  function playFromGuide(id: GuideGame) {
+    const target = catalog.find(entry => entry.photo === id);
+    if (target) select(target.id);
+    closeGuide();
+  }
+  return <section className="space-y-5" aria-label="Oyun Salonu ve rehber">
+    {guide && <GameGuide selected={guide} onSelect={setGuide} onClose={closeGuide} onPlay={playFromGuide} />}
+    <div hidden={guide !== null} className="space-y-5">
+      <div className="zekalig-banner flex items-center justify-between gap-4 p-5 sm:p-8">
+        <div>
+          <h1 id="game-hall-title" className="font-display text-3xl font-bold leading-tight sm:text-4xl">Oyun Salonu</h1>
+          <p className="mt-2 max-w-md text-sm font-medium text-indigo-50 sm:text-base">Bilgisayara karşı oyna, arkadaşınla oda kur veya bir bulmaca çöz.</p>
+          <button type="button" ref={guideButton} onClick={() => {
+            setGuide(active.photo);
+            requestAnimationFrame(() => document.getElementById('guide-heading')?.focus());
+          }}
+            className={`${secondaryButton} mt-3 inline-flex items-center gap-2`}>
+            <BookOpen className="size-4" aria-hidden="true" /> Nasıl Oynanır?
+          </button>
+        </div>
+        <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl border border-sky-100/60 bg-sky-300/30 shadow-sm sm:size-20">
+          <Gamepad2 className="size-8 text-sky-100 sm:size-11" strokeWidth={1.8} />
+        </span>
       </div>
-      <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl border border-sky-100/60 bg-sky-300/30 shadow-sm sm:size-20">
-        <Gamepad2 className="size-8 text-sky-100 sm:size-11" strokeWidth={1.8} />
-      </span>
-    </div>
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="group" aria-label="Oyun seçimi">
-      {catalog.map(({ id, name, photo, tone }) =>
-        <button type="button" aria-pressed={game === id} key={id} onClick={() => select(id)} data-tone={tone}
-          className="game-choice flex min-h-15 items-center gap-2 rounded-xl border p-2 text-left text-sm font-bold sm:gap-3 sm:p-3">
-          <GameThumbnail gameType={photo} decorative className="size-10 shrink-0 rounded-lg sm:size-12" />
-          <span>{name}</span>
-        </button>)}
-    </div>
-    <div className="game-surface space-y-4 rounded-2xl border p-3 sm:p-5" data-tone={active.tone}>
-      <div className="game-surface-header flex flex-wrap items-center justify-between gap-3 rounded-xl p-3">
-        <h2 className="flex items-center gap-2 font-display text-xl font-bold">
-          <Icon className="size-5" aria-hidden="true" /> {active.name}
-        </h2>
-        <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-          {isBoardGame(game) ? 'Bilgisayar seviyesi' : 'Zorluk'}
-          <select value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}
-            aria-describedby={game === 'chess' ? 'chess-level-description' : undefined}
-            className="rounded-lg border border-current/25 bg-white px-2 py-2 text-slate-800">
-            <option value="easy">Kolay</option><option value="normal">Orta</option><option value="hard">Zor</option>
-          </select>
-        </label>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="group" aria-label="Oyun seçimi">
+        {catalog.map(({ id, name, photo, tone }) =>
+          <button type="button" aria-pressed={game === id} key={id} onClick={() => select(id)} data-tone={tone}
+            className="game-choice flex min-h-15 items-center gap-2 rounded-xl border p-2 text-left text-sm font-bold sm:gap-3 sm:p-3">
+            <GameThumbnail gameType={photo} decorative className="size-10 shrink-0 rounded-lg sm:size-12" />
+            <span>{name}</span>
+          </button>)}
       </div>
-      {game === 'chess' && <p id="chess-level-description" className="text-sm text-slate-700">{chessLevels[difficulty]}</p>}
-      {isBoardGame(game) ? <BoardDesk key={game} selectedGame={game} difficulty={difficulty} invitation={invitation} onResult={onResult} /> :
-        game === 'rebus' ? <RebusDesk key={difficulty} difficulty={difficulty} onResult={onResult} /> :
-          <PuzzleDesk key={`${game}-${difficulty}`} kind={game} difficulty={difficulty} onResult={onResult} />}
+      <div className="game-surface space-y-4 rounded-2xl border p-3 sm:p-5" data-tone={active.tone}>
+        <div className="game-surface-header flex flex-wrap items-center justify-between gap-3 rounded-xl p-3">
+          <h2 className="flex items-center gap-2 font-display text-xl font-bold">
+            <Icon className="size-5" aria-hidden="true" /> {active.name}
+          </h2>
+          <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+            {isBoardGame(game) ? 'Bilgisayar seviyesi' : 'Zorluk'}
+            <select value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}
+              aria-describedby={game === 'chess' ? 'chess-level-description' : undefined}
+              className="rounded-lg border border-current/25 bg-white px-2 py-2 text-slate-800">
+              <option value="easy">Kolay</option><option value="normal">Orta</option><option value="hard">Zor</option>
+            </select>
+          </label>
+        </div>
+        {game === 'chess' && <p id="chess-level-description" className="text-sm text-slate-700">{chessLevels[difficulty]}</p>}
+        {isBoardGame(game) ? <BoardDesk key={game} selectedGame={game} difficulty={difficulty} invitation={invitation} onResult={onResult} /> :
+          game === 'rebus' ? <RebusDesk key={difficulty} difficulty={difficulty} onResult={onResult} /> :
+            <PuzzleDesk key={`${game}-${difficulty}`} kind={game} difficulty={difficulty} onResult={onResult} />}
+      </div>
     </div>
   </section>;
 }

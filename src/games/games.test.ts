@@ -6,6 +6,7 @@ import {
   boardActions, boardPosition, chessOutcome, chessPosition, computerAction, validTurn,
   type Action, type Difficulty,
 } from './boardGames';
+import { classicActions, classicPosition } from './classicGames';
 import { newPuzzle, validCell } from './puzzles';
 import { matchesRebusAnswer, normalizeAnswer, rebusSource, rebuses } from './rebuses';
 
@@ -246,4 +247,72 @@ test('published rebuses have real image files, distinct answers and accessible i
   assert.equal(matchesRebusAnswer(rebuses.hard[3], 'Leptop'), true);
   assert.equal(matchesRebusAnswer(rebuses.hard[3], 'telefon'), false);
   assert.match(rebusSource.license, /by-nc\/4\.0/);
+});
+
+test('Nim takes from one pile and the last stone wins', () => {
+  const moves: Action[] = [19, 10, 3, 20];
+  for (const [index, move] of moves.entries()) {
+    assert.ok(validTurn('nim', moves.slice(0, index), (index % 2) as 0 | 1, move));
+  }
+  assert.equal(validTurn('nim', [], 0, 4), false);
+  assert.equal(validTurn('nim', [], 0, '1'), false);
+  assert.equal(computerAction('nim', moves, 'hard'), 11);
+  assert.equal(classicPosition('nim', [...moves, 11]).outcome, 0);
+});
+
+test('Reversi flips bracketed disks, skips blocked turns and determines the winner', () => {
+  const opening = classicPosition('reversi', []);
+  assert.deepEqual(classicActions(opening), [19, 26, 37, 44]);
+  const played = classicPosition('reversi', [19]);
+  if (played.kind !== 'reversi') assert.fail();
+  assert.equal(played.discs[27], 1);
+  const moves: Action[] = [];
+  let passed = false;
+  while (moves.length < 60) {
+    const state = classicPosition('reversi', moves);
+    if (state.kind !== 'reversi') assert.fail();
+    passed ||= state.passed !== null;
+    if (state.outcome !== null) break;
+    const legal = classicActions(state);
+    assert.ok(legal.length);
+    moves.push(legal[0]);
+  }
+  assert.ok(passed);
+  const final = classicPosition('reversi', moves);
+  if (final.kind !== 'reversi') assert.fail();
+  const scores = [1, 2].map(piece => final.discs.filter(disc => disc === piece).length);
+  assert.equal(final.outcome, scores[0] === scores[1] ? 'draw' : scores[0] > scores[1] ? 0 : 1);
+});
+
+test('Üç Taş needs adjacent moves after placement and wins with three in line', () => {
+  const moves = [0, 4, 1, 8, 6, 7];
+  assert.equal(validTurn('uc-tas', moves, 0, 2), false);
+  assert.equal(validTurn('uc-tas', moves, 0, '0:2'), false);
+  assert.equal(validTurn('uc-tas', moves, 0, '1:2'), true);
+  assert.equal(classicPosition('uc-tas', [0, 4, 1, 8, 2]).outcome, 0);
+});
+
+test('Nokta ve Kutu claims shared edges only once and allows an extra turn', () => {
+  const moves = [0, 3, 12, 13];
+  const state = classicPosition('nokta-kutu', moves);
+  if (state.kind !== 'nokta-kutu') assert.fail();
+  assert.equal(state.boxes[0], 2);
+  assert.equal(state.turn, 1);
+  assert.equal(validTurn('nokta-kutu', moves, 1, 13), false);
+  assert.equal(validTurn('nokta-kutu', moves, 1, 14), true);
+  const board = classicPosition('nokta-kutu', Array.from({ length: 24 }, (_, i) => i));
+  assert.ok(board.outcome === 0 || board.outcome === 1);
+});
+
+test('every named game has illustrated instructions and a local MP4 walkthrough', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { GAME_LIST } = await import('../constants/games');
+  const { gameGuides } = await import('./gameGuides');
+  const expected = GAME_LIST.filter(({ id }) => id !== 'diger').map(({ id }) => id).sort();
+  assert.deepEqual(Object.keys(gameGuides).sort(), expected);
+  for (const [id, guide] of Object.entries(gameGuides)) {
+    assert.equal(guide.steps.length, 3);
+    assert.ok(guide.steps.every(Boolean));
+    assert.equal(readFileSync(`public/games/guides/${id}.mp4`).toString('ascii', 4, 8), 'ftyp');
+  }
 });

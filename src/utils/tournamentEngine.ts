@@ -17,6 +17,8 @@ export function getDefaultScoring(gameType: GameType): ScoringRule {
     case 'satranc':
       return { win: 1, draw: 0.5, loss: 0, allowDraw: true };
     case 'koridor':
+    case 'nim':
+    case 'nokta-kutu':
       return { win: 1, draw: 0, loss: 0, allowDraw: false };
     case 'mangala':
       return { win: 2, draw: 1, loss: 0, allowDraw: true };
