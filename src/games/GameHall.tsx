@@ -1,3 +1,4 @@
+import type { GameResult } from '../classroom/protocol';
 import { useState } from 'react';
 import { BrickWall, Calculator, Dices, Gamepad2, Grid2X2, Layers2, CircleDot, LayoutGrid, Puzzle, Route, Swords, Type } from 'lucide-react';
 import { BoardDesk } from './BoardDesk';
@@ -27,7 +28,7 @@ const chessLevels: Record<Difficulty, string> = {
   hard: 'Rakip daha uzun hamle dizilerini, şah güvenliğini ve taktik tehditleri inceler.',
 };
 
-export function GameHall({ invitation }: { invitation: string }) {
+export function GameHall({ invitation, onResult }: { invitation: string; onResult?: (result: GameResult) => void }) {
   const [game, select] = useState<Game>(() =>
     !invitation && new URLSearchParams(window.location.search).get('oyun') === 'resfebe' ? 'rebus' : 'chess'
   );
@@ -67,9 +68,9 @@ export function GameHall({ invitation }: { invitation: string }) {
         </label>
       </div>
       {game === 'chess' && <p id="chess-level-description" className="text-sm text-slate-700">{chessLevels[difficulty]}</p>}
-      {isBoardGame(game) ? <BoardDesk key={game} selectedGame={game} difficulty={difficulty} invitation={invitation} /> :
-        game === 'rebus' ? <RebusDesk key={difficulty} difficulty={difficulty} /> :
-          <PuzzleDesk key={`${game}-${difficulty}`} kind={game} difficulty={difficulty} />}
+      {isBoardGame(game) ? <BoardDesk key={game} selectedGame={game} difficulty={difficulty} invitation={invitation} onResult={onResult} /> :
+        game === 'rebus' ? <RebusDesk key={difficulty} difficulty={difficulty} onResult={onResult} /> :
+          <PuzzleDesk key={`${game}-${difficulty}`} kind={game} difficulty={difficulty} onResult={onResult} />}
     </div>
   </section>;
 }

@@ -1,3 +1,5 @@
+import type { GameResult } from '../classroom/protocol';
+import { newResultId } from '../classroom/client';
 import { useEffect, useMemo, useState } from 'react';
 import type { PieceSymbol, Square } from 'chess.js';
 import { RotateCcw, Volume2, VolumeX } from 'lucide-react';
@@ -27,11 +29,12 @@ function playerName(game: BoardGame, side: Player) {
   return game === 'chess' ? side === 0 ? 'Beyaz' : 'Siyah' : side === 0 ? 'Mavi' : 'Bordo';
 }
 
-export function BoardDesk({ selectedGame, difficulty, invitation }: {
-  selectedGame: BoardGame; difficulty: Difficulty; invitation: string;
+export function BoardDesk({ selectedGame, difficulty, invitation, onResult }: {
+  selectedGame: BoardGame; difficulty: Difficulty; invitation: string; onResult?: (result: GameResult) => void;
 }) {
   const online = useGameRoom();
   const audio = useChessAudio();
+  const [soloId, setSoloId] = useState(newResultId);
   const [mode, setMode] = useState<'solo' | 'online'>(() => invitation || online.session ? 'online' : 'solo');
   const [localMoves, setLocalMoves] = useState<Action[]>([]);
   const [from, setFrom] = useState<Square | null>(null);
@@ -56,6 +59,12 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
   useEffect(() => {
     online.setEnded(mode === 'online' && Boolean(room) && result !== null);
   }, [result, mode, Boolean(room), online.setEnded]);
+
+  useEffect(() => {
+    if (!onResult || result === null || (mode === 'online' && !room?.ready)) return;
+    const id = room ? 'online-' + room.code : soloId;
+    onResult({ id, game, mode, outcome: result === 'draw' ? 'draw' : result === side ? 'win' : 'loss' });
+  }, [game, mode, onResult, result, room?.code, room?.ready, side, soloId]);
 
   useEffect(() => {
     if (mode !== 'solo' || turn !== 1 || result !== null) return;
@@ -93,6 +102,7 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
   }
 
   function reset() {
+    setSoloId(newResultId());
     setLocalMoves([]);
     setFrom(null);
     setPromotion([]);

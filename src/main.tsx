@@ -1,8 +1,8 @@
 import {createRoot} from 'react-dom/client';
-import App from './App.tsx';
+import { ClassroomApp } from './classroom/ClassroomApp';
 import './index.css';
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<ClassroomApp />);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

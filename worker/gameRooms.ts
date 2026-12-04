@@ -1,3 +1,6 @@
+import { classroomApi, setupClassroom, type ClassroomDatabase } from './classroom';
+export { SchoolClassroom };
+
 import { isBoardGame, validTurn, type Action, type Player } from '../src/games/boardGames';
 import type { RoomSnapshot } from '../src/games/roomProtocol';
 
@@ -18,6 +21,8 @@ interface RoomStorage extends Transaction {
   deleteAll(): Promise<void>;
 }
 interface Bindings {
+  CLASSROOM?: { getByName(name: string): { fetch(request: Request): Promise<Response> } };
+  ZEKALIG_TEACHER_PASSWORD?: string;
   GAME_ROOMS: { getByName(code: string): { fetch(request: Request): Promise<Response> } };
   ASSETS: { fetch(request: Request): Promise<Response> };
 }
@@ -96,9 +101,29 @@ export class GameRoom {
   }
 }
 
+class SchoolClassroom {
+  private db: ClassroomDatabase;
+
+  constructor(context: { storage: { sql: { exec(statement: string, ...bindings: (string | number | null)[]): Iterable<unknown> } } },
+    private env: Bindings) {
+    this.db = { query: <T,>(statement: string, ...bindings: (string | number | null)[]) =>
+      Array.from(context.storage.sql.exec(statement, ...bindings)) as T[] };
+    setupClassroom(this.db);
+  }
+
+  fetch(request: Request) {
+    return classroomApi(request, this.db, this.env.ZEKALIG_TEACHER_PASSWORD,
+      request.headers.get('CF-Connecting-IP') ?? undefined);
+  }
+}
+
 export default {
   async fetch(request: Request, env: Bindings): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/classroom/')) {
+      if (Number(request.headers.get('Content-Length') ?? 0) > 2048) return fail('İstek çok büyük.', 413);
+      return env.CLASSROOM?.getByName('school').fetch(request) ?? fail('Sınıf paneli kullanılamıyor.', 503);
+    }
     if (url.pathname !== '/api/game-rooms' && !url.pathname.startsWith('/api/game-rooms/')) {
       return env.ASSETS.fetch(request);
     }

@@ -6,12 +6,13 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/game-rooms", "/api/game-rooms/*"]
+    "run_worker_first": ["/api/game-rooms", "/api/game-rooms/*", "/api/classroom/*"]
   },
   "durable_objects": {
-    "bindings": [{ "name": "GAME_ROOMS", "class_name": "GameRoom" }]
+    "bindings": [{ "name": "GAME_ROOMS", "class_name": "GameRoom" }, { "name": "CLASSROOM", "class_name": "SchoolClassroom" }]
   },
   "migrations": [
-    { "tag": "rooms-v1", "new_sqlite_classes": ["GameRoom"] }
+    { "tag": "rooms-v1", "new_sqlite_classes": ["GameRoom"] },
+    { "tag": "classroom-v1", "new_sqlite_classes": ["SchoolClassroom"] }
   ]
 }

@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import type { GameResult } from '../classroom/protocol';
+import { newResultId } from '../classroom/client';
+import { useEffect, useState } from 'react';
 import type { Difficulty } from './boardGames';
 import { newPuzzle, validCell, type PuzzleKind } from './puzzles';
 import { matchesRebusAnswer, rebusSource, rebuses } from './rebuses';
@@ -10,7 +12,8 @@ const rules: Record<PuzzleKind, string> = {
   apartman: 'Sayılar bina yüksekliğini gösterir. Her satır ve sütunda her yükseklik bir kez kullanılır. Kenardaki sayı, o yönden görünen bina sayısıdır. Uzun binalar arkalarındaki kısa binaları örter.',
 };
 
-export function PuzzleDesk({ kind, difficulty }: { kind: PuzzleKind; difficulty: Difficulty }) {
+export function PuzzleDesk({ kind, difficulty, onResult }: { kind: PuzzleKind; difficulty: Difficulty; onResult?: (result: GameResult) => void }) {
+  const [resultId, setResultId] = useState(newResultId);
   const [puzzle, setPuzzle] = useState(() => newPuzzle(kind, difficulty));
   const [values, setValues] = useState(puzzle.givens);
   const [selected, select] = useState(() => puzzle.givens.indexOf(0));
@@ -23,6 +26,10 @@ export function PuzzleDesk({ kind, difficulty }: { kind: PuzzleKind; difficulty:
   const gridSize = kind === 'apartman' ? size + 2 : size;
   const stocks = Array.from({ length: size }, (_, i) => i + 1);
 
+  useEffect(() => {
+    if (complete) onResult?.({ id: resultId, game: kind, mode: 'puzzle', outcome: 'solved' });
+  }, [complete, resultId, kind, onResult]);
+
   function enter(value: number, index = selected) {
     if (index < 0 || givens[index] || complete) return;
     setValues((previous) => previous.map((entry, i) => i === index ? value : entry));
@@ -31,6 +38,7 @@ export function PuzzleDesk({ kind, difficulty }: { kind: PuzzleKind; difficulty:
   }
 
   function restart() {
+    setResultId(newResultId());
     const next = newPuzzle(kind, difficulty);
     setPuzzle(next);
     setValues(next.givens);
@@ -112,7 +120,8 @@ export function PuzzleDesk({ kind, difficulty }: { kind: PuzzleKind; difficulty:
   </section>;
 }
 
-export function RebusDesk({ difficulty }: { difficulty: Difficulty }) {
+export function RebusDesk({ difficulty, onResult }: { difficulty: Difficulty; onResult?: (result: GameResult) => void }) {
+  const [resultId, setResultId] = useState(newResultId);
   const bank = rebuses[difficulty];
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState('');
@@ -121,7 +130,13 @@ export function RebusDesk({ difficulty }: { difficulty: Difficulty }) {
   const item = bank[index];
   const resolved = status === 'right' || status === 'revealed';
 
+  function resolve(outcome: 'solved' | 'revealed') {
+    setStatus(outcome === 'solved' ? 'right' : 'revealed');
+    onResult?.({ id: resultId, game: 'rebus', mode: 'puzzle', outcome });
+  }
+
   function changeCard(offset: number) {
+    setResultId(newResultId());
     setIndex((current) => (current + bank.length + offset) % bank.length);
     setAnswer('');
     setStatus('idle');
@@ -140,7 +155,9 @@ export function RebusDesk({ difficulty }: { difficulty: Difficulty }) {
     </figure>
     <form className="flex flex-wrap gap-2" onSubmit={(event) => {
       event.preventDefault();
-      if (answer.trim() && !resolved) setStatus(matchesRebusAnswer(item, answer) ? 'right' : 'wrong');
+      if (!answer.trim() || resolved) return;
+      if (matchesRebusAnswer(item, answer)) resolve('solved');
+      else setStatus('wrong');
     }}>
       <input aria-label="Gizli sözcük" maxLength={40} value={answer} disabled={resolved} onChange={(event) => { setAnswer(event.target.value); setStatus('idle'); }}
         placeholder="Yanıtınız" className="min-w-32 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base" />
@@ -151,7 +168,7 @@ export function RebusDesk({ difficulty }: { difficulty: Difficulty }) {
         onClick={() => setHintLevel((current) => current + 1)} aria-controls="rebus-hints">
         {hintLevel === 0 ? 'İpucu 1' : 'İpucu 2'}
       </button>
-      <button className={secondaryButton} type="button" disabled={resolved} onClick={() => setStatus('revealed')}>Çözümü göster</button>
+      <button className={secondaryButton} type="button" disabled={resolved} onClick={() => resolve('revealed')}>Çözümü göster</button>
       <button className={secondaryButton} type="button" onClick={() => changeCard(-1)}>Önceki</button>
       <button className={secondaryButton} type="button" onClick={() => changeCard(1)}>Sonraki resfebe</button>
     </div>

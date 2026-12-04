@@ -1,12 +1,19 @@
 # ZekaLig
 
-Node.js 22.12 veya üstü gerekir. Bağımlılıkları `npm ci` ile kurun.
+Node.js 22.13 veya üstü gerekir. Bağımlılıkları `npm ci` ile kurun.
 
 - Geliştirme sunucusu `npm run dev` ile açılır. Normal sunucu sürümü için `npm run build` ve `npm start` kullanın. Bu sürüm turnuvaları sunucudaki `data/tournaments.json` dosyasında saklar.
-- Cloudflare Workers için `npx wrangler deploy` komutunu kullanın. Wrangler, `npm run build:cloudflare` komutuyla hazırlanmış `dist` dizinini yayımlar. Git tabanlı Cloudflare Pages için derleme komutu `npm run build:cloudflare`, çıktı dizini `dist` olmalıdır.
+- Cloudflare Workers için `npx wrangler deploy` komutunu kullanın. Wrangler, `npm run build:cloudflare` komutuyla hazırlanmış `dist` dizinini yayımlar.
 - Cloudflare sürümü turnuvaları, maç sonuçlarını ve oyuncu arşivini uygulamanın açıldığı tarayıcıda saklar. Önceki sunucu kayıtları ve başka cihazların kayıtları otomatik taşınmaz. İlk ziyaret ve çevrimdışı dosyaların hazırlanması internet bağlantısı gerektirir.
 
 Uygulamayı yüklemek için üst menüde **Yükle** düğmesini kullanın.
+
+## Öğretmen paneli
+
+- Cloudflare Workers ayarlarında `ZEKALIG_TEACHER_PASSWORD` adlı bir **Secret** tanımlayın. 16–200 karakter kullanın. Node.js sürümünde aynı adı bir çalışma zamanı ortam değişkeni olarak tanımlayın. Bu değer tarayıcıya ve depoya girilmez.
+- Öğretmen girişi `/?yonetim=1` adresinden açılır. Bu oturumla öğrenci kodları oluşturulabilir, sonuçlar incelenebilir ve fikstür yönetilebilir. Öğrenci kodu yenilenirse eski kod ve mevcut öğrenci oturumları geçersiz olur.
+- Öğrenciler kodla giriş yaptıktan sonra tamamladıkları Oyun Salonu oyunlarının sonuçları öğretmene iletilir. Misafir oyunları istatistiğe eklenmez. Oyun Salonu kayıtları alıştırma takibi içindir.
+- Cloudflare öğrenci hesapları ve sonuçlarını bir Durable Object içinde tutar. Node.js sürümü verileri `data/classroom.sqlite` dosyasında saklar. Node sunucusunda, veri dizininin yeniden başlatmalar sonrasında kalıcı olması için kalıcı depolama bağlayın.
 
 ## Oyun Salonu
 

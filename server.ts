@@ -1,6 +1,8 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { classroomApi, classroomWriteAllowed, readSession, setupClassroom, type ClassroomDatabase } from './worker/classroom.ts';
 import { createServer as createViteServer } from 'vite';
 import { createInitialSeedTournaments } from './src/data/seedData.ts';
 import type { Tournament } from './src/types/tournament.ts';
@@ -56,6 +58,43 @@ async function startServer() {
 
   // Ensure initial store exists
   ensureStore();
+  const database = new DatabaseSync(path.join(DATA_DIR, 'classroom.sqlite'));
+  const db: ClassroomDatabase = { query: <T,>(statement: string, ...bindings: SQLInputValue[]) =>
+    database.prepare(statement).all(...bindings) as T[] };
+  setupClassroom(db);
+  const password = process.env.ZEKALIG_TEACHER_PASSWORD;
+  const toRequest = (req: express.Request) => {
+    const host = req.get('host');
+    const protocol = req.get('x-forwarded-proto')?.split(',')[0].trim() === 'https' ? 'https' : req.protocol;
+    const headers = new Headers();
+    for (const name of ['cookie', 'origin', 'sec-fetch-site', 'content-type']) {
+      const value = req.get(name);
+      if (value) headers.set(name, value);
+    }
+    return new Request(`${protocol}://${host}${req.originalUrl}`, {
+      method: req.method, headers,
+      body: req.method === 'POST' || req.method === 'PUT' ? JSON.stringify(req.body ?? {}) : undefined,
+    });
+  };
+  app.all('/api/classroom/*', async (req, res, next) => {
+    try {
+      const response = await classroomApi(toRequest(req), db, password, req.ip);
+      for (const [key, value] of response.headers) res.setHeader(key, value);
+      res.status(response.status).send(await response.text());
+    } catch (error) { next(error); }
+  });
+  app.use(['/api/tournaments', '/api/players'], async (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const request = toRequest(req);
+      if ((req.method !== 'GET' && !classroomWriteAllowed(request)) ||
+          (await readSession(request, db, password))?.role !== 'teacher') {
+        res.status(403).json({ error: 'Öğretmen girişi gerekli.' });
+        return;
+      }
+      next();
+    } catch (error) { next(error); }
+  });
 
   // API: List all tournaments
   app.get('/api/tournaments', (_req, res) => {
