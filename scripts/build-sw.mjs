@@ -43,9 +43,13 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate' && ['/', '/index.html'].includes(url.pathname)) {
-    event.respondWith(fetch(request).catch(async () =>
-      (await (await caches.open(cacheName)).match('/index.html')) ?? Response.error()
-    ));
+    event.respondWith((async () => {
+      const response = await fetch(request).catch(() => Response.error());
+      if (response.type !== 'error' && response.status < 500) return response;
+
+      const cache = await caches.open(cacheName);
+      return (await cache.match('/index.html')) ?? response;
+    })());
   } else if (files.has(url.pathname) && !url.search) {
     event.respondWith(caches.open(cacheName).then(async (cache) =>
       (await cache.match(request)) ?? fetch(request)
