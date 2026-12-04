@@ -20,7 +20,6 @@ export interface ClassroomStore {
   recordRoom(room: RoomActivity): Promise<void>;
   report(): Promise<ClassroomReport>;
   getTeacherCredential(): Promise<string | undefined>;
-  setTeacherCredential(hash: string): Promise<boolean>;
 }
 
 type Value = string | number | null;
@@ -132,12 +131,6 @@ export function sqliteClassroom(db: ClassroomDatabase): ClassroomStore {
         "SELECT value FROM settings WHERE key = 'teacher_credential'"
       )[0];
       return row?.value || undefined;
-    },
-    async setTeacherCredential(hash) {
-      return db.query<{ key: string }>(
-        "INSERT INTO settings(key, value) VALUES ('teacher_credential', ?) ON CONFLICT(key) DO NOTHING RETURNING key",
-        hash
-      ).length > 0;
     },
   };
 }

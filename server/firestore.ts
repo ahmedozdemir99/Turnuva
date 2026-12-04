@@ -149,15 +149,6 @@ export function firestoreStores(projectId: string, databaseId?: string) {
       const value = snap.get('hash');
       return typeof value === 'string' && value ? value : undefined;
     },
-    setTeacherCredential(hash) {
-      const ref = school.collection('settings').doc('teacherCredential');
-      return firestore.runTransaction(async transaction => {
-        const snap = await transaction.get(ref);
-        if (snap.exists) return false;
-        transaction.create(ref, { hash, createdAt: Date.now() });
-        return true;
-      });
-    },
   };
 
   const tournamentRef = (id: string) => tournaments.doc(Buffer.from(id).toString('base64url'));

@@ -10,7 +10,8 @@ Uygulamayı yüklemek için üst menüde **Yükle** düğmesini kullanın.
 
 ## Öğretmen paneli
 
-- Cloudflare Workers ayarlarında `ZEKALIG_TEACHER_PASSWORD` adlı bir **Secret** tanımlayın. 16–200 karakter kullanın. Node.js sürümünde aynı adı bir çalışma zamanı ortam değişkeni olarak tanımlayın. Bu değer tarayıcıya ve depoya girilmez.
+- Cloudflare Workers ayarlarında `ZEKALIG_TEACHER_PASSWORD` adlı bir **Secret** tanımlayın. Yeni şifreler için en az 16 karakter kullanın. Mevcut şifreler için 8–200 karakter desteklenir. Node.js sürümünde aynı adı bir çalışma zamanı ortam değişkeni olarak tanımlayın. Bu değer tarayıcıya ve depoya girilmez.
+- Öğretmen şifresi yayın ayarlarından tanımlanır. Çalışma zamanı sırrı yoksa mevcut veritabanında saklanan şifre özeti kullanılır. İkisi de yoksa öğretmen paneli kapalı kalır. Öğrenci girişi ve oyun salonu kullanılabilir.
 - Öğretmen girişi `/?yonetim=1` adresinden açılır. Bu oturumla çevrimiçi odalar, öğrenci girişleri ve oyun sonuçları incelenebilir, fikstür yönetilebilir.
 - Öğrenciler adlarıyla giriş yaptıktan sonra tamamladıkları Oyun Salonu oyunlarının sonuçları öğretmene iletilir. Oda kodunu oyuncular Oyun Salonu’nda oluşturur. Misafir oyunları istatistiğe eklenmez. Oyun Salonu kayıtları alıştırma takibi içindir.
 - Cloudflare sürümü öğrenci hesaplarını ve sonuçlarını bir Durable Object içinde tutar. Wrangler, öğretmen şifresi tanımlanana kadar yeni Cloudflare yayınına geçmez. Yerel Node.js sürümü `data/classroom.sqlite` dosyasını kullanır.
@@ -18,12 +19,12 @@ Uygulamayı yüklemek için üst menüde **Yükle** düğmesini kullanın.
 ### Google AI Studio ve Cloud Run
 
 1. AI Studio Build projesinde GitHub üzerinden `ahmedozdemir99/Turnuva` deposunun `main` dalındaki güncel sürümü alın.
-2. **Settings → Secrets** bölümünde `ZEKALIG_TEACHER_PASSWORD` tanımlayın. Bu değer yalnızca sunucu ortamına verilir.
+2. **Settings → Secrets** bölümünde mevcut `ZEKALIG_TEACHER_PASSWORD` değerini koruyun. Daha önce uygulama ekranında belirlenen şifrenin özeti aynı Firestore veritabanında duruyorsa bu sırrı eklemeden mevcut şifreyi kullanabilirsiniz.
 3. Firestore'da Native mode bir veritabanı oluşturun. Uygulamanın sunucu ortamında `ZEKALIG_FIRESTORE_PROJECT` değişkenine proje kimliğini yazın. Varsayılan veritabanı yerine adlandırılmış bir veritabanı kullanıyorsanız `ZEKALIG_FIRESTORE_DATABASE` değişkenini de ayarlayın.
 4. Yayınlanan Cloud Run hizmetinin servis hesabına Firestore projesinde **Cloud Datastore User** (`roles/datastore.user`) izni verin. Uygulama bu servis hesabıyla bağlanır. Firestore'u üretim kurallarıyla oluşturun ve `zekalig` koleksiyonuna istemciden doğrudan erişim vermeyin.
-5. AI Studio'dan **Publish** seçeneğiyle yayımlayın. Yayın adresinde `/?yonetim=1` yoluyla öğretmen panelini açın ve bir deneme öğrenci koduyla akışı kontrol edin.
+5. AI Studio'dan **Publish** seçeneğiyle yayımlayın. Yayın adresinde `/?yonetim=1` yoluyla mevcut öğretmen şifrenizle giriş yapın ve ayrı bir tarayıcı oturumunda öğrenci girişini kontrol edin.
 
-Firestore etkin olduğunda öğrenci sonuçları, turnuvalar ve çevrimiçi odalar sunucu yeniden başlatılsa da saklanır. Cloud Run, Firestore yapılandırması yoksa öğretmen girişini kapalı tutar. Cloudflare'daki mevcut kayıtlar Google yayınına otomatik taşınmaz. Firestore'da `rooms`, `sessions` ve `loginAttempts` koleksiyon grupları için `expiresAt` alanında TTL etkinleştirilebilir.
+Firestore etkin olduğunda öğrenci sonuçları, turnuvalar ve çevrimiçi odalar sunucu yeniden başlatılsa da saklanır. Cloud Run örneğinin yerel diski geçicidir. Önceki öğretmen şifresi yalnızca yerel diskte saklandıysa yeni yayın öncesinde aynı şifreyi sunucu sırrı olarak girin. Cloudflare'daki mevcut kayıtlar Google yayınına otomatik taşınmaz. Firestore'da `rooms`, `sessions` ve `loginAttempts` koleksiyon grupları için `expiresAt` alanında TTL etkinleştirilebilir.
 
 ## Oyun Salonu
 

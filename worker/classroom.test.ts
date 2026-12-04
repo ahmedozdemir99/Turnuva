@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { pbkdf2Sync, randomUUID } from 'node:crypto';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import test from 'node:test';
 import { classroomApi, readSession } from './classroom';
@@ -60,13 +60,13 @@ test('Classroom roles, student result ownership, deduplication and credential re
   } finally { sqlite.close(); }
 });
 
-test('First-run teacher password bootstrap and Bearer token authentication', async () => {
+test('Public setup stays closed and previously stored teacher credentials still work', async () => {
   const sqlite = new DatabaseSync(':memory:');
   try {
     const store = sqliteClassroom({ query: <T,>(statement: string, ...params: SQLInputValue[]) =>
       sqlite.prepare(statement).all(...params) as T[] });
     const host = 'https://zekalig.example';
-    const call = (path: string, data?: object, bearer?: string) =>
+    const call = (path: string, data?: object, bearer?: string, secret?: string) =>
       classroomApi(new Request(host + '/api/classroom/' + path, {
         method: data ? 'POST' : 'GET',
         headers: {
@@ -75,33 +75,36 @@ test('First-run teacher password bootstrap and Bearer token authentication', asy
           ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
         },
         body: data ? JSON.stringify(data) : undefined,
-      }), store, undefined, 'test-ip-setup');
+      }), store, secret, 'test-ip-setup');
 
     const initialSession = await (await call('session')).json();
-    assert.equal(initialSession.configured, true);
-    assert.equal(initialSession.needsSetup, true);
+    assert.equal(initialSession.configured, false);
     assert.equal(initialSession.session, null);
+    assert.equal((await call('teacher-setup', { password: 'VisitorPassword2026' })).status, 410);
+    assert.equal(await store.getTeacherCredential(), undefined);
 
-    // Reject weak password (< 8 chars)
-    assert.equal((await call('teacher-setup', { password: '123' })).status, 400);
+    const visitor = await (await call('student-direct-login', { name: 'Deneme Öğrenci' })).json();
+    assert.equal(visitor.session.role, 'student');
+    assert.equal((await call('teacher-setup', { password: 'VisitorPassword2026' }, visitor.token)).status, 410);
+    assert.equal((await call('report', undefined, visitor.token)).status, 403);
 
-    // Claim initial teacher password
-    const setupRes = await call('teacher-setup', { password: 'SinifOgretmeni2026' });
-    assert.equal(setupRes.status, 201);
-    const setupData = await setupRes.json();
-    assert.equal(setupData.session.role, 'teacher');
-    assert.match(setupData.token, /^[a-f0-9]{64}$/);
+    const password = 'TestEski8';
+    const salt = Buffer.alloc(16, 7);
+    const hash = pbkdf2Sync(password, salt, 100_000, 32, 'sha256').toString('hex');
+    const credential = `pbkdf2$${salt.toString('hex')}$${hash}`;
+    sqlite.prepare("INSERT INTO settings(key, value) VALUES ('teacher_credential', ?)").run(credential);
 
-    // Second setup attempt must be rejected
-    assert.equal((await call('teacher-setup', { password: 'BaskaSifre123' })).status, 409);
+    assert.equal((await (await call('session')).json()).configured, true);
+    assert.equal((await call('teacher-setup', { password: 'VisitorPassword2026' }, visitor.token)).status, 410);
+    assert.equal(await store.getTeacherCredential(), credential);
+    const login = await call('teacher-login', { password });
+    assert.equal(login.status, 200);
+    const teacher = await login.json();
+    assert.equal(teacher.session.role, 'teacher');
+    assert.equal((await call('report', undefined, teacher.token)).status, 200);
 
-    // Bearer token authenticates teacher routes
-    const reportRes = await call('report', undefined, setupData.token);
-    assert.equal(reportRes.status, 200);
-
-    // Login with claimed password succeeds
-    const loginRes = await call('teacher-login', { password: 'SinifOgretmeni2026' });
-    assert.equal(loginRes.status, 200);
+    // An owner can carry a previous password into a deployment as a runtime secret.
+    assert.equal((await call('teacher-login', { password }, undefined, password)).status, 200);
   } finally { sqlite.close(); }
 });
 
@@ -111,7 +114,7 @@ test('Direct student login without teacher codes and online room create/join/mov
     const store = sqliteClassroom({ query: <T,>(statement: string, ...params: SQLInputValue[]) =>
       sqlite.prepare(statement).all(...params) as T[] });
     const host = 'https://zekalig.example';
-    const call = (path: string, data?: object, bearer?: string) =>
+    const call = (path: string, data?: object, bearer?: string, secret?: string) =>
       classroomApi(new Request(host + '/api/classroom/' + path, {
         method: data ? 'POST' : 'GET',
         headers: {
@@ -120,7 +123,7 @@ test('Direct student login without teacher codes and online room create/join/mov
           ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
         },
         body: data ? JSON.stringify(data) : undefined,
-      }), store, undefined, 'test-ip-direct');
+      }), store, secret, 'test-ip-direct');
 
     // Reject empty or 1-char name
     assert.equal((await call('student-direct-login', { name: 'A' })).status, 400);
@@ -154,7 +157,8 @@ test('Direct student login without teacher codes and online room create/join/mov
     const second = await secondRes.json();
     assert.equal(second.session.id, first.session.id);
 
-    const teacher = await (await call('teacher-setup', { password: 'DenemeOgretmen2026' })).json();
+    const password = 'DenemeOgretmen2026';
+    const teacher = await (await call('teacher-login', { password }, undefined, password)).json();
     const opponent = await (await call('student-direct-login', { name: 'Deneme Oyuncusu' })).json();
     const identify = async (request: Request) => {
       const session = await readSession(request, store);
@@ -200,7 +204,7 @@ test('Direct student login without teacher codes and online room create/join/mov
     assert.equal(joined.room.ready, true);
     assert.equal(joined.side, 1);
 
-    let report: ClassroomReport = await (await call('report', undefined, teacher.token)).json();
+    let report: ClassroomReport = await (await call('report', undefined, teacher.token, password)).json();
     assert.deepEqual(report.rooms[0].studentIds, [first.session.id, opponent.session.id]);
     assert.equal(report.rooms[0].ready, true);
     assert.equal(report.rooms[0].outcome, null);
@@ -218,7 +222,7 @@ test('Direct student login without teacher codes and online room create/join/mov
     }
     // A delayed room update must not replace the final match state.
     await store.recordRoom(report.rooms[0]);
-    report = await (await call('report', undefined, teacher.token)).json();
+    report = await (await call('report', undefined, teacher.token, password)).json();
     assert.equal(report.rooms.length, 1);
     assert.equal(report.rooms[0].outcome, 1);
     assert.equal(report.rooms[0].moveCount, 4);

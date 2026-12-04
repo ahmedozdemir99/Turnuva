@@ -26,16 +26,6 @@ function fromHex(hex: string) {
   return out;
 }
 
-async function hashPassword(password: string): Promise<string> {
-  const salt = new Uint8Array(16);
-  crypto.getRandomValues(salt);
-  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const derived = new Uint8Array(
-    await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100_000 }, key, 256)
-  );
-  return `pbkdf2$${toHex(salt)}$${toHex(derived)}`;
-}
-
 async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const parts = stored.split('$');
   if (parts.length !== 3 || parts[0] !== 'pbkdf2') return false;
@@ -65,7 +55,7 @@ function cookie(request: Request, token: string, maxAge: number) {
   };
 }
 export function classroomReady(password: string | undefined): password is string {
-  return typeof password === 'string' && password.trim() === password && password.length >= 16 && password.length <= 200;
+  return typeof password === 'string' && password.trim() === password && password.length >= 8 && password.length <= 200;
 }
 
 async function resolveRevision(store: ClassroomStore, password?: string): Promise<string | undefined> {
@@ -122,6 +112,8 @@ export async function classroomApi(request: Request, store: ClassroomStore, pass
   const route = new URL(request.url).pathname.slice('/api/classroom'.length);
   if (request.method !== 'GET' && !classroomWriteAllowed(request)) return error('İstek kaynağı geçersiz.', 403);
 
+  if (route === '/teacher-setup') return error('Öğretmen şifresi yalnızca yayın ayarlarından tanımlanabilir.', 410);
+
   const envConfigured = classroomReady(password);
   const storedCredential = envConfigured ? undefined : await store.getTeacherCredential();
   const hasAnyCredential = envConfigured || Boolean(storedCredential);
@@ -129,8 +121,7 @@ export async function classroomApi(request: Request, store: ClassroomStore, pass
   if (request.method === 'GET' && route === '/session') {
     return json({
       session: await readSession(request, store, password),
-      configured: true,
-      needsSetup: !hasAnyCredential,
+      configured: hasAnyCredential,
     });
   }
 
@@ -169,32 +160,6 @@ export async function classroomApi(request: Request, store: ClassroomStore, pass
     await store.openSession(await digest(token), student.code, now + sessionDuration * 1000, student);
     const session: ClassroomSession = { role: 'student', id: student.id, name: student.name };
     return json({ session, token }, 200, cookie(request, token, sessionDuration));
-  }
-
-  // First-run teacher password bootstrap when env secret is not set and no credential exists yet
-  if (request.method === 'POST' && route === '/teacher-setup') {
-    if (hasAnyCredential) {
-      return error('Öğretmen şifresi zaten tanımlanmış.', 409);
-    }
-    const candidatePassword = body.password;
-    if (
-      typeof candidatePassword !== 'string' ||
-      candidatePassword.trim() !== candidatePassword ||
-      candidatePassword.length < 8 ||
-      candidatePassword.length > 200
-    ) {
-      return error('Öğretmen şifresi başı ve sonu boşluksuz en az 8 karakter olmalıdır.', 400);
-    }
-    const credHash = await hashPassword(candidatePassword);
-    const claimed = await store.setTeacherCredential(credHash);
-    if (!claimed) {
-      return error('Öğretmen şifresi zaten tanımlanmış.', 409);
-    }
-    const token = randomToken();
-    const now = Date.now();
-    await store.openSession(await digest(token), credHash, now + sessionDuration * 1000);
-    const session: ClassroomSession = { role: 'teacher' };
-    return json({ session, token }, 201, cookie(request, token, sessionDuration));
   }
 
   if (request.method === 'POST' && route === '/logout') {

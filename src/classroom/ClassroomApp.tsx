@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { KeyRound, LogOut, ShieldCheck } from 'lucide-react';
+import { LogOut, ShieldCheck } from 'lucide-react';
 import TournamentApp from '../App';
 import { InstallButton } from '../components/InstallButton';
 import { GameHall } from '../games/GameHall';
@@ -11,7 +11,6 @@ import type { ClassroomSession } from './protocol';
 type Status = {
   session: ClassroomSession;
   configured: boolean;
-  needsSetup?: boolean;
   setupMessage?: string;
 };
 
@@ -25,78 +24,6 @@ function readViewFromLocation() {
     teacher: params.has('yonetim'),
     tournaments: params.get('yonetim') === 'turnuvalar',
   };
-}
-
-function TeacherSetupForm({ onLogin }: { onLogin: (session: ClassroomSession) => void }) {
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [issue, setIssue] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (password.trim() !== password || password.length < 8) {
-      setIssue('Şifre başı ve sonu boşluksuz en az 8 karakter olmalıdır.');
-      return;
-    }
-    if (password !== confirm) {
-      setIssue('Girilen şifreler birbiriyle eşleşmiyor.');
-      return;
-    }
-    setBusy(true);
-    setIssue('');
-    try {
-      const { session } = await classroomRequest<Status>('teacher-setup', { password });
-      setPassword('');
-      setConfirm('');
-      onLogin(session);
-    } catch (error) {
-      setIssue(error instanceof Error ? error.message : 'Öğretmen şifresi kaydedilemedi.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form className="space-y-4" onSubmit={submit}>
-      <p className="text-sm text-slate-600 leading-relaxed">
-        Öğretmen paneline ilk kez giriş yapıyorsunuz. Paneli korumak için en az 8 karakterli bir yönetici şifresi belirleyin.
-      </p>
-      <label className="grid gap-1 text-sm font-semibold">
-        Yeni öğretmen şifresi
-        <input
-          required
-          minLength={8}
-          maxLength={200}
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={event => setPassword(event.target.value)}
-          placeholder="En az 8 karakter"
-          className="min-h-10 rounded-lg border border-indigo-200 bg-white px-3 text-base"
-        />
-      </label>
-      <label className="grid gap-1 text-sm font-semibold">
-        Şifreyi doğrulayın
-        <input
-          required
-          minLength={8}
-          maxLength={200}
-          type="password"
-          autoComplete="new-password"
-          value={confirm}
-          onChange={event => setConfirm(event.target.value)}
-          placeholder="Şifreyi tekrar yazın"
-          className="min-h-10 rounded-lg border border-indigo-200 bg-white px-3 text-base"
-        />
-      </label>
-      <button className={primaryButton} disabled={busy}>
-        <KeyRound className="size-4" aria-hidden="true" />
-        {busy ? 'Kaydediliyor...' : 'Şifreyi Belirle ve Giriş Yap'}
-      </button>
-      {issue && <p className="text-sm text-rose-800" role="alert">{issue}</p>}
-    </form>
-  );
 }
 
 function TeacherLoginForm({ onLogin }: { onLogin: (session: ClassroomSession) => void }) {
@@ -230,7 +157,7 @@ export function ClassroomApp() {
   }, []);
 
   const update = (session: ClassroomSession) =>
-    setStatus(current => ({ configured: current?.configured ?? true, needsSetup: false, session }));
+    setStatus(current => ({ configured: current?.configured ?? true, session }));
 
   useEffect(() => {
     let active = true;
@@ -310,9 +237,7 @@ export function ClassroomApp() {
       status.session?.role === 'teacher' ? tournaments ? <TournamentApp /> : <TeacherReport /> :
         <main className="mx-auto mt-8 max-w-lg space-y-4 rounded-2xl border border-indigo-200 bg-white p-5 sm:p-8">
           <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-indigo-950"><ShieldCheck aria-hidden="true" /> Öğretmen paneli</h1>
-          {status.needsSetup ? (
-            <TeacherSetupForm onLogin={update} />
-          ) : status.configured ? (
+          {status.configured ? (
             <TeacherLoginForm onLogin={update} />
           ) : (
             <p role="status" className="text-sm text-slate-700">{status.setupMessage ?? 'Öğretmen girişi için sunucuda yönetici şifresi tanımlanmalı.'}</p>
