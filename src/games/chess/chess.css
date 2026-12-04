@@ -299,3 +299,165 @@
   background: repeating-linear-gradient(166deg, transparent 0 5px, #3c1e261d 6px 7px, transparent 8px 10px),
     linear-gradient(140deg, var(--board-dark), var(--board-dark-edge));
 }
+
+.chess-play-surface {
+  display: grid;
+  gap: .5rem;
+  width: 100%;
+  max-width: 37rem;
+  min-width: 0;
+}
+
+.chess-match-clock {
+  display: grid;
+  gap: .4rem;
+}
+
+.chess-clock {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .4rem;
+  min-width: 0;
+}
+
+.chess-clock-face {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .2rem .45rem;
+  min-width: 0;
+  padding: .38rem .56rem;
+  color: #261b34;
+  background: #f8f3fa;
+  border: 1px solid #d9c9df;
+  border-radius: .65rem;
+  font-size: .75rem;
+  font-weight: 650;
+}
+
+.chess-clock-face[data-active="true"] {
+  color: #fff;
+  background: #70204b;
+  border-color: #70204b;
+}
+
+.chess-clock-face[data-active="true"][data-low="true"] {
+  color: #fff6db;
+  border-color: #ffce72;
+  box-shadow: inset 0 0 0 1px #ffce72;
+}
+
+.chess-clock-time {
+  font: 700 clamp(1rem, 4vw, 1.45rem)/1.1 ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.chess-dialog-header {
+  display: flex;
+  gap: .4rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .5rem;
+}
+
+.chess-focus-dialog, .chess-clock-dialog {
+  position: fixed;
+  margin: auto;
+  padding: clamp(.35rem, 2vw, .9rem);
+  border: 1px solid #d9c9df;
+  border-radius: .85rem;
+  color: #261b34;
+  background: #faf7fd;
+}
+
+.chess-focus-dialog::backdrop, .chess-clock-dialog::backdrop {
+  background: #21152ddd;
+}
+
+.chess-clock-dialog {
+  width: min(calc(100% - 1rem), 26rem);
+  max-height: calc(100dvh - 1rem);
+}
+
+.chess-clock-dialog .chess-clock-face {
+  justify-content: center;
+  flex-direction: column;
+  min-height: 5.5rem;
+}
+
+.chess-clock-dialog .chess-clock-time {
+  font-size: clamp(1.4rem, 6vw, 2.4rem);
+}
+
+.chess-focus-dialog {
+  width: min(calc(100% - .5rem), 40rem);
+  max-width: none;
+  height: calc(100dvh - .5rem);
+  max-height: none;
+}
+
+.chess-focus-dialog .chess-dialog-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.chess-focus-dialog .chess-dialog-header {
+  flex-shrink: 0;
+}
+
+.chess-focus-area {
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  --board-overhead: 5.5rem;
+  --clock-overhead: 0rem;
+  --start-overhead: 0rem;
+  --promotion-overhead: 0rem;
+}
+
+.chess-focus-area[data-clock="true"] { --clock-overhead: 3rem; }
+.chess-focus-area[data-clock-waiting="true"] { --start-overhead: 2.9rem; }
+.chess-focus-area[data-promotion="true"] { --promotion-overhead: 3rem; }
+
+.chess-focus-area .chess-play-surface {
+  width: min(100%, max(7rem, calc(100cqh - var(--board-overhead) - var(--clock-overhead) - var(--start-overhead) - var(--promotion-overhead))));
+}
+
+.chess-focus-area .chess-frame {
+  padding: .35rem;
+}
+
+.chess-focus-area .chess-clock-face {
+  padding: .3rem .45rem;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .chess-focus-area[data-clock="true"] .chess-play-surface,
+  .chess-focus-area[data-promotion="true"] .chess-play-surface {
+    width: min(100%, calc(max(7rem, 100cqh - var(--board-overhead)) + 10.5rem));
+    grid-template-columns: minmax(0, 1fr) 10rem;
+    align-items: start;
+  }
+
+  .chess-focus-area .chess-frame {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .chess-focus-area .chess-match-clock {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .chess-focus-area [aria-label="Piyon terfisi"] {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}

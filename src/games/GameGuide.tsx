@@ -59,7 +59,7 @@ export function GameGuide({ selected, onSelect, onPlay, onClose }: {
 function GuidePlayer({ video, poster, game }: { video: GuideVideo; poster: string; game: string }) {
   if ('file' in video) {
     return <div className="space-y-1">
-      <h4 className="text-sm font-semibold text-indigo-950">Yap Hamleni oynanış kaydı</h4>
+      <h4 className="text-sm font-semibold text-indigo-950">Baştan sona oynanış</h4>
       <video controls playsInline preload="none" className="aspect-video w-full rounded-xl bg-slate-950"
         poster={poster} aria-label={`${game} oynanış videosu`}>
         <source src={video.file} type="video/mp4" />

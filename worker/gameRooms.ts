@@ -4,6 +4,7 @@ export { SchoolClassroom };
 
 import { chessOutcome, gamePosition, isBoardGame, validTurn, type Action, type Player } from '../src/games/boardGames';
 import type { RoomSnapshot } from '../src/games/roomProtocol';
+import { createChessClock, flagChessClock, isTimeControl, switchChessClock, timeoutOutcome } from '../src/games/chess/chessClock';
 import type { RoomActivity } from '../src/classroom/protocol';
 
 const ROOM_TTL = 48 * 60 * 60 * 1000;
@@ -40,8 +41,8 @@ function json(body: unknown, status = 200) {
 function fail(message: string, status: number) {
   return json({ error: message }, status);
 }
-function snapshot({ code, game, ready, moves }: Room): RoomSnapshot {
-  return { code, game, ready, moves };
+function snapshot({ code, game, ready, moves, clock }: Room, now = Date.now()): RoomSnapshot {
+  return { code, game, ready, moves, ...(clock && { clock, serverNow: now }) };
 }
 
 export class GameRoom {
@@ -56,7 +57,9 @@ export class GameRoom {
     await storage.put('room', room);
     await storage.setAlarm(expiresAt);
     const position = gamePosition(room.game, room.moves);
-    const outcome = 'outcome' in position ? position.outcome : chessOutcome(position);
+    const flagged = room.clock?.flagged;
+    const outcome = 'outcome' in position ? position.outcome :
+      flagged != null ? timeoutOutcome(position, flagged) : chessOutcome(position);
     return { response, activity: {
       code: room.code, game: room.game, studentIds: room.studentIds ?? [null, null],
       ready: room.ready, moveCount: room.moves.length, outcome, updatedAt, expiresAt,
@@ -78,7 +81,7 @@ export class GameRoom {
     const code = path[3];
     const operation = path[4] ?? '';
     const auth = request.headers.get('Authorization')?.match(/^Bearer (\w+)$/)?.[1];
-    let body: { game?: unknown; move?: unknown; revision?: unknown };
+    let body: { game?: unknown; move?: unknown; revision?: unknown; timeControl?: unknown };
     try {
       const text = request.method === 'POST' ? await request.text() : '';
       if (text.length > 1024) return fail('İstek çok büyük.', 413);
@@ -94,8 +97,12 @@ export class GameRoom {
       if (operation === 'create' && request.method === 'POST') {
         if (room) return fail('Oda kodu kullanımda.', 409);
         if (!isBoardGame(body.game)) return fail('Geçersiz oyun.', 400);
+        if (body.timeControl !== undefined && (body.game !== 'chess' || !isTimeControl(body.timeControl))) {
+          return fail('Geçersiz süre ayarı.', 400);
+        }
+        const clock = body.game === 'chess' && isTimeControl(body.timeControl) ? createChessClock(body.timeControl) : null;
         const token = randomId();
-        const created: Room = { code, game: body.game, ready: false, moves: [], tokens: [token, null], studentIds: [studentId, null] };
+        const created: Room = { code, game: body.game, ready: false, moves: [], tokens: [token, null], studentIds: [studentId, null], ...(clock && { clock }) };
         return this.save(storage, created, json({ room: snapshot(created), token, side: 0 }, 201));
       }
       if (!room) return fail('Oda bulunamadı veya süresi doldu.', 404);
@@ -114,19 +121,37 @@ export class GameRoom {
         const token = randomId();
         room.tokens[1] = token;
         room.ready = true;
+        if (room.clock) room.clock.runningSince = Date.now();
         room.studentIds ??= [null, null];
         room.studentIds[1] = studentId;
         return this.save(storage, room, json({ room: snapshot(room), token, side: 1 }));
       }
       if (player === null) return fail('Bu oda oturumuna erişilemiyor.', 403);
-      if (operation === '' && request.method === 'GET') return json({ room: snapshot(room) });
-      if (operation === 'move' && request.method === 'POST') {
+      const reading = operation === '' && request.method === 'GET';
+      const moving = operation === 'move' && request.method === 'POST';
+      const now = Date.now();
+      const turn: Player = room.moves.length % 2 === 0 ? 0 : 1;
+      if (room.clock && (reading || moving)) {
+        const clock = flagChessClock(room.clock, turn, now);
+        if (clock !== room.clock) {
+          room.clock = clock;
+          return this.save(storage, room, json({ room: snapshot(room, now) }));
+        }
+        if (clock.flagged !== null) return json({ room: snapshot(room, now) });
+      }
+      if (reading) return json({ room: snapshot(room, now) });
+      if (moving) {
         if (!room.ready) return fail('Diğer oyuncuyu bekleyin.', 409);
         if (body.revision !== room.moves.length) return fail('Tahta güncellendi. Hamlenizi yeniden seçin.', 409);
         if (room.moves.length >= 1000) return fail('Bu oda hamle sınırına ulaştı. Yeni bir oda açın.', 409);
         if (!validTurn(room.game, room.moves, player, body.move)) return fail('Bu hamle geçerli değil.', 400);
         room.moves.push(body.move as Action);
-        return this.save(storage, room, json({ room: snapshot(room) }));
+        if (room.clock) {
+          const position = gamePosition('chess', room.moves);
+          const finished = 'board' in position && chessOutcome(position) !== null;
+          room.clock = switchChessClock(room.clock, player, now, finished);
+        }
+        return this.save(storage, room, json({ room: snapshot(room, now) }));
       }
       return fail('İşlem bulunamadı.', 404);
     });

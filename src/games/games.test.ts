@@ -89,7 +89,7 @@ test('all generated puzzle types offer playable grids and valid answers', () => 
   assert.equal(normalizeAnswer('Ay Çiçeği'), 'ayçiçeği');
 });
 
-test('online rooms authorize two players and reject simultaneous stale moves', async () => {
+test('online rooms authorize two players, enforce timed chess and reject stale moves', async (t) => {
   const { default: gateway, GameRoom } = await import('../../worker/gameRooms');
   const rooms = new Map<string, InstanceType<typeof GameRoom>>();
   const env = {
@@ -144,6 +144,29 @@ test('online rooms authorize two players and reject simultaneous stale moves', a
   assert.ok(state.room.ready);
   assert.equal(state.room.moves.length, 1);
   assert.equal('tokens' in state.room, false);
+
+  assert.equal(state.room.clock, undefined);
+  let now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  assert.equal((await call('', { game: 'chess', timeControl: 'invalid' })).status, 400);
+  assert.equal((await call('', { game: 'mangala', timeControl: 'rapid' })).status, 400);
+  const timed = await (await call('', { game: 'chess', timeControl: 'blitz' })).json();
+  assert.deepEqual(timed.room.clock.remaining, [180000, 180000]);
+  assert.equal(timed.room.clock.runningSince, null);
+  const timedPath = '/' + timed.room.code;
+  const ready = await (await call(timedPath + '/join', {})).json();
+  assert.equal(ready.room.clock.runningSince, now);
+  now += 5000;
+  const played = await (await call(timedPath + '/move', { revision: 0, move: 'e2e4' }, timed.token)).json();
+  assert.deepEqual(played.room.clock.remaining, [177000, 180000]);
+  assert.equal(played.room.clock.runningSince, now);
+  now += 180000;
+  const expired = await (await call(timedPath + '/move', { revision: 1, move: 'e7e5' }, ready.token)).json();
+  assert.equal(expired.room.clock.flagged, 1);
+  assert.equal(expired.room.clock.runningSince, null);
+  assert.deepEqual(expired.room.moves, ['e2e4']);
+  const confirmed = await (await call(timedPath, undefined, timed.token)).json();
+  assert.deepEqual(confirmed.room.clock, expired.room.clock);
 });
 
 test('special chess moments follow legal moves and identify all effect squares', async () => {
