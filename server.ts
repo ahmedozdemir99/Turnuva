@@ -5,7 +5,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { classroomApi, classroomWriteAllowed, readSession } from './worker/classroom.ts';
 import { sqliteClassroom } from './worker/classroomStore.ts';
 import { firestoreStores } from './server/firestore.ts';
-import { gameRoomRequest } from './worker/gameRooms.ts';
+import { GameRoom, gameRoomRequest, type RoomStorage } from './worker/gameRooms.ts';
 import { createServer as createViteServer } from 'vite';
 import { createInitialSeedTournaments } from './src/data/seedData.ts';
 import type { Tournament } from './src/types/tournament.ts';
@@ -61,12 +61,52 @@ async function startServer() {
 
   const projectId = process.env.ZEKALIG_FIRESTORE_PROJECT;
   const remote = projectId ? firestoreStores(projectId, process.env.ZEKALIG_FIRESTORE_DATABASE) : undefined;
-  const classroom = remote?.classroom ?? (() => {
-    ensureStore();
-    const database = new DatabaseSync(path.join(DATA_DIR, 'classroom.sqlite'));
-    return sqliteClassroom({ query: <T,>(statement: string, ...bindings: SQLInputValue[]) =>
-      database.prepare(statement).all(...bindings) as T[] });
-  })();
+  ensureStore();
+  const classroomDb = remote ? undefined : new DatabaseSync(path.join(DATA_DIR, 'classroom.sqlite'));
+  const classroom = remote?.classroom ?? sqliteClassroom({
+    query: <T,>(statement: string, ...bindings: SQLInputValue[]) =>
+      classroomDb!.prepare(statement).all(...bindings) as T[],
+  });
+  const roomsDb = remote ? undefined : new DatabaseSync(path.join(DATA_DIR, 'rooms.sqlite'));
+  roomsDb?.exec('CREATE TABLE IF NOT EXISTS game_rooms (code TEXT PRIMARY KEY, state TEXT NOT NULL, expires INTEGER NOT NULL)');
+  const roomLocks = new Map<string, Promise<unknown>>();
+  const localRooms = {
+    getByName(code: string) {
+      const storage: Pick<RoomStorage, 'transaction' | 'deleteAll'> = {
+        transaction<T>(callback: (tx: Parameters<RoomStorage['transaction']>[0] extends (t: infer A) => unknown ? A : never) => Promise<T>): Promise<T> {
+          const prev = roomLocks.get(code) ?? Promise.resolve();
+          const run = prev.then(async () => {
+            const now = Date.now();
+            roomsDb!.prepare('DELETE FROM game_rooms WHERE expires <= ?').run(now);
+            const row = roomsDb!.prepare('SELECT state, expires FROM game_rooms WHERE code = ?').get(code) as
+              | { state: string; expires: number }
+              | undefined;
+            let state: unknown = row && row.expires > now ? JSON.parse(row.state) : undefined;
+            let expires: number = row?.expires ?? now + 48 * 60 * 60 * 1000;
+            let changed = false;
+            const result = await callback({
+              async get<V>() { return state as V | undefined; },
+              async put(_key, value) { state = value; changed = true; },
+              async setAlarm(time) { expires = time; changed = true; },
+            });
+            if (changed && state !== undefined) {
+              roomsDb!.prepare(
+                'INSERT INTO game_rooms(code, state, expires) VALUES (?, ?, ?) ON CONFLICT(code) DO UPDATE SET state = excluded.state, expires = excluded.expires'
+              ).run(code, JSON.stringify(state), expires);
+            }
+            return result;
+          });
+          roomLocks.set(code, run.catch(() => undefined));
+          return run;
+        },
+        async deleteAll() {
+          roomsDb!.prepare('DELETE FROM game_rooms WHERE code = ?').run(code);
+        },
+      };
+      return new GameRoom({ storage });
+    },
+  };
+  const roomStore = remote?.rooms ?? localRooms;
   const password = process.env.ZEKALIG_TEACHER_PASSWORD;
   const toRequest = (req: express.Request) => {
     const host = req.get('x-forwarded-host')?.split(',')[0].trim() || req.get('host');
@@ -82,13 +122,8 @@ async function startServer() {
     });
   };
   app.all(['/api/game-rooms', '/api/game-rooms/*'], async (req, res, next) => {
-    if (!remote) {
-      res.setHeader('Cache-Control', 'no-store');
-      res.status(503).json({ error: 'Çevrimiçi odalar için Firestore bağlantısı gerekli.' });
-      return;
-    }
     try {
-      const response = await gameRoomRequest(toRequest(req), remote.rooms);
+      const response = await gameRoomRequest(toRequest(req), roomStore);
       for (const [key, value] of response.headers) res.setHeader(key, value);
       res.status(response.status).send(await response.text());
     } catch (error) { next(error); }

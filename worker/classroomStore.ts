@@ -9,8 +9,10 @@ export type StoredSession = {
 export interface ClassroomStore {
   countAttempt(id: string, at: number, expires: number): Promise<number>;
   findStudent(code: string): Promise<(Student & { code: string }) | undefined>;
+  findOrCreateDirectStudent(name: string): Promise<(Student & { code: string }) | undefined>;
   openSession(token: string, revision: string, expires: number, student?: Student & { code: string }): Promise<boolean>;
   readSession(token: string, revision: string, at: number): Promise<StoredSession | undefined>;
+  readStudentSession(token: string, at: number): Promise<StoredSession | undefined>;
   closeSession(token: string): Promise<void>;
   addStudent(student: Student, code: string): Promise<boolean>;
   renewCode(id: string, code: string): Promise<Student | undefined>;
@@ -47,17 +49,42 @@ export function sqliteClassroom(db: ClassroomDatabase): ClassroomStore {
     async findStudent(code) {
       return db.query<Student & { code: string }>('SELECT id, name, code FROM students WHERE code = ?', code)[0];
     },
+    async findOrCreateDirectStudent(name) {
+      const existing = db.query<Student & { code: string }>(
+        "SELECT id, name, code FROM students WHERE LOWER(name) = LOWER(?) AND code LIKE 'direct:%' LIMIT 1",
+        name
+      )[0];
+      if (existing) return existing;
+      const id = crypto.randomUUID();
+      const code = `direct:${id}`;
+      const inserted = db.query<{ id: string }>(
+        `INSERT INTO students(id, name, code)
+         SELECT ?, ?, ? WHERE (SELECT COUNT(*) FROM students) < 500 RETURNING id`,
+        id, name, code
+      );
+      if (!inserted.length) return undefined;
+      return { id, name, code };
+    },
     async openSession(token, revision, expires, student) {
-      db.query('DELETE FROM sessions WHERE expires <= ? OR revision != ?', Date.now(), revision);
-      if (student && !db.query('SELECT id FROM students WHERE id = ? AND code = ?', student.id, student.code).length) return false;
+      db.query('DELETE FROM sessions WHERE expires <= ?', Date.now());
+      if (!student) {
+        db.query("DELETE FROM sessions WHERE role = 'teacher' AND revision != ?", revision);
+      } else if (!db.query('SELECT id FROM students WHERE id = ? AND code = ?', student.id, student.code).length) {
+        return false;
+      }
       db.query('INSERT INTO sessions(token, role, studentId, expires, revision) VALUES (?, ?, ?, ?, ?)',
-        token, student ? 'student' : 'teacher', student?.id ?? null, expires, revision);
+        token, student ? 'student' : 'teacher', student?.id ?? null, expires, student ? student.code : revision);
       return true;
     },
     async readSession(token, revision, at) {
       return db.query<StoredSession>(`SELECT sessions.role, studentId, students.name
         FROM sessions LEFT JOIN students ON students.id = sessions.studentId
-        WHERE token = ? AND expires > ? AND revision = ?`, token, at, revision)[0];
+        WHERE token = ? AND expires > ? AND sessions.role = 'teacher' AND revision = ?`, token, at, revision)[0];
+    },
+    async readStudentSession(token, at) {
+      return db.query<StoredSession>(`SELECT sessions.role, studentId, students.name
+        FROM sessions INNER JOIN students ON students.id = sessions.studentId
+        WHERE token = ? AND expires > ? AND sessions.role = 'student' AND students.code = sessions.revision`, token, at)[0];
     },
     async closeSession(token) {
       db.query('DELETE FROM sessions WHERE token = ?', token);

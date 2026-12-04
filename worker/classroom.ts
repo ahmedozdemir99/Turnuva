@@ -58,7 +58,6 @@ function error(message: string, status: number) {
 function cookie(request: Request, token: string, maxAge: number) {
   const url = new URL(request.url);
   const secure = !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) || url.protocol === 'https:';
-  // SameSite=None; Secure; Partitioned is required for cross-origin preview iframes (e.g. AI Studio).
   return {
     'Set-Cookie': secure
       ? `${cookieName}=${token}; Path=/; HttpOnly; SameSite=None; Max-Age=${maxAge}; Secure; Partitioned`
@@ -83,12 +82,16 @@ function extractToken(request: Request): string | undefined {
 export async function readSession(request: Request, store: ClassroomStore, password?: string): Promise<ClassroomSession> {
   const raw = extractToken(request);
   if (!raw) return null;
+  const tokenHash = await digest(raw);
+  const now = Date.now();
   const revision = await resolveRevision(store, password);
-  if (!revision) return null;
-  const session = await store.readSession(await digest(raw), revision, Date.now());
-  if (session?.role === 'teacher') return { role: 'teacher' };
-  if (session?.role === 'student' && session.studentId && session.name) {
-    return { role: 'student', id: session.studentId, name: session.name };
+  if (revision) {
+    const teacherSession = await store.readSession(tokenHash, revision, now);
+    if (teacherSession?.role === 'teacher') return { role: 'teacher' };
+  }
+  const studentSession = await store.readStudentSession(tokenHash, now);
+  if (studentSession?.role === 'student' && studentSession.studentId && studentSession.name) {
+    return { role: 'student', id: studentSession.studentId, name: studentSession.name };
   }
   return null;
 }
@@ -125,7 +128,7 @@ export async function classroomApi(request: Request, store: ClassroomStore, pass
 
   if (request.method === 'GET' && route === '/session') {
     return json({
-      session: hasAnyCredential ? await readSession(request, store, password) : null,
+      session: await readSession(request, store, password),
       configured: true,
       needsSetup: !hasAnyCredential,
     });
@@ -141,6 +144,31 @@ export async function classroomApi(request: Request, store: ClassroomStore, pass
       if (!value || typeof value !== 'object' || Array.isArray(value)) return error('Geçersiz istek.', 400);
       body = value as Record<string, unknown>;
     } catch { return error('Geçersiz istek.', 400); }
+  }
+
+  // Direct student login by Name (+ optional Classroom) without needing a teacher code
+  if (request.method === 'POST' && route === '/student-direct-login') {
+    const rawName = typeof body.name === 'string' ? body.name.trim() : '';
+    const rawClass = typeof body.classroom === 'string' ? body.classroom.trim() : '';
+    if (rawName.length < 2 || rawName.length > 40 || /[\u0000-\u001F]/.test(rawName)) {
+      return error('Lütfen 2–40 karakter arasında geçerli bir ad soyad yazın.', 400);
+    }
+    if (rawClass.length > 15 || /[\u0000-\u001F]/.test(rawClass)) {
+      return error('Sınıf bilgisi en fazla 15 karakter olabilir.', 400);
+    }
+    const attemptId = await digest(`student-direct:${ip}`);
+    const now = Date.now();
+    const attempts = await store.countAttempt(attemptId, now, now + 600_000);
+    if (attempts > 120) return error('Çok fazla giriş denemesi. 10 dakika sonra tekrar deneyin.', 429);
+
+    const displayName = rawClass ? `${rawName} (${rawClass})`.slice(0, 40) : rawName;
+    const student = await store.findOrCreateDirectStudent(displayName);
+    if (!student) return error('Öğrenci listesi sınırına ulaşıldı.', 409);
+
+    const token = randomToken();
+    await store.openSession(await digest(token), student.code, now + sessionDuration * 1000, student);
+    const session: ClassroomSession = { role: 'student', id: student.id, name: student.name };
+    return json({ session, token }, 200, cookie(request, token, sessionDuration));
   }
 
   // First-run teacher password bootstrap when env secret is not set and no credential exists yet
@@ -169,7 +197,25 @@ export async function classroomApi(request: Request, store: ClassroomStore, pass
     return json({ session, token }, 201, cookie(request, token, sessionDuration));
   }
 
-  if (!hasAnyCredential) return error('Öğretmen erişimi henüz yapılandırılmadı.', 503);
+  if (request.method === 'POST' && route === '/logout') {
+    const raw = extractToken(request);
+    if (raw) await store.closeSession(await digest(raw));
+    return json({ session: null }, 200, cookie(request, '', 0));
+  }
+
+  const session = await readSession(request, store, password);
+  if (request.method === 'POST' && route === '/results') {
+    if (session?.role !== 'student') return error('Önce adınızla giriş yapın.', 401);
+    if (body.studentId !== session.id) return error('Öğrenci oturumu değişti.', 403);
+    if (!validResult(body)) return error('Geçersiz oyun sonucu.', 400);
+    const { id, game, outcome, mode } = body;
+    await store.addResult(session.id, { id, game, outcome, mode }, Date.now());
+    return json({ saved: true });
+  }
+
+  if (!hasAnyCredential && (route === '/teacher-login' || route === '/student-login')) {
+    return error('Öğretmen erişimi henüz yapılandırılmadı.', 503);
+  }
 
   if (request.method === 'POST' && (route === '/teacher-login' || route === '/student-login')) {
     const teacher = route === '/teacher-login';
@@ -204,22 +250,6 @@ export async function classroomApi(request: Request, store: ClassroomStore, pass
       const session: ClassroomSession = { role: 'student', id: student.id, name: student.name };
       return json({ session, token }, 200, cookie(request, token, sessionDuration));
     }
-  }
-
-  if (request.method === 'POST' && route === '/logout') {
-    const raw = extractToken(request);
-    if (raw) await store.closeSession(await digest(raw));
-    return json({ session: null }, 200, cookie(request, '', 0));
-  }
-
-  const session = await readSession(request, store, password);
-  if (request.method === 'POST' && route === '/results') {
-    if (session?.role !== 'student') return error('Öğrenci kodunuzla giriş yapın.', 401);
-    if (body.studentId !== session.id) return error('Öğrenci oturumu değişti.', 403);
-    if (!validResult(body)) return error('Geçersiz oyun sonucu.', 400);
-    const { id, game, outcome, mode } = body;
-    await store.addResult(session.id, { id, game, outcome, mode }, Date.now());
-    return json({ saved: true });
   }
 
   if (session?.role !== 'teacher') return error('Öğretmen girişi gerekli.', 403);

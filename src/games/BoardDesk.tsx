@@ -139,27 +139,40 @@ export function BoardDesk({ selectedGame, difficulty, invitation, onResult }: {
       </button>}
     </div>
     {mode === 'online' && !room && <div className="max-w-xl rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-      <p className="text-sm text-slate-700">Bir arkadaşınıza davet bağlantısı gönderin veya onun oda kodunu girin.</p>
+      <p className="text-sm text-slate-700">Yeni bir oda açıp oluşan 10 haneli kodu arkadaşına ver veya arkadaşının verdiği oda kodunu girip hemen bağlan.</p>
       <button disabled={online.busy || Boolean(online.session)} type="button" className={primaryButton} onClick={() => online.connect(selectedGame)}>{boardTitles[selectedGame]} odası aç</button>
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void online.connect(selectedGame, code); }}>
-        <input aria-label="Oda kodu" autoCapitalize="characters" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} maxLength={14} placeholder="Oda kodu" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3" />
+        <input aria-label="Oda kodu" autoCapitalize="characters" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} maxLength={120} placeholder="10 haneli oda kodunu girin" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 font-mono uppercase" />
         <button disabled={online.busy || Boolean(online.session)} className={secondaryButton}>Odaya katıl</button>
       </form>
       {online.session && <button type="button" className={secondaryButton} onClick={online.leave}>Oturumu kapat</button>}
     </div>}
-    {mode === 'online' && room && <div className="flex flex-wrap items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm">
-      <span className="font-semibold">{boardTitles[room.game]} · Oda {room.code} · {playerName(game, side)}</span>
-      <button className={secondaryButton} type="button" onClick={async () => {
-        const invite = new URL(location.pathname, location.origin);
-        invite.searchParams.set('room', room.code);
-        try {
-          await navigator.clipboard.writeText(invite.href);
-          setCopied(true);
-        } catch { setCopied(false); }
-      }}>{copied ? 'Davet kopyalandı' : 'Davet bağlantısını kopyala'}</button>
-      {!confirmLeave ? <button className={secondaryButton} disabled={online.busy} type="button" onClick={() => setConfirmLeave(true)}>Ayrıl</button> :
-        <><button className={secondaryButton} type="button" onClick={() => { online.leave(); setConfirmLeave(false); setCopied(false); }}>Odadan ayrılmayı onayla</button>
-          <button className={secondaryButton} type="button" onClick={() => setConfirmLeave(false)}>İptal</button></>}
+    {mode === 'online' && room && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3.5 text-sm">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className="font-semibold text-slate-900">{boardTitles[room.game]} · {playerName(game, side)}</span>
+        <span className="rounded-md bg-white border border-blue-200 px-2.5 py-1 font-mono font-bold tracking-wider text-blue-900 select-all">
+          {room.code}
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button className={secondaryButton} type="button" onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(room.code);
+            setCopied(true);
+          } catch { setCopied(false); }
+        }}>{copied ? 'Kod kopyalandı' : 'Oda kodunu kopyala'}</button>
+        <button className={secondaryButton} type="button" onClick={async () => {
+          const invite = new URL(location.pathname, location.origin);
+          invite.searchParams.set('room', room.code);
+          try {
+            await navigator.clipboard.writeText(invite.href);
+            setCopied(true);
+          } catch { setCopied(false); }
+        }}>Davet linki</button>
+        {!confirmLeave ? <button className={secondaryButton} disabled={online.busy} type="button" onClick={() => setConfirmLeave(true)}>Ayrıl</button> :
+          <><button className={secondaryButton} type="button" onClick={() => { online.leave(); setConfirmLeave(false); setCopied(false); }}>Odadan ayrılmayı onayla</button>
+            <button className={secondaryButton} type="button" onClick={() => setConfirmLeave(false)}>İptal</button></>}
+      </div>
     </div>}
     {mode === 'online' && (online.error || online.connectionError) &&
       <p role="alert" className="max-w-xl rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{online.error ?? online.connectionError}</p>}

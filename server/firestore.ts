@@ -44,6 +44,23 @@ export function firestoreStores(projectId: string, databaseId?: string) {
       const [match] = (await students.where('code', '==', code).limit(1).get()).docs;
       return match ? { id: match.id, name: match.get('name'), code } : undefined;
     },
+    async findOrCreateDirectStudent(name) {
+      const normalized = name.trim().toLocaleLowerCase('tr-TR');
+      const existing = (await students.where('directKey', '==', normalized).limit(1).get()).docs[0];
+      if (existing) {
+        return { id: existing.id, name: existing.get('name'), code: existing.get('code') };
+      }
+      const id = crypto.randomUUID();
+      const code = `direct:${id}`;
+      const created = await firestore.runTransaction(async transaction => {
+        const count = (await transaction.get(studentCount)).get('count') ?? 0;
+        if (count >= 500) return false;
+        transaction.create(students.doc(id), { name, code, directKey: normalized });
+        transaction.set(studentCount, { count: count + 1 });
+        return true;
+      });
+      return created ? { id, name, code } : undefined;
+    },
     openSession(token, revision, expires, student) {
       return firestore.runTransaction(async transaction => {
         if (student && (await transaction.get(students.doc(student.id))).get('code') !== student.code) return false;
@@ -57,9 +74,12 @@ export function firestoreStores(projectId: string, databaseId?: string) {
     },
     async readSession(token, revision, at) {
       const session = (await sessions.doc(token).get()).data() as SessionDocument | undefined;
-      if (!session || session.expires <= at || session.revision !== revision) return undefined;
-      if (session.role === 'teacher') return { role: 'teacher', studentId: null, name: null };
-      if (!session.studentId) return undefined;
+      if (!session || session.expires <= at || session.role !== 'teacher' || session.revision !== revision) return undefined;
+      return { role: 'teacher', studentId: null, name: null };
+    },
+    async readStudentSession(token, at) {
+      const session = (await sessions.doc(token).get()).data() as SessionDocument | undefined;
+      if (!session || session.expires <= at || session.role !== 'student' || !session.studentId) return undefined;
       const student = (await students.doc(session.studentId).get()).data() as StudentDocument | undefined;
       if (!student || student.code !== session.studentCode) return undefined;
       return { role: 'student', studentId: session.studentId, name: student.name };

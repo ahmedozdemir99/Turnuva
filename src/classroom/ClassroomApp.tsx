@@ -129,26 +129,91 @@ function LoginForm({ teacher, onLogin }: { teacher: boolean; onLogin: (session: 
   </form>;
 }
 
+function StudentDirectLoginForm({ onLogin }: { onLogin: (session: ClassroomSession) => void }) {
+  const [name, setName] = useState('');
+  const [classroom, setClassroom] = useState('');
+  const [issue, setIssue] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setIssue('');
+    try {
+      const { session } = await classroomRequest<Status>('student-direct-login', {
+        name: name.trim(),
+        classroom: classroom.trim(),
+      });
+      setName('');
+      setClassroom('');
+      onLogin(session);
+    } catch (error) {
+      setIssue(error instanceof Error ? error.message : 'Giriş yapılamadı.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="flex flex-wrap items-end gap-2.5" onSubmit={submit}>
+      <label className="grid flex-1 min-w-44 gap-1 text-sm font-semibold text-slate-800">
+        Adın ve Soyadın
+        <input
+          required
+          minLength={2}
+          maxLength={40}
+          value={name}
+          onChange={event => setName(event.target.value)}
+          placeholder="Örn: Zeynep Kaya"
+          className="min-h-10 rounded-lg border border-indigo-200 bg-white px-3 text-base font-normal"
+        />
+      </label>
+      <label className="grid w-32 gap-1 text-sm font-semibold text-slate-800">
+        Sınıf (isteğe bağlı)
+        <input
+          maxLength={15}
+          value={classroom}
+          onChange={event => setClassroom(event.target.value)}
+          placeholder="Örn: 6-B"
+          className="min-h-10 rounded-lg border border-indigo-200 bg-white px-3 text-base font-normal"
+        />
+      </label>
+      <button className={primaryButton} disabled={busy}>
+        {busy ? 'Giriliyor...' : 'Giriş yap'}
+      </button>
+      {issue && <p className="w-full text-sm text-rose-800" role="alert">{issue}</p>}
+    </form>
+  );
+}
+
 function StudentHall({ status, onLogin, onLogout }: {
   status: Status; onLogin: (session: ClassroomSession) => void; onLogout: () => void;
 }) {
   const student = status.session?.role === 'student' ? status.session : null;
   const results = useResultOutbox(student?.id);
   const invitation = new URLSearchParams(location.search).get('room') ?? '';
-  const [showLogin, setShowLogin] = useState(false);
+  const [showCodeLogin, setShowCodeLogin] = useState(false);
 
   return <main className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
     {student ? <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-white p-4" aria-label="Öğrenci oturumu">
-      <div><p className="font-bold text-indigo-950">{student.name}</p><p className="text-sm text-slate-600">Tamamladığın oyunların sonuçları öğretmenine iletilir.</p></div>
-      <button type="button" className={secondaryButton} onClick={onLogout}>Çıkış yap</button>
-    </section> : status.configured && !status.needsSetup && <section className="space-y-3 rounded-2xl border border-sky-200 bg-white p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-700">Sonuçlarının öğretmenine ulaşması için öğrenci kodunla giriş yap.</p>
-        <button type="button" className={secondaryButton} aria-expanded={showLogin} onClick={() => setShowLogin(!showLogin)}>
-          Öğrenci girişi
-        </button>
+      <div>
+        <p className="font-bold text-indigo-950">{student.name}</p>
+        <p className="text-sm text-slate-600">Oynadığın oyunların sonuçları otomatik olarak öğretmen paneline kaydedilir.</p>
       </div>
-      {showLogin && <LoginForm teacher={false} onLogin={onLogin} />}
+      <button type="button" className={secondaryButton} onClick={onLogout}>Çıkış yap</button>
+    </section> : <section className="space-y-3 rounded-2xl border border-sky-200 bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="font-semibold text-indigo-950">Öğrenci Girişi</p>
+          <p className="text-sm text-slate-600">Adını yazıp hemen giriş yapabilir, arkadaşlarınla oda koduyla çevrimiçi oynayabilirsin.</p>
+        </div>
+        {status.configured && !status.needsSetup && (
+          <button type="button" className="text-xs font-semibold text-indigo-700 hover:underline cursor-pointer" onClick={() => setShowCodeLogin(v => !v)}>
+            {showCodeLogin ? 'Ad soyad ile girişe dön' : 'Öğretmen kodum var'}
+          </button>
+        )}
+      </div>
+      {showCodeLogin ? <LoginForm teacher={false} onLogin={onLogin} /> : <StudentDirectLoginForm onLogin={onLogin} />}
     </section>}
     {results.message && <div className="flex flex-wrap items-center gap-3 rounded-lg bg-sky-50 p-3 text-sm">
       <p role="status">{results.message}</p>{results.hasPending && <button type="button" className={secondaryButton} onClick={() => void results.flush()}>Tekrar gönder</button>}

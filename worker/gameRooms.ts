@@ -131,7 +131,7 @@ export default {
   },
 };
 
-export function gameRoomRequest(request: Request, rooms: Bindings['GAME_ROOMS']) {
+export async function gameRoomRequest(request: Request, rooms: Bindings['GAME_ROOMS']) {
   const url = new URL(request.url);
   const origin = request.headers.get('Origin');
   if (origin && origin !== url.origin) return fail('Bu kaynaktan oyun odasına erişilemiyor.', 403);
@@ -140,7 +140,12 @@ export function gameRoomRequest(request: Request, rooms: Bindings['GAME_ROOMS'])
   if (url.pathname === '/api/game-rooms' && request.method === 'POST') {
     const code = randomId().slice(0, 10).toUpperCase();
     url.pathname = '/api/game-rooms/' + code + '/create';
-    return rooms.getByName(code).fetch(new Request(url, request));
+    const bodyText = await request.text();
+    return rooms.getByName(code).fetch(new Request(url.href, {
+      method: 'POST',
+      headers: request.headers,
+      body: bodyText,
+    }));
   }
   const match = url.pathname.match(/^\/api\/game-rooms\/([^/]+)(?:\/(join|move))?$/);
   if (!match || !CODE.test(match[1])) return fail('Geçerli bir oda kodu girin.', 400);

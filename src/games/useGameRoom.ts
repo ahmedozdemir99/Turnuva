@@ -25,7 +25,7 @@ async function requestRoom(path: string, token?: string, data?: object, signal?:
     method: data ? 'POST' : 'GET', headers, body: data && JSON.stringify(data), signal, cache: 'no-store',
   });
   if (!response.headers.get('Content-Type')?.includes('application/json')) {
-    throw new RoomError('Çevrimiçi odalar için ZekaLig’in Cloudflare yayınını açın.', response.status);
+    throw new RoomError('Çevrimiçi oda sunucusuna ulaşılamadı.', response.status);
   }
   const result = await response.json();
   if (!response.ok) throw new RoomError(result.error || 'Oda işlemi tamamlanamadı.', response.status);
@@ -71,7 +71,7 @@ export function useGameRoom() {
           setConnectionError('Oda bağlantısı kesildi. Yeniden bağlanılıyor…');
         }
       } finally {
-        if (!abort.signal.aborted) timer = window.setTimeout(poll, 2200);
+        if (!abort.signal.aborted) timer = window.setTimeout(poll, 1800);
       }
     }
     void poll();
@@ -84,8 +84,17 @@ export function useGameRoom() {
     setError(null);
     setConnectionError(null);
     try {
-      const code = input?.trim().replace(/\s/g, '').toUpperCase();
-      if (input !== undefined && !/^[A-F0-9]{10}$/.test(code ?? '')) {
+      let raw = input?.trim() ?? '';
+      if (raw.includes('room=')) {
+        try {
+          const parsedUrl = new URL(raw, window.location.origin);
+          raw = parsedUrl.searchParams.get('room') ?? raw;
+        } catch {
+          raw = raw.split('room=')[1]?.split('&')[0] ?? raw;
+        }
+      }
+      const code = raw.replace(/[^a-fA-F0-9]/g, '').toUpperCase();
+      if (input !== undefined && !/^[A-F0-9]{10}$/.test(code)) {
         throw new Error('10 karakterli oda kodunu girin.');
       }
       const result = await requestRoom(code ? '/' + code + '/join' : '',

@@ -4,6 +4,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import test from 'node:test';
 import { classroomApi } from './classroom';
 import { sqliteClassroom } from './classroomStore';
+import { GameRoom, gameRoomRequest, type RoomStorage, type RoomTransaction } from './gameRooms';
 import type { ClassroomReport } from '../src/classroom/protocol';
 
 test('Classroom roles, student result ownership, deduplication and credential revocation', async () => {
@@ -101,3 +102,105 @@ test('First-run teacher password bootstrap and Bearer token authentication', asy
     assert.equal(loginRes.status, 200);
   } finally { sqlite.close(); }
 });
+
+test('Direct student login without teacher codes and online room create/join/move', async () => {
+  const sqlite = new DatabaseSync(':memory:');
+  try {
+    const store = sqliteClassroom({ query: <T,>(statement: string, ...params: SQLInputValue[]) =>
+      sqlite.prepare(statement).all(...params) as T[] });
+    const host = 'https://zekalig.example';
+    const call = (path: string, data?: object, bearer?: string) =>
+      classroomApi(new Request(host + '/api/classroom/' + path, {
+        method: data ? 'POST' : 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: host,
+          ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+        },
+        body: data ? JSON.stringify(data) : undefined,
+      }), store, undefined, 'test-ip-direct');
+
+    // Reject empty or 1-char name
+    assert.equal((await call('student-direct-login', { name: 'A' })).status, 400);
+
+    // Direct login succeeds even without teacher password configured
+    const firstRes = await call('student-direct-login', { name: 'Zeynep Yılmaz', classroom: '6-A' });
+    assert.equal(firstRes.status, 200);
+    const first = await firstRes.json();
+    assert.equal(first.session.role, 'student');
+    assert.equal(first.session.name, 'Zeynep Yılmaz (6-A)');
+    assert.match(first.token, /^[a-f0-9]{64}$/);
+
+    // Session endpoint recognizes student Bearer token
+    const sessionCheck = await (await call('session', undefined, first.token)).json();
+    assert.equal(sessionCheck.session.role, 'student');
+    assert.equal(sessionCheck.session.id, first.session.id);
+
+    // Saving a game result works for direct student
+    const saveRes = await call('results', {
+      id: 'online-A1B2C3D4E5',
+      studentId: first.session.id,
+      game: 'mangala',
+      outcome: 'win',
+      mode: 'online',
+    }, first.token);
+    assert.equal(saveRes.status, 200);
+
+    // Re-entering with same name/class reuses the student record
+    const secondRes = await call('student-direct-login', { name: 'zeynep yılmaz', classroom: '6-a' });
+    assert.equal(secondRes.status, 200);
+    const second = await secondRes.json();
+    assert.equal(second.session.id, first.session.id);
+
+    // Online game rooms: create -> join via shared code -> play move
+    const roomData = new Map<string, unknown>();
+    const rooms = {
+      getByName(code: string) {
+        const storage: Pick<RoomStorage, 'transaction' | 'deleteAll'> = {
+          async transaction<T>(cb: (tx: RoomTransaction) => Promise<T>): Promise<T> {
+            return cb({
+              async get<V>() { return roomData.get(code) as V | undefined; },
+              async put(_key, val) { roomData.set(code, val); },
+              async setAlarm() {},
+            });
+          },
+          async deleteAll() { roomData.delete(code); },
+        };
+        return new GameRoom({ storage });
+      },
+    };
+    const createRes = await gameRoomRequest(new Request(host + '/api/game-rooms', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: host },
+      body: JSON.stringify({ game: 'mangala' }),
+    }), rooms);
+    assert.equal(createRes.status, 201);
+    const created = await createRes.json();
+    assert.match(created.room.code, /^[A-F0-9]{10}$/);
+    assert.equal(created.side, 0);
+
+    const joinRes = await gameRoomRequest(new Request(`${host}/api/game-rooms/${created.room.code}/join`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: host },
+      body: JSON.stringify({}),
+    }), rooms);
+    assert.equal(joinRes.status, 200);
+    const joined = await joinRes.json();
+    assert.equal(joined.room.ready, true);
+    assert.equal(joined.side, 1);
+
+    const moveRes = await gameRoomRequest(new Request(`${host}/api/game-rooms/${created.room.code}/move`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: host,
+        Authorization: `Bearer ${created.token}`,
+      },
+      body: JSON.stringify({ move: 2, revision: 0 }),
+    }), rooms);
+    assert.equal(moveRes.status, 200);
+    const moved = await moveRes.json();
+    assert.deepEqual(moved.room.moves, [2]);
+  } finally { sqlite.close(); }
+});
+
