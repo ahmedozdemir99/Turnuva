@@ -15,6 +15,7 @@ import {
   suggestSwissRounds,
 } from '../utils/tournamentEngine';
 import { GameThumbnail } from './GameThumbnail';
+import { sampleClassroom, sampleSchool } from '../data/seedData';
 
 export interface TournamentRosterPreset {
   schoolOrClass: string;
@@ -29,20 +30,20 @@ interface CreateTournamentModalProps {
 }
 
 const SAMPLE_8_STUDENTS: { name: string; classroom: string }[] = [
-  { name: 'Ada Karaca', classroom: '7-A' },
-  { name: 'Bora Yıldırım', classroom: '7-A' },
-  { name: 'Cemre Aydın', classroom: '7-B' },
-  { name: 'Doruk Aktaş', classroom: '7-B' },
-  { name: 'Eylül Şimşek', classroom: '7-A' },
-  { name: 'Furkan Kaya', classroom: '7-C' },
-  { name: 'Gökçe Demir', classroom: '7-C' },
-  { name: 'Hakan Tunç', classroom: '7-B' },
+  { name: 'Ada Karaca', classroom: sampleClassroom },
+  { name: 'Bora Yıldırım', classroom: sampleClassroom },
+  { name: 'Cemre Aydın', classroom: sampleClassroom },
+  { name: 'Doruk Aktaş', classroom: sampleClassroom },
+  { name: 'Eylül Şimşek', classroom: sampleClassroom },
+  { name: 'Furkan Kaya', classroom: sampleClassroom },
+  { name: 'Gökçe Demir', classroom: sampleClassroom },
+  { name: 'Hakan Tunç', classroom: sampleClassroom },
 ];
 
 const SAMPLE_10_STUDENTS: { name: string; classroom: string }[] = [
   ...SAMPLE_8_STUDENTS,
-  { name: 'İpek Koçak', classroom: '7-A' },
-  { name: 'Kuzey Özkan', classroom: '7-C' },
+  { name: 'İpek Koçak', classroom: sampleClassroom },
+  { name: 'Kuzey Özkan', classroom: sampleClassroom },
 ];
 
 export function CreateTournamentModal({
@@ -121,11 +122,11 @@ export function CreateTournamentModal({
     if (lines.length === 0) return;
 
     const parsed = lines.map((line) => {
-      const sepMatch = line.split(/[-–|,;]+/);
-      if (sepMatch.length >= 2) {
+      const separator = line.search(/[-–|,;]/);
+      if (separator !== -1) {
         return {
-          name: sepMatch[0].trim(),
-          classroom: sepMatch.slice(1).join(' ').trim(),
+          name: line.slice(0, separator).trim(),
+          classroom: line.slice(separator).replace(/^[-–|,;]+/, '').trim(),
         };
       }
       return { name: line, classroom: schoolOrClass.trim() };
@@ -142,6 +143,7 @@ export function CreateTournamentModal({
 
   const handleLoadSample = (sample: { name: string; classroom: string }[]) => {
     setPlayers(sample.map((s) => ({ ...s })));
+    setSchoolOrClass(current => current.trim() ? current : `${sampleSchool} · ${sampleClassroom}`);
     setCustomRounds(suggestSwissRounds(sample.length));
     setErrorMsg(null);
   };
@@ -270,7 +272,7 @@ export function CreateTournamentModal({
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Örn: 7-A Sınıfı Mangala Şampiyonası"
+                placeholder={`Örn: ${sampleClassroom} Sınıfı Mangala Şampiyonası`}
                 className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
               />
             </div>
@@ -282,7 +284,7 @@ export function CreateTournamentModal({
                 type="text"
                 value={schoolOrClass}
                 onChange={(e) => setSchoolOrClass(e.target.value)}
-                placeholder="Örn: Atatürk Ortaokulu · 7. Sınıflar"
+                placeholder={`Örn: ${sampleSchool} · ${sampleClassroom}`}
                 className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
               />
             </div>
@@ -510,7 +512,7 @@ export function CreateTournamentModal({
                   rows={4}
                   value={bulkText}
                   onChange={(e) => setBulkText(e.target.value)}
-                  placeholder={'Her satıra bir öğrenci yazın:\nAli Yılmaz - 6/A\nAyşe Demir - 6/B\nMehmet Kaya - 6/A'}
+                  placeholder={'Her satıra bir öğrenci yazın:\nAda Karaca - 8-A\nBora Yıldırım - 8-A'}
                   className="w-full p-3 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
                 <div className="flex justify-end">
@@ -548,7 +550,7 @@ export function CreateTournamentModal({
                       handleAddSinglePlayer();
                     }
                   }}
-                  placeholder="Sınıf (örn: 6-B)"
+                  placeholder={`Sınıf (örn: ${sampleClassroom})`}
                   className="w-full sm:w-32 px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
                 <button

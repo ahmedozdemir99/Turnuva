@@ -6,23 +6,26 @@ import {
   recordMatchResultInTournament,
 } from '../utils/tournamentEngine';
 
+export const sampleClassroom = '8-A';
+export const sampleSchool = 'İTO Şehit Er Zeki Ayvenli İmam Hatip Ortaokulu';
+
 export function createInitialSeedTournaments(): Tournament[] {
-  // 1. Active Swiss Mangala Tournament (6-B Sınıfı Bahar Mangala Turnuvası)
+  // 1. Active Swiss Mangala tournament
   const mangalaPlayers = [
-    { id: 'm-p1', name: 'Zeynep Kaya', classroom: '6-B', seed: 1 },
-    { id: 'm-p2', name: 'Emirhan Demir', classroom: '6-B', seed: 2 },
-    { id: 'm-p3', name: 'Defne Yılmaz', classroom: '6-B', seed: 3 },
-    { id: 'm-p4', name: 'Kerem Şahin', classroom: '6-B', seed: 4 },
-    { id: 'm-p5', name: 'Elif Aydın', classroom: '6-B', seed: 5 },
-    { id: 'm-p6', name: 'Arda Çelik', classroom: '6-B', seed: 6 },
-    { id: 'm-p7', name: 'Nehir Öztürk', classroom: '6-B', seed: 7 },
-    { id: 'm-p8', name: 'Yusuf Arslan', classroom: '6-B', seed: 8 },
+    { id: 'm-p1', name: 'Zeynep Kaya', classroom: sampleClassroom, seed: 1 },
+    { id: 'm-p2', name: 'Emirhan Demir', classroom: sampleClassroom, seed: 2 },
+    { id: 'm-p3', name: 'Defne Yılmaz', classroom: sampleClassroom, seed: 3 },
+    { id: 'm-p4', name: 'Kerem Şahin', classroom: sampleClassroom, seed: 4 },
+    { id: 'm-p5', name: 'Elif Aydın', classroom: sampleClassroom, seed: 5 },
+    { id: 'm-p6', name: 'Arda Çelik', classroom: sampleClassroom, seed: 6 },
+    { id: 'm-p7', name: 'Nehir Öztürk', classroom: sampleClassroom, seed: 7 },
+    { id: 'm-p8', name: 'Yusuf Arslan', classroom: sampleClassroom, seed: 8 },
   ];
 
   let mangalaTournament: Tournament = {
     id: 'trn-mangala-6b-2026',
-    title: '6-B Sınıfı Bahar Mangala Turnuvası',
-    schoolOrClass: 'Cumhuriyet Ortaokulu · 6-B Sınıfı',
+    title: `${sampleClassroom} Sınıfı Bahar Mangala Turnuvası`,
+    schoolOrClass: `${sampleSchool} · ${sampleClassroom}`,
     gameType: 'mangala',
     format: 'swiss',
     status: 'active',
@@ -78,22 +81,22 @@ export function createInitialSeedTournaments(): Tournament[] {
     scoreP2: 23,
   });
 
-  // 2. Completed Single Elimination Chess Cup (Okul Geneli Satranç Kupası)
+  // 2. Completed single-elimination Chess Cup
   const chessPlayers = [
-    { id: 'c-p1', name: 'Mert Karahan', classroom: '8-A', seed: 1 },
-    { id: 'c-p2', name: 'Zeynep Kaya', classroom: '6-B', seed: 2 },
-    { id: 'c-p3', name: 'Selin Aksoy', classroom: '7-C', seed: 3 },
-    { id: 'c-p4', name: 'Burak Yıldız', classroom: '8-B', seed: 4 },
-    { id: 'c-p5', name: 'Deniz Koç', classroom: '7-A', seed: 5 },
-    { id: 'c-p6', name: 'Ece Polat', classroom: '6-A', seed: 6 },
-    { id: 'c-p7', name: 'Emirhan Demir', classroom: '6-B', seed: 7 },
-    { id: 'c-p8', name: 'Kaan Tekin', classroom: '5-C', seed: 8 },
+    { id: 'c-p1', name: 'Mert Karahan', classroom: sampleClassroom, seed: 1 },
+    { id: 'c-p2', name: 'Zeynep Kaya', classroom: sampleClassroom, seed: 2 },
+    { id: 'c-p3', name: 'Selin Aksoy', classroom: sampleClassroom, seed: 3 },
+    { id: 'c-p4', name: 'Burak Yıldız', classroom: sampleClassroom, seed: 4 },
+    { id: 'c-p5', name: 'Deniz Koç', classroom: sampleClassroom, seed: 5 },
+    { id: 'c-p6', name: 'Ece Polat', classroom: sampleClassroom, seed: 6 },
+    { id: 'c-p7', name: 'Emirhan Demir', classroom: sampleClassroom, seed: 7 },
+    { id: 'c-p8', name: 'Kaan Tekin', classroom: sampleClassroom, seed: 8 },
   ];
 
   let chessTournament: Tournament = {
     id: 'trn-satranc-okul-2026',
-    title: 'Cumhuriyet Ortaokulu Satranç Kupası',
-    schoolOrClass: 'Okul Geneli Zeka Oyunları Kulübü',
+    title: `${sampleClassroom} Sınıfı Satranç Kupası`,
+    schoolOrClass: `${sampleSchool} · ${sampleClassroom}`,
     gameType: 'satranc',
     format: 'elimination',
     status: 'active',

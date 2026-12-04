@@ -172,7 +172,7 @@ function StudentDirectLoginForm({ onLogin }: { onLogin: (session: ClassroomSessi
           maxLength={15}
           value={classroom}
           onChange={event => setClassroom(event.target.value)}
-          placeholder="Örn: 6-B"
+          placeholder="Örn: 8-A"
           className="min-h-10 w-full min-w-0 rounded-lg border border-indigo-200 bg-white px-3 text-base font-normal"
         />
       </label>
