@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getAuthHeaders } from '../classroom/client';
 import type { Action, BoardGame } from './boardGames';
 import type { RoomSession, RoomSnapshot } from './roomProtocol';
 
@@ -21,6 +22,10 @@ async function requestRoom(path: string, token?: string, data?: object, signal?:
   const headers = new Headers();
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (data) headers.set('Content-Type', 'application/json');
+  if (data && (path === '' || path.endsWith('/join'))) {
+    const classroomToken = getAuthHeaders().Authorization;
+    if (classroomToken) headers.set('X-Zekalig-Classroom-Authorization', classroomToken);
+  }
   const response = await fetch('/api/game-rooms' + path, {
     method: data ? 'POST' : 'GET', headers, body: data && JSON.stringify(data), signal, cache: 'no-store',
   });

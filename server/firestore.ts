@@ -1,5 +1,5 @@
 import { FieldPath, FieldValue, Firestore } from '@google-cloud/firestore';
-import type { ClassroomReport, GameResult } from '../src/classroom/protocol';
+import type { ClassroomReport, GameResult, RoomActivity } from '../src/classroom/protocol';
 import type { ClassroomStore, StoredSession } from '../worker/classroomStore';
 import type { Tournament } from '../src/types/tournament';
 import { GameRoom, type RoomStorage } from '../worker/gameRooms';
@@ -8,6 +8,7 @@ type StudentDocument = {
   name: string;
   code: string;
   tally?: Record<string, number>;
+  lastLoginAt?: number;
 };
 type SessionDocument = {
   role: StoredSession['role'];
@@ -26,6 +27,7 @@ export function firestoreStores(projectId: string, databaseId?: string) {
   const results = school.collection('results');
   const tournaments = school.collection('tournaments');
   const rooms = school.collection('rooms');
+  const activity = school.collection('roomActivity');
   const studentCount = school.collection('settings').doc('studentCount');
 
   const classroom: ClassroomStore = {
@@ -69,6 +71,7 @@ export function firestoreStores(projectId: string, databaseId?: string) {
           studentCode: student?.code ?? null, revision, expires,
         };
         transaction.create(sessions.doc(token), { ...record, expiresAt: new Date(expires) });
+        if (student) transaction.update(students.doc(student.id), { lastLoginAt: Date.now() });
         return true;
       });
     },
@@ -114,12 +117,23 @@ export function firestoreStores(projectId: string, databaseId?: string) {
         if ((error as { code?: number }).code !== 6) throw error; // ALREADY_EXISTS: same result was submitted before.
       }
     },
+    recordRoom(room) {
+      const document = activity.doc(room.code);
+      return firestore.runTransaction(async transaction => {
+        const previous = (await transaction.get(document)).data() as RoomActivity | undefined;
+        if (previous && (previous.updatedAt > room.updatedAt ||
+          previous.moveCount + Number(previous.ready) > room.moveCount + Number(room.ready))) return;
+        transaction.set(document, room);
+      });
+    },
     async report() {
-      const [roster, recent] = await Promise.all([
+      const [roster, recent, recentRooms] = await Promise.all([
         students.orderBy('name').get(), results.orderBy('at', 'desc').limit(100).get(),
+        activity.orderBy('updatedAt', 'desc').limit(100).get(),
       ]);
       return {
-        students: roster.docs.map(row => ({ id: row.id, name: row.get('name') })),
+        students: roster.docs.map(row => ({ id: row.id, name: row.get('name'), lastLoginAt: row.get('lastLoginAt') })),
+        rooms: recentRooms.docs.map(row => row.data() as RoomActivity),
         totals: roster.docs.flatMap(row => {
           const { tally } = row.data() as StudentDocument;
           return Object.entries(tally ?? {}).map(([key, count]) => {
@@ -170,7 +184,7 @@ export function firestoreStores(projectId: string, databaseId?: string) {
           },
           async deleteAll() { await ref.delete(); },
         };
-        return new GameRoom({ storage });
+        return new GameRoom({ storage, track: classroom.recordRoom });
       },
     },
     async listTournaments() {

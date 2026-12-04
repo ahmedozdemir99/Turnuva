@@ -1,4 +1,4 @@
-import type { ClassroomReport, GameResult, Student } from '../src/classroom/protocol';
+import type { ClassroomReport, GameResult, RoomActivity, Student } from '../src/classroom/protocol';
 
 export type StoredSession = {
   role: 'teacher' | 'student';
@@ -17,6 +17,7 @@ export interface ClassroomStore {
   addStudent(student: Student, code: string): Promise<boolean>;
   renewCode(id: string, code: string): Promise<Student | undefined>;
   addResult(studentId: string, result: GameResult, at: number): Promise<void>;
+  recordRoom(room: RoomActivity): Promise<void>;
   report(): Promise<ClassroomReport>;
   getTeacherCredential(): Promise<string | undefined>;
   setTeacherCredential(hash: string): Promise<boolean>;
@@ -39,6 +40,12 @@ export function sqliteClassroom(db: ClassroomDatabase): ClassroomStore {
   db.query('CREATE INDEX IF NOT EXISTS results_recent ON results(at DESC)');
   db.query('CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL)');
   db.query('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+
+  db.query('CREATE TABLE IF NOT EXISTS student_signins (studentId TEXT PRIMARY KEY, at INTEGER NOT NULL)');
+  db.query(`CREATE TABLE IF NOT EXISTS room_activity (
+    code TEXT PRIMARY KEY, updatedAt INTEGER NOT NULL, revision INTEGER NOT NULL, summary TEXT NOT NULL
+  )`);
+  db.query('CREATE INDEX IF NOT EXISTS activity_recent ON room_activity(updatedAt DESC)');
 
   return {
     async countAttempt(id, at, expires) {
@@ -74,6 +81,8 @@ export function sqliteClassroom(db: ClassroomDatabase): ClassroomStore {
       }
       db.query('INSERT INTO sessions(token, role, studentId, expires, revision) VALUES (?, ?, ?, ?, ?)',
         token, student ? 'student' : 'teacher', student?.id ?? null, expires, student ? student.code : revision);
+      if (student) db.query(`INSERT INTO student_signins(studentId, at) VALUES (?, ?)
+        ON CONFLICT(studentId) DO UPDATE SET at = MAX(at, excluded.at)`, student.id, Date.now());
       return true;
     },
     async readSession(token, revision, at) {
@@ -102,9 +111,18 @@ export function sqliteClassroom(db: ClassroomDatabase): ClassroomStore {
       db.query(`INSERT INTO results(studentId, id, game, outcome, mode, at) VALUES (?, ?, ?, ?, ?, ?)
         ON CONFLICT(studentId, id) DO NOTHING`, studentId, id, game, outcome, mode, at);
     },
+    async recordRoom(room) {
+      db.query(`INSERT INTO room_activity(code, updatedAt, revision, summary) VALUES (?, ?, ?, ?)
+        ON CONFLICT(code) DO UPDATE SET updatedAt = excluded.updatedAt, revision = excluded.revision, summary = excluded.summary
+        WHERE excluded.revision >= room_activity.revision AND excluded.updatedAt >= room_activity.updatedAt`,
+        room.code, room.updatedAt, room.moveCount + Number(room.ready), JSON.stringify(room));
+    },
     async report() {
       return {
-        students: db.query('SELECT id, name FROM students ORDER BY name, id'),
+        students: db.query(`SELECT id, name, at AS lastLoginAt FROM students
+          LEFT JOIN student_signins ON student_signins.studentId = students.id ORDER BY name, id`),
+        rooms: db.query<{ summary: string }>('SELECT summary FROM room_activity ORDER BY updatedAt DESC LIMIT 100')
+          .map(row => JSON.parse(row.summary) as RoomActivity),
         totals: db.query('SELECT studentId, game, outcome, mode, COUNT(*) AS count FROM results GROUP BY studentId, game, outcome, mode'),
         latest: db.query('SELECT studentId, id, game, outcome, mode, at FROM results ORDER BY at DESC LIMIT 100'),
       };

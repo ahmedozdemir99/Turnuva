@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import test from 'node:test';
-import { classroomApi } from './classroom';
+import { classroomApi, readSession } from './classroom';
 import { sqliteClassroom } from './classroomStore';
 import { GameRoom, gameRoomRequest, type RoomStorage, type RoomTransaction } from './gameRooms';
 import type { ClassroomReport } from '../src/classroom/protocol';
@@ -43,7 +43,9 @@ test('Classroom roles, student result ownership, deduplication and credential re
     assert.equal((await call('results', { ...result, studentId: student.id }, learner)).status, 200);
     assert.equal((await call('results', { ...result, studentId: student.id }, learner)).status, 200);
     const report: ClassroomReport = await (await call('report', undefined, teacher)).json();
-    assert.deepEqual(report.students, [student]);
+    assert.equal(report.students.length, 1);
+    assert.deepEqual({ id: report.students[0].id, name: report.students[0].name }, student);
+    assert.ok(report.students[0].lastLoginAt);
     assert.equal(report.totals[0].count, 1);
     assert.equal(report.latest[0].id, result.id);
     const renewal = await call('renew-code', { id: student.id }, teacher);
@@ -152,7 +154,14 @@ test('Direct student login without teacher codes and online room create/join/mov
     const second = await secondRes.json();
     assert.equal(second.session.id, first.session.id);
 
-    // Online game rooms: create -> join via shared code -> play move
+    const teacher = await (await call('teacher-setup', { password: 'DenemeOgretmen2026' })).json();
+    const opponent = await (await call('student-direct-login', { name: 'Deneme Oyuncusu' })).json();
+    const identify = async (request: Request) => {
+      const session = await readSession(request, store);
+      return session?.role === 'student' ? session.id : null;
+    };
+
+    // Online games are observed by the teacher without sharing player credentials.
     const roomData = new Map<string, unknown>();
     const rooms = {
       getByName(code: string) {
@@ -166,14 +175,15 @@ test('Direct student login without teacher codes and online room create/join/mov
           },
           async deleteAll() { roomData.delete(code); },
         };
-        return new GameRoom({ storage });
+        return new GameRoom({ storage, track: store.recordRoom });
       },
     };
     const createRes = await gameRoomRequest(new Request(host + '/api/game-rooms', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: host },
-      body: JSON.stringify({ game: 'mangala' }),
-    }), rooms);
+      headers: { 'Content-Type': 'application/json', Origin: host,
+        'X-Zekalig-Classroom-Authorization': `Bearer ${first.token}`, 'X-Zekalig-Student-Id': 'forged' },
+      body: JSON.stringify({ game: 'chess' }),
+    }), rooms, identify);
     assert.equal(createRes.status, 201);
     const created = await createRes.json();
     assert.match(created.room.code, /^[A-F0-9]{10}$/);
@@ -181,26 +191,40 @@ test('Direct student login without teacher codes and online room create/join/mov
 
     const joinRes = await gameRoomRequest(new Request(`${host}/api/game-rooms/${created.room.code}/join`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: host },
+      headers: { 'Content-Type': 'application/json', Origin: host,
+        'X-Zekalig-Classroom-Authorization': `Bearer ${opponent.token}` },
       body: JSON.stringify({}),
-    }), rooms);
+    }), rooms, identify);
     assert.equal(joinRes.status, 200);
     const joined = await joinRes.json();
     assert.equal(joined.room.ready, true);
     assert.equal(joined.side, 1);
 
-    const moveRes = await gameRoomRequest(new Request(`${host}/api/game-rooms/${created.room.code}/move`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Origin: host,
-        Authorization: `Bearer ${created.token}`,
-      },
-      body: JSON.stringify({ move: 2, revision: 0 }),
-    }), rooms);
-    assert.equal(moveRes.status, 200);
-    const moved = await moveRes.json();
-    assert.deepEqual(moved.room.moves, [2]);
+    let report: ClassroomReport = await (await call('report', undefined, teacher.token)).json();
+    assert.deepEqual(report.rooms[0].studentIds, [first.session.id, opponent.session.id]);
+    assert.equal(report.rooms[0].ready, true);
+    assert.equal(report.rooms[0].outcome, null);
+    assert.ok(report.students.every(student => student.lastLoginAt));
+
+    const moves = ['f2f3', 'e7e5', 'g2g4', 'd8h4'];
+    for (const [revision, move] of moves.entries()) {
+      const token = revision % 2 ? joined.token : created.token;
+      const moveRes = await gameRoomRequest(new Request(`${host}/api/game-rooms/${created.room.code}/move`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: host, Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ move, revision }),
+      }), rooms);
+      assert.equal(moveRes.status, 200);
+    }
+    // A delayed room update must not replace the final match state.
+    await store.recordRoom(report.rooms[0]);
+    report = await (await call('report', undefined, teacher.token)).json();
+    assert.equal(report.rooms.length, 1);
+    assert.equal(report.rooms[0].outcome, 1);
+    assert.equal(report.rooms[0].moveCount, 4);
+    assert.equal(report.rooms[0].code, created.room.code);
+    assert.doesNotMatch(JSON.stringify(report.rooms), /"tokens?"|"moves"/);
+    assert.equal((await call('report', undefined, first.token)).status, 403);
   } finally { sqlite.close(); }
 });
 

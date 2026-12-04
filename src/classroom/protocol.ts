@@ -1,3 +1,5 @@
+import type { BoardGame, Player } from '../games/boardGames';
+
 export const gameNames = {
   chess: 'Satranç', mangala: 'Mangala', dama: 'Türk Daması', 'dokuz-tas': 'Dokuz Taş',
   orbit: 'Döner Sıra', path: 'Yol Yarışı', sudoku: 'Sudoku', kendoku: 'Kendoku',
@@ -18,7 +20,19 @@ export type GameResult = {
 export type ClassroomSession = { role: 'teacher' } | { role: 'student'; id: string; name: string } | null;
 export type Student = { id: string; name: string };
 export type ClassroomReport = {
-  students: Student[];
+  students: (Student & { lastLoginAt?: number | null })[];
+  rooms: RoomActivity[];
   totals: (Omit<GameResult, 'id'> & { studentId: string; count: number })[];
   latest: (GameResult & { studentId: string; at: number })[];
+};
+
+export type RoomActivity = {
+  code: string;
+  game: BoardGame;
+  studentIds: [string | null, string | null];
+  ready: boolean;
+  moveCount: number;
+  outcome: Player | 'draw' | null;
+  updatedAt: number;
+  expiresAt: number;
 };

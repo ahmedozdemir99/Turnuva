@@ -1,16 +1,23 @@
-import { classroomApi } from './classroom';
+import { classroomApi, readSession } from './classroom';
 import { sqliteClassroom, type ClassroomStore } from './classroomStore';
 export { SchoolClassroom };
 
-import { isBoardGame, validTurn, type Action, type Player } from '../src/games/boardGames';
+import { boardPosition, chessOutcome, chessPosition, isBoardGame, validTurn, type Action, type Player } from '../src/games/boardGames';
 import type { RoomSnapshot } from '../src/games/roomProtocol';
+import type { RoomActivity } from '../src/classroom/protocol';
+import { isTraditional, traditionalPosition } from '../src/games/traditionalGames';
 
 const ROOM_TTL = 48 * 60 * 60 * 1000;
 const CODE = /^[A-F0-9]{10}$/;
 const TOKEN = /^[0-9a-f]{32}$/;
 const randomId = () => crypto.randomUUID().replaceAll('-', '');
 
-type Room = RoomSnapshot & { tokens: [string, string | null] };
+const studentHeader = 'X-Zekalig-Student-Id';
+const sessionHeader = 'X-Zekalig-Classroom-Authorization';
+type Room = RoomSnapshot & { tokens: [string, string | null]; studentIds?: RoomActivity['studentIds'] };
+type RoomGateway = Bindings['GAME_ROOMS'];
+type ClassroomStub = ReturnType<NonNullable<Bindings['CLASSROOM']>['getByName']>;
+const schoolUrl = 'https://school.internal';
 
 export interface RoomTransaction {
   get<T>(key: string): Promise<T | undefined>;
@@ -39,7 +46,34 @@ function snapshot({ code, game, ready, moves }: Room): RoomSnapshot {
 }
 
 export class GameRoom {
-  constructor(private context: { storage: Pick<RoomStorage, 'transaction' | 'deleteAll'> }) {}
+  constructor(private context: {
+    storage: Pick<RoomStorage, 'transaction' | 'deleteAll'>;
+    track?: (activity: RoomActivity) => Promise<void>;
+  }, private env?: Bindings) {}
+
+  private async save(storage: RoomTransaction, room: Room, response: Response) {
+    const updatedAt = Date.now();
+    const expiresAt = updatedAt + ROOM_TTL;
+    await storage.put('room', room);
+    await storage.setAlarm(expiresAt);
+    const outcome = room.game === 'chess' ? chessOutcome(chessPosition(room.moves)) :
+      isTraditional(room.game) ? traditionalPosition(room.game, room.moves).outcome :
+        boardPosition(room.game, room.moves).outcome;
+    return { response, activity: {
+      code: room.code, game: room.game, studentIds: room.studentIds ?? [null, null],
+      ready: room.ready, moveCount: room.moves.length, outcome, updatedAt, expiresAt,
+    } satisfies RoomActivity };
+  }
+
+  private async track(activity: RoomActivity) {
+    if (this.context.track) return this.context.track(activity);
+    const school = this.env?.CLASSROOM?.getByName('school');
+    if (!school) return;
+    const response = await school.fetch(new Request(schoolUrl + '/internal/room-activity', {
+      method: 'POST', body: JSON.stringify(activity),
+    }));
+    if (!response.ok) throw new Error('Room activity could not be saved');
+  }
 
   async fetch(request: Request) {
     const path = new URL(request.url).pathname.split('/');
@@ -56,30 +90,35 @@ export class GameRoom {
       return fail('Geçersiz istek.', 400);
     }
 
-    return this.context.storage.transaction(async (storage) => {
+    const studentId = request.headers.get(studentHeader);
+    const result = await this.context.storage.transaction(async (storage) => {
       const room = await storage.get<Room>('room');
       if (operation === 'create' && request.method === 'POST') {
         if (room) return fail('Oda kodu kullanımda.', 409);
         if (!isBoardGame(body.game)) return fail('Geçersiz oyun.', 400);
         const token = randomId();
-        const created: Room = { code, game: body.game, ready: false, moves: [], tokens: [token, null] };
-        await storage.put('room', created);
-        await storage.setAlarm(Date.now() + ROOM_TTL);
-        return json({ room: snapshot(created), token, side: 0 }, 201);
+        const created: Room = { code, game: body.game, ready: false, moves: [], tokens: [token, null], studentIds: [studentId, null] };
+        return this.save(storage, created, json({ room: snapshot(created), token, side: 0 }, 201));
       }
       if (!room) return fail('Oda bulunamadı veya süresi doldu.', 404);
 
       const player: Player | null = !auth || !TOKEN.test(auth) ? null :
         room.tokens[0] === auth ? 0 : room.tokens[1] === auth ? 1 : null;
       if (operation === 'join' && request.method === 'POST') {
-        if (player !== null) return json({ room: snapshot(room), token: auth, side: player });
+        if (player !== null) {
+          const response = json({ room: snapshot(room), token: auth, side: player });
+          if (!studentId || room.studentIds?.[player]) return response;
+          room.studentIds ??= [null, null];
+          room.studentIds[player] = studentId;
+          return this.save(storage, room, response);
+        }
         if (room.ready) return fail('Bu oda dolu.', 409);
         const token = randomId();
         room.tokens[1] = token;
         room.ready = true;
-        await storage.put('room', room);
-        await storage.setAlarm(Date.now() + ROOM_TTL);
-        return json({ room: snapshot(room), token, side: 1 });
+        room.studentIds ??= [null, null];
+        room.studentIds[1] = studentId;
+        return this.save(storage, room, json({ room: snapshot(room), token, side: 1 }));
       }
       if (player === null) return fail('Bu oda oturumuna erişilemiyor.', 403);
       if (operation === '' && request.method === 'GET') return json({ room: snapshot(room) });
@@ -89,12 +128,14 @@ export class GameRoom {
         if (room.moves.length >= 1000) return fail('Bu oda hamle sınırına ulaştı. Yeni bir oda açın.', 409);
         if (!validTurn(room.game, room.moves, player, body.move)) return fail('Bu hamle geçerli değil.', 400);
         room.moves.push(body.move as Action);
-        await storage.put('room', room);
-        await storage.setAlarm(Date.now() + ROOM_TTL);
-        return json({ room: snapshot(room) });
+        return this.save(storage, room, json({ room: snapshot(room) }));
       }
       return fail('İşlem bulunamadı.', 404);
     });
+    if (result instanceof Response) return result;
+    try { await this.track(result.activity); }
+    catch { console.warn('ZekaLig room activity write failed'); }
+    return result.response;
   }
 
   async alarm() {
@@ -111,7 +152,16 @@ class SchoolClassroom {
       Array.from(context.storage.sql.exec(statement, ...bindings)) as T[] });
   }
 
-  fetch(request: Request) {
+  async fetch(request: Request) {
+    const path = new URL(request.url).pathname;
+    if (path === '/internal/room-student') {
+      const session = await readSession(request, this.classroom, this.env.ZEKALIG_TEACHER_PASSWORD);
+      return json({ studentId: session?.role === 'student' ? session.id : null });
+    }
+    if (path === '/internal/room-activity') {
+      await this.classroom.recordRoom(await request.json() as RoomActivity);
+      return json({ saved: true });
+    }
     return classroomApi(request, this.classroom, this.env.ZEKALIG_TEACHER_PASSWORD,
       request.headers.get('CF-Connecting-IP') ?? undefined);
   }
@@ -127,27 +177,50 @@ export default {
     if (url.pathname !== '/api/game-rooms' && !url.pathname.startsWith('/api/game-rooms/')) {
       return env.ASSETS.fetch(request);
     }
-    return gameRoomRequest(request, env.GAME_ROOMS);
+    const classroom = env.CLASSROOM?.getByName('school');
+    return gameRoomRequest(request, env.GAME_ROOMS, classroom && (async (auth) => identifyStudent(classroom, auth)));
   },
 };
 
-export async function gameRoomRequest(request: Request, rooms: Bindings['GAME_ROOMS']) {
+async function identifyStudent(classroom: ClassroomStub, auth: Request) {
+  const response = await classroom.fetch(new Request(schoolUrl + '/internal/room-student', { headers: auth.headers }));
+  if (!response.ok) return null;
+  const result = await response.json() as { studentId: string | null };
+  return result.studentId;
+}
+
+export async function gameRoomRequest(request: Request, rooms: RoomGateway, identify?: (auth: Request) => Promise<string | null>) {
   const url = new URL(request.url);
   const origin = request.headers.get('Origin');
   if (origin && origin !== url.origin) return fail('Bu kaynaktan oyun odasına erişilemiyor.', 403);
   const declaredLength = Number(request.headers.get('Content-Length') ?? 0);
   if (declaredLength > 1024) return fail('İstek çok büyük.', 413);
-  if (url.pathname === '/api/game-rooms' && request.method === 'POST') {
-    const code = randomId().slice(0, 10).toUpperCase();
-    url.pathname = '/api/game-rooms/' + code + '/create';
-    const bodyText = await request.text();
-    return rooms.getByName(code).fetch(new Request(url.href, {
-      method: 'POST',
-      headers: request.headers,
-      body: bodyText,
-    }));
-  }
+  const creating = url.pathname === '/api/game-rooms' && request.method === 'POST';
   const match = url.pathname.match(/^\/api\/game-rooms\/([^/]+)(?:\/(join|move))?$/);
-  if (!match || !CODE.test(match[1])) return fail('Geçerli bir oda kodu girin.', 400);
-  return rooms.getByName(match[1]).fetch(request);
+  if (!creating && (!match || !CODE.test(match[1]))) return fail('Geçerli bir oda kodu girin.', 400);
+
+  const headers = new Headers(request.headers);
+  headers.delete(studentHeader);
+  headers.delete(sessionHeader);
+  headers.delete('cookie');
+  if (identify && request.method === 'POST' && (creating || match?.[2] === 'join')) {
+    const auth = new Headers();
+    const classroomToken = request.headers.get(sessionHeader);
+    const cookie = request.headers.get('cookie');
+    if (classroomToken) auth.set('Authorization', classroomToken);
+    if (cookie) auth.set('Cookie', cookie);
+    if (classroomToken || cookie) {
+      try {
+        const studentId = await identify(new Request(url.origin, { headers: auth }));
+        if (studentId) headers.set(studentHeader, studentId);
+      } catch { console.warn('ZekaLig room student lookup failed'); }
+    }
+  }
+  const code = creating ? randomId().slice(0, 10).toUpperCase() : match![1];
+  if (creating) url.pathname = '/api/game-rooms/' + code + '/create';
+  return rooms.getByName(code).fetch(new Request(url, {
+    method: request.method,
+    headers,
+    body: request.method === 'POST' ? await request.text() : undefined,
+  }));
 }

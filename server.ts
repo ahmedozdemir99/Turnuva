@@ -103,7 +103,7 @@ async function startServer() {
           roomsDb!.prepare('DELETE FROM game_rooms WHERE code = ?').run(code);
         },
       };
-      return new GameRoom({ storage });
+      return new GameRoom({ storage, track: classroom.recordRoom });
     },
   };
   const roomStore = remote?.rooms ?? localRooms;
@@ -112,7 +112,7 @@ async function startServer() {
     const host = req.get('x-forwarded-host')?.split(',')[0].trim() || req.get('host');
     const protocol = req.get('x-forwarded-proto')?.split(',')[0].trim() === 'https' ? 'https' : req.protocol;
     const headers = new Headers();
-    for (const name of ['cookie', 'origin', 'sec-fetch-site', 'content-type', 'authorization', 'content-length']) {
+    for (const name of ['cookie', 'origin', 'sec-fetch-site', 'content-type', 'authorization', 'content-length', 'x-zekalig-classroom-authorization']) {
       const value = req.get(name);
       if (value) headers.set(name, value);
     }
@@ -123,7 +123,10 @@ async function startServer() {
   };
   app.all(['/api/game-rooms', '/api/game-rooms/*'], async (req, res, next) => {
     try {
-      const response = await gameRoomRequest(toRequest(req), roomStore);
+      const response = await gameRoomRequest(toRequest(req), roomStore, async (auth) => {
+        const session = await readSession(auth, classroom, password);
+        return session?.role === 'student' ? session.id : null;
+      });
       for (const [key, value] of response.headers) res.setHeader(key, value);
       res.status(response.status).send(await response.text());
     } catch (error) { next(error); }

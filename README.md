@@ -11,8 +11,8 @@ Uygulamayı yüklemek için üst menüde **Yükle** düğmesini kullanın.
 ## Öğretmen paneli
 
 - Cloudflare Workers ayarlarında `ZEKALIG_TEACHER_PASSWORD` adlı bir **Secret** tanımlayın. 16–200 karakter kullanın. Node.js sürümünde aynı adı bir çalışma zamanı ortam değişkeni olarak tanımlayın. Bu değer tarayıcıya ve depoya girilmez.
-- Öğretmen girişi `/?yonetim=1` adresinden açılır. Bu oturumla öğrenci kodları oluşturulabilir, sonuçlar incelenebilir ve fikstür yönetilebilir. Öğrenci kodu yenilenirse eski kod ve mevcut öğrenci oturumları geçersiz olur.
-- Öğrenciler kodla giriş yaptıktan sonra tamamladıkları Oyun Salonu oyunlarının sonuçları öğretmene iletilir. Misafir oyunları istatistiğe eklenmez. Oyun Salonu kayıtları alıştırma takibi içindir.
+- Öğretmen girişi `/?yonetim=1` adresinden açılır. Bu oturumla çevrimiçi odalar, öğrenci girişleri ve oyun sonuçları incelenebilir, fikstür yönetilebilir.
+- Öğrenciler adlarıyla giriş yaptıktan sonra tamamladıkları Oyun Salonu oyunlarının sonuçları öğretmene iletilir. Oda kodunu oyuncular Oyun Salonu’nda oluşturur. Misafir oyunları istatistiğe eklenmez. Oyun Salonu kayıtları alıştırma takibi içindir.
 - Cloudflare sürümü öğrenci hesaplarını ve sonuçlarını bir Durable Object içinde tutar. Wrangler, öğretmen şifresi tanımlanana kadar yeni Cloudflare yayınına geçmez. Yerel Node.js sürümü `data/classroom.sqlite` dosyasını kullanır.
 
 ### Google AI Studio ve Cloud Run
