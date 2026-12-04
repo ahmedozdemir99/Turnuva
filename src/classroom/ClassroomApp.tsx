@@ -155,8 +155,8 @@ function StudentDirectLoginForm({ onLogin }: { onLogin: (session: ClassroomSessi
   }
 
   return (
-    <form className="flex flex-wrap items-end gap-2.5" onSubmit={submit}>
-      <label className="grid flex-1 min-w-44 gap-1 text-sm font-semibold text-slate-800">
+    <form className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,12rem)]" onSubmit={submit}>
+      <label className="grid min-w-0 gap-1 text-sm font-semibold text-slate-800">
         Adın ve Soyadın
         <input
           required
@@ -165,23 +165,23 @@ function StudentDirectLoginForm({ onLogin }: { onLogin: (session: ClassroomSessi
           value={name}
           onChange={event => setName(event.target.value)}
           placeholder="Örn: Zeynep Kaya"
-          className="min-h-10 rounded-lg border border-indigo-200 bg-white px-3 text-base font-normal"
+          className="min-h-10 w-full min-w-0 rounded-lg border border-indigo-200 bg-white px-3 text-base font-normal"
         />
       </label>
-      <label className="grid w-32 gap-1 text-sm font-semibold text-slate-800">
+      <label className="grid min-w-0 gap-1 text-sm font-semibold text-slate-800">
         Sınıf (isteğe bağlı)
         <input
           maxLength={15}
           value={classroom}
           onChange={event => setClassroom(event.target.value)}
           placeholder="Örn: 6-B"
-          className="min-h-10 rounded-lg border border-indigo-200 bg-white px-3 text-base font-normal"
+          className="min-h-10 w-full min-w-0 rounded-lg border border-indigo-200 bg-white px-3 text-base font-normal"
         />
       </label>
-      <button className={primaryButton} disabled={busy}>
+      <button className={`${primaryButton} col-span-full justify-self-start`} disabled={busy}>
         {busy ? 'Giriliyor...' : 'Giriş yap'}
       </button>
-      {issue && <p className="w-full text-sm text-rose-800" role="alert">{issue}</p>}
+      {issue && <p className="col-span-full text-sm text-rose-800" role="alert">{issue}</p>}
     </form>
   );
 }
