@@ -29,7 +29,6 @@ import {
   resetMatchResultInTournament,
 } from './utils/tournamentEngine';
 
-import { InstallButton } from './components/InstallButton';
 import { getAuthHeaders } from './classroom/client';
 import { GameHall } from './games/GameHall';
 
@@ -383,55 +382,40 @@ export default function App() {
       )}
 
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        <header className="zekalig-topbar sticky top-0 z-20 h-16 border-b border-indigo-200/60 px-4 sm:px-6 flex items-center justify-between gap-2 sm:gap-8">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900 rounded-lg cursor-pointer"
-              aria-label="Menüyü aç"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+        <header className="zekalig-topbar sticky top-0 z-20 grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 border-b border-indigo-200/60 px-4 py-2 sm:px-6 lg:flex lg:gap-4">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className="-ml-2 grid size-11 place-items-center rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer lg:hidden"
+            aria-label="Menüyü aç"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
 
-            <div className="flex items-center gap-2 text-sm min-w-0 truncate">
-              <span className="font-bold text-indigo-950 shrink-0 lg:hidden">
-                Yap Hamleni
+          <span className="min-w-0 text-sm font-semibold text-indigo-800 [overflow-wrap:anywhere] lg:shrink-0">
+            {currentTabTitle}
+          </span>
+
+          {activeTournament && (activeTab === 'fixture' || activeTab === 'standings') && (
+            <div className="col-span-full row-start-2 flex min-w-0 items-baseline gap-2 pb-1 text-sm lg:flex-1 lg:pb-0">
+              <span className="hidden shrink-0 text-slate-300 lg:inline" aria-hidden="true">/</span>
+              <span className="min-w-0 font-semibold text-slate-900 [overflow-wrap:anywhere] lg:truncate" title={activeTournament.title}>
+                {activeTournament.title}
               </span>
-              <span className="text-slate-300 lg:hidden" aria-hidden="true">
-                /
-              </span>
-              <span className="font-semibold text-indigo-800 shrink-0">
-                {currentTabTitle}
-              </span>
-              {activeTournament &&
-                (activeTab === 'fixture' || activeTab === 'standings') && (
-                  <>
-                    <span className="text-slate-300 shrink-0" aria-hidden="true">
-                      /
-                    </span>
-                    <span className="font-semibold text-slate-900 truncate">
-                      {activeTournament.title}
-                    </span>
-                  </>
-                )}
             </div>
-          </div>
+          )}
 
-          <div className="flex shrink-0 items-center gap-2">
-            <InstallButton />
-            {activeTab !== 'games' && <button
-              type="button"
-              onClick={() => {
-                setRosterPreset(null);
-                setIsCreateOpen(true);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold brand-action rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Yeni Turnuva</span>
-            </button>}
-          </div>
+          {activeTab !== 'games' && <button
+            type="button"
+            onClick={() => {
+              setRosterPreset(null);
+              setIsCreateOpen(true);
+            }}
+            className="col-start-3 row-start-1 inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl brand-action px-3 py-2 text-xs font-semibold transition-colors cursor-pointer sm:px-4 sm:text-sm lg:ml-auto"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>Yeni Turnuva</span>
+          </button>}
         </header>
 
         {activeTab !== 'games' && (
