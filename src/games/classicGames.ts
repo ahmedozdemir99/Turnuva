@@ -166,7 +166,7 @@ export function classicComputer(state: ClassicState, difficulty: Difficulty, tim
   if (!actions.length || difficulty === 'easy') return actions[Math.floor(Math.random() * actions.length)];
   if (state.kind === 'nim') {
     const winning = actions.filter(action => rate(advance(state, action), state.turn) > 0);
-    if (winning.length && (difficulty === 'hard' || Math.random() < .65)) return winning[0];
+    if (winning.length && (difficulty === 'hard' || Math.random() < .65)) return winning[Math.floor(Math.random() * winning.length)];
     return actions[Math.floor(Math.random() * actions.length)];
   }
   const side = state.turn;

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Chess } from 'chess.js';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Download, Check } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Compass, Copy, Download, Zap } from 'lucide-react';
+import { analyzeChessMatch } from './chessAnalysis';
 
 const turkishPieces: Record<string, string> = { K: 'Ş', Q: 'V', R: 'K', B: 'F', N: 'A' };
 
@@ -20,6 +21,7 @@ export function ChessNotation({ position, viewPly = null, onSelectPly }: {
 
   const moves = useMemo(() => position.history({ verbose: true }), [position]);
   const activePly = viewPly === null ? moves.length : viewPly;
+  const insights = useMemo(() => analyzeChessMatch(position, activePly), [position, activePly]);
 
   const rows = useMemo(() => {
     const grouped: { number: number; white?: { san: string; ply: number }; black?: { san: string; ply: number } }[] = [];
@@ -129,6 +131,37 @@ export function ChessNotation({ position, viewPly = null, onSelectPly }: {
           </div>
         )}
       </div>
+
+      {moves.length > 0 && (
+        <div className="space-y-1.5 border-b border-indigo-100 bg-sky-50/55 px-3.5 py-2.5 text-xs leading-relaxed">
+          <div className="flex items-start gap-2 text-sky-950">
+            <Compass className="mt-0.5 size-3.5 shrink-0 text-sky-700" aria-hidden="true" />
+            <p className="min-w-0">
+              <span className="font-bold">Açılış: </span>
+              <span className="font-semibold text-indigo-950">
+                {insights.opening ? `${insights.opening.name} (${insights.opening.eco})` : 'Serbest açılış'}
+              </span>
+            </p>
+          </div>
+          {insights.currentTactics.length > 0 && (
+            <div className="flex items-start gap-2 text-[#5e1435]">
+              <Zap className="mt-0.5 size-3.5 shrink-0 text-[#781e48]" aria-hidden="true" />
+              <p className="min-w-0">
+                <span className="font-bold">
+                  {insights.currentTactics.map((item) => item.label).join(', ')}:
+                </span>{' '}
+                <span>{insights.currentTactics[0].detail}</span>
+              </p>
+            </div>
+          )}
+          {insights.seenTactics.length > 0 && (
+            <p className="text-[11px] font-medium text-slate-700">
+              <span className="font-semibold text-slate-900">Maçta görülen taktikler:</span>{' '}
+              {insights.seenTactics.join(' · ')}
+            </p>
+          )}
+        </div>
+      )}
 
       <div
         ref={scrollBoxRef}

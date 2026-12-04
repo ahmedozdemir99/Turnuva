@@ -49,7 +49,7 @@ export function chessActions(game: Chess, square?: Square): string[] {
 
 function initialBoard(game: GridGame): BoardState {
   return {
-    cells: game === 'mangala' ? [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0] : Array(49).fill(0),
+    cells: game === 'mangala' ? [6, 6, 6, 6, 6, 6, 0, 6, 6, 6, 6, 6, 6, 0] : Array(49).fill(0),
     turn: 0, outcome: null, pawns: [45, 3], walls: [6, 6],
   };
 }
@@ -179,6 +179,7 @@ function advanceBoard(game: GridGame, previous: BoardState, action: number): Boa
     if (Math.floor(action / 7) === (turn === 0 ? 0 : 6)) state.outcome = turn;
   }
   state.turn = opponent(turn);
+  if (state.outcome === null && boardActions(game, state).length === 0) state.outcome = turn;
   return state;
 }
 

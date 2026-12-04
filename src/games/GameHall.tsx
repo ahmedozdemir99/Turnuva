@@ -3,10 +3,11 @@ import { lazy, Suspense, useRef, useState } from 'react';
 import { BrickWall, Calculator, Dices, Gamepad2, Grid2X2, Layers2, BookOpen, Coins, Square, Shapes, CircleDot, LayoutGrid, PlayCircle, Puzzle, Route, Swords, Type } from 'lucide-react';
 import { GameGuide, type GuideGame } from './GameGuide';
 import { useChessPreferences } from './chess/chessPreferences';
-import { BoardDesk, guideButton, secondaryButton } from './BoardDesk';
+import { BoardDesk, guideButton } from './BoardDesk';
 import { GameThumbnail } from '../components/GameThumbnail';
 import type { GameType } from '../types/tournament';
 import { PuzzleDesk, RebusDesk } from './PuzzleDesk';
+import { MatrisRobot } from '../components/MatrisRobot';
 import { isBoardGame, type BoardGame, type Difficulty } from './boardGames';
 import type { PuzzleKind } from './puzzles';
 
@@ -172,7 +173,7 @@ export function GameHall({ invitation, onResult }: { invitation: string; onResul
                   <button
                     type="button"
                     ref={academyButton}
-                    className={`${secondaryButton} col-span-2 w-full sm:col-span-1 sm:w-auto`}
+                    className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-2 text-[13px] font-semibold leading-none sm:px-3.5 sm:text-sm cursor-pointer academy-highlight-btn col-span-2 w-full sm:col-span-1 sm:w-auto"
                     onClick={() => {
                       setAcademy(true);
                       requestAnimationFrame(() => document.getElementById('chess-academy-title')?.focus());
@@ -218,6 +219,7 @@ export function GameHall({ invitation, onResult }: { invitation: string; onResul
           )}
         </div>
       </div>
+      <MatrisRobot currentGame={active.photo} />
     </section>
   );
 }

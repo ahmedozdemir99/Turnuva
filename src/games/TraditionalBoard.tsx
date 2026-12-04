@@ -53,9 +53,13 @@ export function TraditionalBoard({ game, position, canPlay, side, onPlay }: {
     </div>;
   }
 
+  const onBoard = (player: number) => position.cells.filter((cell) => cell === player).length;
+  const placing = position.reserves[0] > 0 || position.reserves[1] > 0;
   return <div className="max-w-[540px] space-y-2">
     <p className="text-sm font-semibold text-slate-700">
-      Yerleştirilecek taşlar · Mavi {position.reserves[0]} · Bordo {position.reserves[1]}
+      {placing
+        ? `Yerleştirilecek taşlar · Mavi ${position.reserves[0]} · Bordo ${position.reserves[1]}`
+        : `Tahtadaki taşlar · Mavi ${onBoard(1)} · Bordo ${onBoard(2)}`}
       {position.removal && <strong className="ml-2 text-[#781e48]">Rakip taşını seçin.</strong>}
     </p>
     <div className="relative aspect-square rounded-2xl border-[5px] border-[#612142] bg-sky-100" role="group" aria-label="Dokuz Taş tahtası">
@@ -66,11 +70,13 @@ export function TraditionalBoard({ game, position, canPlay, side, onPlay }: {
       {morrisPoints.map(([x, y], index) => {
         const piece = position.cells[index];
         const enabled = directly.has(index) || targets.has(index) || starts.has(index);
+        const removableTarget = position.removal && directly.has(index);
         return <button type="button" key={index} disabled={!enabled} aria-pressed={selected === index}
           aria-label={`${index + 1}. nokta, ${label(piece)}`} onClick={() => select(index)}
           style={{ left: `${8 + x * 14}%`, top: `${8 + y * 14}%` }}
           className={`absolute grid aspect-square w-[12%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue-700
-            ${enabled ? 'ring-1 ring-inset ring-blue-700 hover:bg-sky-200' : ''} ${selected === index ? 'bg-white ring-2 ring-[#781e48]' : ''}`}>
+            ${removableTarget ? 'bg-amber-200/90 ring-2 ring-amber-500 cursor-pointer hover:scale-105' : enabled ? 'ring-1 ring-inset ring-blue-700 hover:bg-sky-200 cursor-pointer' : ''}
+            ${selected === index ? 'bg-white ring-2 ring-[#781e48]' : ''}`}>
           {piece ? stone(piece) : <span aria-hidden="true" className="size-2.5 rounded-full bg-slate-700" />}
         </button>;
       })}

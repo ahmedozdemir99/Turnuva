@@ -9,23 +9,80 @@ export function ClassicBoard({ position, canPlay, onPlay }: {
   position: ClassicState; canPlay: boolean; onPlay: (action: Action) => void;
 }) {
   const [from, select] = useState<number | null>(null);
+  const [nimPick, setNimPick] = useState<{ pile: number; amount: number } | null>(null);
   const moves = canPlay ? classicActions(position) : [];
   const allowed = new Set(moves);
 
   if (position.kind === 'nim') {
-    return <div className="max-w-xl space-y-2" role="group" aria-label="Nim yığınları">
-      {position.piles.map((size, i) => <div key={i} className="space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-2 sm:p-3">
-        <p className="text-sm font-semibold text-sky-950">{i + 1}. yığın · {size} taş</p>
-        <div className="flex flex-wrap gap-1">
-          {Array.from({ length: size }, (_, index) => {
-            const amount = index + 1;
-            const action = i * 8 + amount;
-            return <button key={amount} type="button" aria-label={`${i + 1}. yığından ${amount} taş al`}
-              disabled={!allowed.has(action)} onClick={() => onPlay(action)}
-              className="grid size-9 shrink-0 place-items-center rounded-full border border-amber-300 bg-gradient-to-br from-amber-100 to-amber-400 text-sm font-bold text-amber-950 enabled:hover:ring-2 enabled:hover:ring-[#781e48] disabled:opacity-55 sm:size-11">{amount}</button>;
-          })}
-        </div>
-      </div>)}
+    const activeColor = position.turn === 0
+      ? 'border-sky-800 bg-sky-600 text-white ring-2 ring-sky-300'
+      : 'border-[#611337] bg-[#781e48] text-white ring-2 ring-rose-300';
+    const confirmColor = position.turn === 0
+      ? 'bg-sky-700 hover:bg-sky-800 text-white'
+      : 'bg-[#781e48] hover:bg-[#601539] text-white';
+
+    return <div className="max-w-xl space-y-2.5" role="group" aria-label="Nim yığınları">
+      <p className="text-sm font-medium text-slate-700">
+        Bir yığından almak istediğiniz taşlara dokunun, ardından <strong className="text-slate-900">Taş Al</strong> butonuna basın. Son taşı alan kazanır.
+      </p>
+      {position.piles.map((size, i) => {
+        const pickedAmount = nimPick?.pile === i && nimPick.amount <= size ? nimPick.amount : 0;
+        const pickedAction = pickedAmount > 0 ? i * 8 + pickedAmount : null;
+        const canConfirm = pickedAction !== null && allowed.has(pickedAction);
+
+        return (
+          <div key={i} className={`space-y-2 rounded-xl border p-2.5 sm:p-3 ${size === 0 ? 'border-slate-200 bg-slate-50/70' : 'border-sky-200 bg-sky-50/70'}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-sky-950">
+                {i + 1}. yığın · {size > 0 ? `${size} taş` : 'Boş'}
+                {pickedAmount > 0 && <span className="ml-2 text-xs font-bold text-[#781e48]">({pickedAmount} taş seçildi)</span>}
+              </p>
+              {canConfirm && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onPlay(pickedAction);
+                    setNimPick(null);
+                  }}
+                  className={`inline-flex min-h-9 items-center justify-center rounded-lg px-3 py-1.5 text-xs font-bold shadow-sm transition-colors cursor-pointer sm:text-sm ${confirmColor}`}
+                >
+                  {pickedAmount} Taş Al
+                </button>
+              )}
+            </div>
+            {size > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {Array.from({ length: size }, (_, index) => {
+                  const amount = index + 1;
+                  const action = i * 8 + amount;
+                  const isPicked = amount <= pickedAmount;
+                  const selectable = allowed.has(action);
+                  return (
+                    <button
+                      key={amount}
+                      type="button"
+                      aria-pressed={isPicked}
+                      aria-label={`${i + 1}. yığından ${amount} taş seç`}
+                      disabled={!selectable}
+                      onClick={() => {
+                        if (pickedAmount === amount) setNimPick(null);
+                        else setNimPick({ pile: i, amount });
+                      }}
+                      className={`grid size-9 shrink-0 place-items-center rounded-full border-2 shadow-sm transition-transform cursor-pointer disabled:cursor-default disabled:opacity-50 sm:size-10 ${
+                        isPicked
+                          ? `${activeColor} -translate-y-0.5`
+                          : 'border-amber-400 bg-gradient-to-br from-amber-100 to-amber-300 text-amber-950 enabled:hover:-translate-y-0.5 enabled:hover:border-[#781e48]'
+                      }`}
+                    >
+                      <span aria-hidden="true" className={`size-2.5 rounded-full ${isPicked ? 'bg-white/90' : 'bg-amber-700/70'}`} />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>;
   }
 
@@ -66,23 +123,32 @@ export function ClassicBoard({ position, canPlay, onPlay }: {
     </div>;
   }
 
+  const boxCount = (owner: number) => position.boxes.filter(box => box === owner).length;
   return <div className="max-w-[400px] space-y-2">
-    <p className="text-sm font-semibold">Mavi {position.boxes.filter(box => box === 1).length} · Bordo {position.boxes.filter(box => box === 2).length}</p>
-    <div className="grid aspect-square grid-cols-7 grid-rows-7 place-items-center rounded-2xl border-2 border-sky-200 bg-sky-50 p-2" role="group" aria-label="Nokta ve Kutu tahtası">
+    <p className="text-sm font-semibold">Mavi {boxCount(1)} · Bordo {boxCount(2)}</p>
+    <div
+      className="grid aspect-square gap-0.5 rounded-2xl border-2 border-sky-200 bg-sky-50 p-3"
+      style={{
+        gridTemplateColumns: '0.85rem minmax(0, 1fr) 0.85rem minmax(0, 1fr) 0.85rem minmax(0, 1fr) 0.85rem',
+        gridTemplateRows: '0.85rem minmax(0, 1fr) 0.85rem minmax(0, 1fr) 0.85rem minmax(0, 1fr) 0.85rem',
+      }}
+      role="group"
+      aria-label="Nokta ve Kutu tahtası"
+    >
       {Array.from({ length: 49 }, (_, index) => {
         const r = Math.floor(index / 7), c = index % 7;
-        if (!(r % 2) && !(c % 2)) return <span key={index} className="size-3 rounded-full bg-slate-800" />;
+        if (!(r % 2) && !(c % 2)) return <span key={index} className="place-self-center size-2.5 rounded-full bg-slate-800" />;
         if (r % 2 && c % 2) {
           const claimed = position.boxes[Math.floor(r / 2) * 3 + Math.floor(c / 2)];
-          return <span key={index} className={`grid size-[78%] place-items-center rounded-lg text-[10px] font-semibold text-white ${colors[claimed]}`}>{claimed ? name(claimed) : ''}</span>;
+          return <span key={index} className={`grid size-full place-items-center rounded-lg text-xs font-bold text-white ${claimed ? colors[claimed] : 'bg-white/60'}`}>{claimed ? name(claimed) : ''}</span>;
         }
         const horizontal = !(r % 2);
         const edge = horizontal ? r / 2 * 3 + Math.floor(c / 2) : 12 + Math.floor(r / 2) * 4 + c / 2;
         const owner = position.edges[edge];
         return <button key={index} type="button" disabled={!allowed.has(edge)} onClick={() => onPlay(edge)}
           aria-label={`${horizontal ? 'Yatay' : 'Dikey'} çizgi · ${Math.floor(r / 2) + 1}. sıra ${Math.floor(c / 2) + 1}. sütun${owner ? ' · ' + name(owner) : ''}`}
-          className="grid size-full place-items-center rounded-lg enabled:hover:bg-sky-200">
-          <span aria-hidden="true" className={`rounded-full ${horizontal ? 'h-1.5 w-full' : 'h-full w-1.5'} ${owner ? colors[owner] : 'bg-sky-200'}`} />
+          className={`grid size-full place-items-center rounded-md transition-colors ${allowed.has(edge) ? 'cursor-pointer hover:bg-sky-200/80' : ''}`}>
+          <span aria-hidden="true" className={`rounded-full ${horizontal ? 'h-2 w-full' : 'h-full w-2'} ${owner ? colors[owner] : 'bg-sky-200/90'}`} />
         </button>;
       })}
     </div>

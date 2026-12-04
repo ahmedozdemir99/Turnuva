@@ -176,7 +176,8 @@ function advance(game: TraditionalGame, previous: TraditionalState, action: Acti
 
   state.turn = opponent(turn);
   if (game === 'dama' && indexes(state.cells, 0).length === 1 && indexes(state.cells, 1).length === 1) {
-    state.outcome = 'draw';
+    const canCaptureNow = indexes(state.cells, state.turn).some((i) => jumps(state.cells, i, null).length > 0);
+    if (!canCaptureNow) state.outcome = 'draw';
   }
   if (state.outcome === null && traditionalActions(game, state).length === 0) state.outcome = turn;
   return state;

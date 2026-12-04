@@ -76,14 +76,16 @@ export function PuzzleDesk({ kind, difficulty, onResult }: { kind: PuzzleKind; d
               clue = clues[c === 0 ? 3 : 1][r - 1];
               side = c === 0 ? 'Sol' : 'Sağ';
             }
-            return <span key={i} aria-label={clue ? `${side} ipucu ${clue}` : undefined} className="grid aspect-square place-items-center text-sm font-bold text-[var(--game-ink)]">{clue || ''}</span>;
+            return <span key={i} aria-label={clue ? `${side} ipucu ${clue}` : undefined} className={`grid aspect-square place-items-center text-sm font-bold text-[var(--game-ink)] ${clue ? 'rounded-md bg-sky-50/80' : ''}`}>{clue || ''}</span>;
           }
           r--; c--;
         }
         const index = r * size + c;
         const cage = cages.find(({ cells }) => cells.includes(index));
-        const top = kind === 'sudoku' ? r % 3 === 0 : Boolean(cage && !cage.cells.includes(index - size));
-        const left = kind === 'sudoku' ? c % 3 === 0 : Boolean(cage && (c === 0 || !cage.cells.includes(index - 1)));
+        const top = kind === 'sudoku' ? r % 3 === 0 : kind === 'apartman' ? r === 0 : Boolean(cage && !cage.cells.includes(index - size));
+        const bottom = kind === 'sudoku' ? (r % 3 === 2 || r === size - 1) : kind === 'apartman' ? r === size - 1 : Boolean(r === size - 1 || (cage && !cage.cells.includes(index + size)));
+        const left = kind === 'sudoku' ? c % 3 === 0 : kind === 'apartman' ? c === 0 : Boolean(cage && (c === 0 || !cage.cells.includes(index - 1)));
+        const right = kind === 'sudoku' ? (c % 3 === 2 || c === size - 1) : kind === 'apartman' ? c === size - 1 : Boolean(c === size - 1 || (cage && !cage.cells.includes(index + 1)));
         const invalid = checked && values[index] && !validCell(puzzle, values, index);
         const cageLabel = cage?.cells[0] === index ? `${cage.goal}${cage.op === '=' ? '' : cage.op}` : '';
         return <button type="button" key={i} aria-pressed={selected === index} aria-label={`${r + 1}. sıra ${c + 1}. sütun${values[index] ? ', ' + values[index] : ', boş'}${cageLabel ? ', işlem ' + cageLabel : ''}${givens[index] ? ', verilen sayı' : ''}`}
@@ -93,12 +95,15 @@ export function PuzzleDesk({ kind, difficulty, onResult }: { kind: PuzzleKind; d
             if (/^[1-9]$/.test(event.key) && digit <= size) { event.preventDefault(); select(index); enter(digit, index); }
             if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); enter(0, index); }
           }}
-          className={`relative grid aspect-square min-w-0 place-items-center border-r border-b border-slate-300 font-bold text-[clamp(0.9rem,4vw,1.5rem)] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-blue-800
-            ${kind === 'kendoku' ? 'border-dashed' : ''} ${top ? 'border-t-2 border-t-slate-700' : r === 0 ? 'border-t' : ''}
-            ${left ? 'border-l-2 border-l-slate-700' : c === 0 ? 'border-l' : ''}
+          className={`relative grid aspect-square min-w-0 place-items-center border border-slate-300 font-bold text-[clamp(0.9rem,4vw,1.5rem)] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-blue-800
+            ${cageLabel ? 'pt-2.5 sm:pt-3' : ''}
+            ${top ? 'border-t-2 border-t-slate-800' : ''}
+            ${bottom ? 'border-b-2 border-b-slate-800' : ''}
+            ${left ? 'border-l-2 border-l-slate-800' : ''}
+            ${right ? 'border-r-2 border-r-slate-800' : ''}
             ${invalid ? 'bg-red-100 text-red-900' : givens[index] ? 'bg-[var(--game-bg)] text-[var(--game-ink)]' : 'bg-white text-indigo-800'}
             ${selected === index ? 'ring-2 ring-inset ring-blue-600' : ''}`}>
-          {cageLabel && <span className="absolute left-0.5 top-0.5 text-[10px] leading-tight text-slate-800 sm:text-xs">{cageLabel}</span>}
+          {cageLabel && <span className="absolute left-1 top-0.5 text-[10px] font-bold leading-none text-slate-800 sm:text-xs">{cageLabel}</span>}
           <span className={hinted.includes(index) ? 'text-teal-700' : ''}>{values[index] || ''}</span>
         </button>;
       })}

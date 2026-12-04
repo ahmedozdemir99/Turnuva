@@ -73,7 +73,7 @@ export const GAMES: Record<GameType, GameMeta> = {
   resfebe: additionalGame('resfebe', 'Resfebe', 'Görsel ve harflerden gizli sözcüğü bulma'),
   'doner-sira': additionalGame('doner-sira', 'Döner Sıra', 'Kayan satırlarda beş taş dizme'),
   'yol-yarisi': additionalGame('yol-yarisi', 'Yol Yarışı', 'Engeller arasında karşı kenara ulaşma'),
-  nim: additionalGame('nim', 'Nim', 'Tek yığından taş al ve son taşı bırakma', 'Set Skoru'),
+  nim: additionalGame('nim', 'Nim', 'Tek yığından taş al; son taşı alan kazanır', 'Set Skoru'),
   reversi: additionalGame('reversi', 'Reversi', 'Rakip disklerini kendi renginize çevirin', 'Taş'),
   'uc-tas': additionalGame('uc-tas', 'Üç Taş', 'Üç taşı hizala veya komşu boş noktaya kaydır', 'Set Skoru'),
   'nokta-kutu': additionalGame('nokta-kutu', 'Nokta ve Kutu', 'Noktaları birleştirerek kutuları kapat', 'Kutu'),

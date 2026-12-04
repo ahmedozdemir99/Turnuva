@@ -2,6 +2,7 @@ import { Chess } from 'chess.js';
 import { lessonPosition, lessons } from './chess/chessLessons';
 import { chessLessonVideos } from './chess/chessLessonVideos';
 import { searchChess } from './chess/chessComputer';
+import { analyzeChessMatch, detectChessOpening, detectMoveTactics } from './chess/chessAnalysis';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -45,13 +46,14 @@ test('chess difficulty increases search depth and avoids a poisoned capture', ()
   assert.equal(position.fen(), fen);
 });
 
-test('Mangala keeps 48 stones and supports another move after reaching the treasury', () => {
-  assert.equal(boardPosition('mangala', [3]).turn, 0);
-  assert.equal(boardPosition('mangala', [3]).cells[6], 1);
+test('Mangala starts with 6 stones per pit (72 total) and supports another move after reaching the treasury', () => {
+  assert.deepEqual(boardPosition('mangala', []).cells, [6, 6, 6, 6, 6, 6, 0, 6, 6, 6, 6, 6, 6, 0]);
+  assert.equal(boardPosition('mangala', [1]).turn, 0);
+  assert.equal(boardPosition('mangala', [1]).cells[6], 1);
   const history: Action[] = [];
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 300; i++) {
     const state = boardPosition('mangala', history);
-    assert.equal(state.cells.reduce((sum, n) => sum + n, 0), 48);
+    assert.equal(state.cells.reduce((sum, n) => sum + n, 0), 72);
     if (state.outcome !== null) return;
     const next = computerAction('mangala', history, 'normal');
     assert.equal(validTurn('mangala', history, state.turn, next), true);
@@ -383,4 +385,35 @@ test('academy lessons progress through valid study positions and demonstrate the
   const stalemate = lessonPosition(byId('pat'));
   stalemate.move('Qe6');
   assert.ok(stalemate.isStalemate());
+});
+
+test('chess analysis detects openings and tactical motifs accurately', () => {
+  assert.equal(detectChessOpening(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'])?.name, 'İtalyan Açılışı (Giuoco Piano)');
+  assert.equal(detectChessOpening(['e4', 'c5'])?.name, 'Sicilya Savunması');
+  assert.equal(detectChessOpening(['d4', 'd5', 'c4', 'e6'])?.name, 'Kabul Edilmemiş Vezir Gambiti');
+
+  const forkGame = new Chess('1r6/4k3/8/8/1N6/8/8/4K3 w - - 0 1');
+  const forkMove = forkGame.move('Nc6+');
+  assert.ok(detectMoveTactics(forkGame, forkMove).some((item) => item.kind === 'fork'));
+
+  const pinGame = new Chess('4k3/4n3/8/8/8/8/8/R6K w - - 0 1');
+  const pinMove = pinGame.move('Re1');
+  assert.ok(detectMoveTactics(pinGame, pinMove).some((item) => item.kind === 'pin'));
+
+  const skewerGame = new Chess('4q3/8/4k3/8/8/8/8/R6K w - - 0 1');
+  const skewerMove = skewerGame.move('Re1+');
+  assert.ok(detectMoveTactics(skewerGame, skewerMove).some((item) => item.kind === 'skewer'));
+
+  const discoveredGame = new Chess('4k3/8/8/8/4B3/8/8/4R2K w - - 0 1');
+  const discoveredMove = discoveredGame.move('Bb7+');
+  assert.ok(detectMoveTactics(discoveredGame, discoveredMove).some((item) => item.kind === 'discovered-check'));
+
+  const backRankGame = new Chess('6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1');
+  const backRankMove = backRankGame.move('Re8#');
+  assert.ok(detectMoveTactics(backRankGame, backRankMove).some((item) => item.kind === 'back-rank-mate'));
+
+  const fullMatch = chessPosition(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'e1g1']);
+  const insights = analyzeChessMatch(fullMatch, 7);
+  assert.equal(insights.opening?.name, 'İtalyan Açılışı (Giuoco Piano)');
+  assert.ok(insights.seenTactics.includes('Kısa rok'));
 });

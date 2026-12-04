@@ -798,8 +798,8 @@ export function BoardDesk({
                         >
                           <span className="text-sm leading-none sm:text-base">{count}</span>
                           {count > 0 && (
-                            <span aria-hidden="true" className="mt-1 flex flex-wrap justify-center gap-0.5 px-1">
-                              {Array.from({ length: Math.min(count, 4) }, (_, idx) => (
+                            <span aria-hidden="true" className="mt-1 flex max-w-6 flex-wrap justify-center gap-0.5">
+                              {Array.from({ length: Math.min(count, 6) }, (_, idx) => (
                                 <span
                                   key={idx}
                                   className={`size-1 rounded-full ${
@@ -832,45 +832,63 @@ export function BoardDesk({
               </div>
             );
           })()}
-          {board && (game === 'orbit' || game === 'path') && (
-            <>
-              {game === 'path' && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" className={!barrier ? primaryButton : secondaryButton} onClick={() => setBarrier(false)}>Piyonu oynat</button>
-                  <button type="button" className={barrier ? primaryButton : secondaryButton} onClick={() => setBarrier(true)}>Engel koy ({board.walls[side]})</button>
-                </div>
-              )}
-              <div className="grid aspect-square w-full max-w-[500px] grid-cols-7 gap-1 rounded-2xl bg-gradient-to-br from-[#76284f] to-sky-700 p-2 shadow-sm" aria-label={boardTitles[game] + ' tahtası'}>
-                {(side === 0 ? board.cells : board.cells.slice().reverse()).map((cell, index) => {
-                  const i = side === 0 ? index : 48 - index;
-                  const owner = game === 'orbit' ? cell - 1 : board.pawns.indexOf(i);
-                  const obstacle = game === 'path' && cell;
-                  const action = game === 'path' && barrier ? 49 + i : i;
-                  const enabled = canPlay && validMoves.includes(action);
-                  return (
+          {board && (game === 'orbit' || game === 'path') && (() => {
+            const hasWalls = board.walls[side] > 0;
+            const placingWall = game === 'path' && barrier && hasWalls;
+            return (
+              <>
+                {game === 'path' && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" className={!placingWall ? primaryButton : secondaryButton} onClick={() => setBarrier(false)}>Piyonu oynat</button>
                     <button
                       type="button"
-                      key={i}
-                      disabled={!enabled}
-                      onClick={() => play(action)}
-                      aria-label={`${Math.floor(i / 7) + 1}. sıra, ${i % 7 + 1}. sütun${owner === 0 ? ', Mavi' : owner === 1 ? ', Bordo' : obstacle ? ', engel' : ''}`}
-                      className={`grid place-items-center rounded-md ${obstacle ? 'bg-fuchsia-800' : (index % 2 ? 'bg-sky-100' : 'bg-sky-50')} ${enabled ? 'hover:bg-blue-100 ring-1 ring-inset ring-blue-300 cursor-pointer' : ''}`}
+                      disabled={!hasWalls}
+                      className={placingWall ? primaryButton : secondaryButton}
+                      onClick={() => setBarrier(true)}
                     >
-                      {owner >= 0 && (
-                        <span
-                          className={`aspect-square w-3/5 rounded-full ${
-                            owner === 0
-                              ? 'bg-gradient-to-br from-cyan-300 to-blue-700 ring-1 ring-blue-800 shadow-sm'
-                              : 'bg-gradient-to-br from-rose-300 to-[#80254d] ring-1 ring-[#6a1c3b] shadow-sm'
-                          }`}
-                        />
-                      )}
+                      Engel koy ({board.walls[side]})
                     </button>
-                  );
-                })}
-              </div>
-            </>
-          )}
+                  </div>
+                )}
+                <div className="grid aspect-square w-full max-w-[500px] grid-cols-7 grid-rows-7 gap-1 rounded-2xl bg-gradient-to-br from-[#76284f] to-sky-700 p-2 shadow-sm" aria-label={boardTitles[game] + ' tahtası'}>
+                  {(side === 0 ? board.cells : board.cells.slice().reverse()).map((cell, index) => {
+                    const i = side === 0 ? index : 48 - index;
+                    const owner = game === 'orbit' ? cell - 1 : board.pawns.indexOf(i);
+                    const obstacle = game === 'path' && cell;
+                    const action = placingWall ? 49 + i : i;
+                    const enabled = canPlay && validMoves.includes(action);
+                    const isGoalRow = game === 'path' && Math.floor(index / 7) === 0;
+                    return (
+                      <button
+                        type="button"
+                        key={i}
+                        disabled={!enabled}
+                        onClick={() => play(action)}
+                        aria-label={`${Math.floor(i / 7) + 1}. sıra, ${i % 7 + 1}. sütun${owner === 0 ? ', Mavi' : owner === 1 ? ', Bordo' : obstacle ? ', engel' : ''}${isGoalRow ? ', hedef sıranız' : ''}`}
+                        className={`grid aspect-square place-items-center rounded-md ${
+                          obstacle
+                            ? 'bg-fuchsia-800'
+                            : isGoalRow
+                              ? (index % 2 ? 'bg-amber-100/90' : 'bg-amber-50/90')
+                              : (index % 2 ? 'bg-sky-100' : 'bg-sky-50')
+                        } ${enabled ? 'hover:bg-blue-100 ring-1 ring-inset ring-blue-300 cursor-pointer' : ''}`}
+                      >
+                        {owner >= 0 && (
+                          <span
+                            className={`aspect-square w-3/5 rounded-full ${
+                              owner === 0
+                                ? 'bg-gradient-to-br from-cyan-300 to-blue-700 ring-1 ring-blue-800 shadow-sm'
+                                : 'bg-gradient-to-br from-rose-300 to-[#80254d] ring-1 ring-[#6a1c3b] shadow-sm'
+                            }`}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            );
+          })()}
         </>
       )}
     </div>
