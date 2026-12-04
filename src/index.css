@@ -42,17 +42,17 @@
 }
 
 .zekalig-shell {
-  background: radial-gradient(ellipse at 100% 0%, #e5f5ff, transparent 45%),
-    radial-gradient(ellipse at 10% 56%, #f2eaff, transparent 52%), #f8faff;
+  background: radial-gradient(ellipse at 100% 0%, #dceffb, transparent 45%),
+    radial-gradient(ellipse at 10% 56%, #faeaf1, transparent 52%), #f7fafd;
 }
 
 .zekalig-sidebar {
-  background: linear-gradient(170deg, #edf0ff, #fbf7ff 65%, #effbff);
+  background: linear-gradient(170deg, #faeaf1, #fdf5f9 55%, #edf7ff);
 }
 
 .zekalig-topbar {
-  background: #f9f8fff7;
-  box-shadow: 0 3px 15px #30206a10;
+  background: #f9f6fcf7;
+  box-shadow: 0 3px 15px #52234213;
 }
 
 .zekalig-banner {
@@ -60,20 +60,20 @@
   color: #fff;
   border-radius: 1.4rem;
   background:
-    radial-gradient(ellipse at 110% 85%, #167493 0%, transparent 60%),
-    radial-gradient(ellipse at 65% 125%, #8244c1 0%, transparent 56%),
-    linear-gradient(125deg, #28265e, #42369c 60%, #1e527e);
-  box-shadow: 0 9px 24px #45268922;
+    radial-gradient(ellipse at 110% 85%, #2377a6 0%, transparent 60%),
+    radial-gradient(ellipse at 65% 125%, #a03c66 0%, transparent 56%),
+    linear-gradient(125deg, #591531, #76274f 52%, #194b75);
+  box-shadow: 0 9px 24px #60193f25;
 }
 
-[data-tone="violet"] { --game-ink: #5327a4; --game-bg: #f2eaff; --game-border: #d9c4fb; }
-[data-tone="amber"] { --game-ink: #884014; --game-bg: #fff0d0; --game-border: #f5cf83; }
+[data-tone="violet"] { --game-ink: #742244; --game-bg: #faeaf1; --game-border: #e1aac0; }
+[data-tone="amber"] { --game-ink: #784058; --game-bg: #faedf3; --game-border: #e7b6ca; }
 [data-tone="rose"] { --game-ink: #a12a53; --game-bg: #ffeaf1; --game-border: #f9c8da; }
-[data-tone="sky"] { --game-ink: #095985; --game-bg: #e6f5ff; --game-border: #b8def6; }
-[data-tone="teal"] { --game-ink: #086254; --game-bg: #e3f8ee; --game-border: #ace6d6; }
-[data-tone="indigo"] { --game-ink: #343e9a; --game-bg: #e9edff; --game-border: #c8d2ff; }
-[data-tone="orange"] { --game-ink: #943c25; --game-bg: #ffede3; --game-border: #f9c9ac; }
-[data-tone="pink"] { --game-ink: #932965; --game-bg: #fceaf6; --game-border: #efc3e1; }
+[data-tone="sky"] { --game-ink: #175782; --game-bg: #e6f5ff; --game-border: #b8def6; }
+[data-tone="teal"] { --game-ink: #145677; --game-bg: #e4f5ff; --game-border: #b3dcef; }
+[data-tone="indigo"] { --game-ink: #274d7e; --game-bg: #e9f2fd; --game-border: #bfd5ee; }
+[data-tone="orange"] { --game-ink: #7d2648; --game-bg: #fae8ef; --game-border: #e7bad0; }
+[data-tone="pink"] { --game-ink: #801f4a; --game-bg: #f9e6ef; --game-border: #e7c0d4; }
 
 .game-choice, .game-surface-header, .zekalig-stat {
   color: var(--game-ink);
@@ -110,3 +110,10 @@
 @media print {
   .zekalig-shell { background: #fff; }
 }
+
+.brand-action {
+  color: #fff;
+  background: #781e48;
+}
+
+.brand-action:hover:enabled { background: #601539; }

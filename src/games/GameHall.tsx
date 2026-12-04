@@ -34,8 +34,8 @@ export function GameHall({ invitation }: { invitation: string }) {
         <h1 id="game-hall-title" className="font-display text-3xl font-bold leading-tight sm:text-4xl">Oyun Salonu</h1>
         <p className="mt-2 max-w-md text-sm font-medium text-indigo-50 sm:text-base">Bilgisayara karşı oyna, arkadaşınla oda kur veya bir bulmaca çöz.</p>
       </div>
-      <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl border border-violet-100/45 bg-violet-300/25 shadow-sm sm:size-20">
-        <Gamepad2 className="size-8 text-amber-200 sm:size-11" strokeWidth={1.8} />
+      <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl border border-sky-100/60 bg-sky-300/30 shadow-sm sm:size-20">
+        <Gamepad2 className="size-8 text-sky-100 sm:size-11" strokeWidth={1.8} />
       </span>
     </div>
     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="group" aria-label="Oyun seçimi">

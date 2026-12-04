@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ChessMoment } from './chessMoments';
 
 const preference = 'zekalig_chess_sound';
-export type ChessSound = 'move' | 'capture' | 'check' | 'finish';
+export type ChessSound = 'move' | 'capture' | 'check' | ChessMoment;
 
 function woodenTap(context: AudioContext, output: GainNode, start: number, weight: number) {
   const length = Math.ceil(context.sampleRate * 0.12);
@@ -86,8 +87,13 @@ export function useChessAudio() {
     const start = audio.currentTime + delay;
     woodenTap(audio, output, start, captured || sound === 'capture' ? 1.2 : 1);
     if (sound === 'capture' || captured) woodenTap(audio, output, start + 0.043, 1);
-    if (sound === 'check' || sound === 'finish') chime(audio, output, start + 0.035, 520, 0.045);
-    if (sound === 'finish') chime(audio, output, start + 0.12, 660, 0.036);
+    if (sound === 'castle') woodenTap(audio, output, start + 0.087, 1.2);
+    const notes: Partial<Record<ChessSound, number[]>> = {
+      check: [520], queen: [523.25, 659.25, 783.99], 'en-passant': [410, 330],
+      mate: [392, 523.25, 659.25, 783.99], draw: [493.88, 440, 369.99],
+    };
+    notes[sound]?.forEach((frequency, i) =>
+      chime(audio, output, start + 0.04 + i * 0.092, frequency, i === 0 ? 0.046 : 0.036));
   }, [enabled]);
 
   return { enabled, unlock, toggle, play };

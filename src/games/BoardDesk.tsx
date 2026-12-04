@@ -10,17 +10,17 @@ import { ChessBoard } from './chess/ChessBoard';
 import { ChessPiece, pieceNames } from './chess/ChessPiece';
 import { useChessAudio } from './chess/useChessAudio';
 
-export const primaryButton = 'rounded-lg bg-indigo-700 px-3 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-45';
+export const primaryButton = 'rounded-lg brand-action px-3 py-2.5 text-sm font-semibold disabled:opacity-45';
 export const secondaryButton = 'rounded-lg border border-indigo-200 bg-white px-3 py-2.5 text-sm font-semibold text-indigo-950 hover:bg-indigo-50 disabled:opacity-45';
 const instructions: Record<BoardGame, string> = {
   chess: 'Taşa, ardından gideceği kareye dokunun. Piyon son sıraya ulaşınca terfi edeceği taşı seçin.',
   mangala: 'Taş dağıtmak için kendi kuyularınızdan birini seçin. Hazinenizde daha çok taş biriktirmeye çalışın. Bir oyun tek set sürer.',
-  orbit: 'Boş kareye taş koyun. Satırınız bir kare döner. Mavi sağa, turuncu sola kaydırır. Yatay, dikey veya çapraz beşli sıra kazanır.',
+  orbit: 'Boş kareye taş koyun. Satırınız bir kare döner. Mavi sağa, bordo sola kaydırır. Yatay, dikey veya çapraz beşli sıra kazanır.',
   path: 'Piyonunuzu bir kare ilerletin veya bir engel koyun. Karşı piyon önünüzdeyse üzerinden atlayın. Her oyuncunun altı engeli var. Her iki tarafın da yolu açık kalmalı. Karşı sıraya ilk ulaşan kazanır.',
 };
 
 function playerName(game: BoardGame, side: Player) {
-  return game === 'chess' ? side === 0 ? 'Beyaz' : 'Siyah' : side === 0 ? 'Mavi' : 'Turuncu';
+  return game === 'chess' ? side === 0 ? 'Beyaz' : 'Siyah' : side === 0 ? 'Mavi' : 'Bordo';
 }
 
 export function BoardDesk({ selectedGame, difficulty, invitation }: {
@@ -184,7 +184,7 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
           <button type="button" className={!barrier ? primaryButton : secondaryButton} onClick={() => setBarrier(false)}>Piyonu oynat</button>
           <button type="button" className={barrier ? primaryButton : secondaryButton} onClick={() => setBarrier(true)}>Engel koy ({board.walls[side]})</button>
         </div>}
-        <div className="grid aspect-square w-full max-w-[500px] grid-cols-7 gap-1 rounded-2xl bg-gradient-to-br from-indigo-800 to-sky-700 p-2 shadow-sm" aria-label={boardTitles[game] + ' tahtası'}>
+        <div className="grid aspect-square w-full max-w-[500px] grid-cols-7 gap-1 rounded-2xl bg-gradient-to-br from-[#76284f] to-sky-700 p-2 shadow-sm" aria-label={boardTitles[game] + ' tahtası'}>
           {(side === 0 ? board.cells : board.cells.slice().reverse()).map((cell, index) => {
             const i = side === 0 ? index : 48 - index;
             const owner = game === 'orbit' ? cell - 1 : board.pawns.indexOf(i);
@@ -192,9 +192,9 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
             const action = game === 'path' && barrier ? 49 + i : i;
             const enabled = canPlay && validMoves.includes(action);
             return <button type="button" key={i} disabled={!enabled} onClick={() => play(action)}
-              aria-label={`${Math.floor(i / 7) + 1}. sıra, ${i % 7 + 1}. sütun${owner === 0 ? ', Mavi' : owner === 1 ? ', Turuncu' : obstacle ? ', engel' : ''}`}
-              className={`grid place-items-center rounded-md ${obstacle ? 'bg-fuchsia-800' : (index % 2 ? 'bg-sky-100' : 'bg-indigo-50')} ${enabled ? 'hover:bg-blue-100 ring-1 ring-inset ring-blue-300' : ''}`}>
-              {owner >= 0 && <span className={`aspect-square w-3/5 rounded-full ${owner === 0 ? 'bg-gradient-to-br from-cyan-300 to-blue-700 ring-1 ring-blue-800 shadow-sm' : 'bg-gradient-to-br from-yellow-300 to-orange-600 ring-1 ring-orange-800 shadow-sm'}`} />}
+              aria-label={`${Math.floor(i / 7) + 1}. sıra, ${i % 7 + 1}. sütun${owner === 0 ? ', Mavi' : owner === 1 ? ', Bordo' : obstacle ? ', engel' : ''}`}
+              className={`grid place-items-center rounded-md ${obstacle ? 'bg-fuchsia-800' : (index % 2 ? 'bg-sky-100' : 'bg-sky-50')} ${enabled ? 'hover:bg-blue-100 ring-1 ring-inset ring-blue-300' : ''}`}>
+              {owner >= 0 && <span className={`aspect-square w-3/5 rounded-full ${owner === 0 ? 'bg-gradient-to-br from-cyan-300 to-blue-700 ring-1 ring-blue-800 shadow-sm' : 'bg-gradient-to-br from-rose-300 to-[#80254d] ring-1 ring-[#6a1c3b] shadow-sm'}`} />}
             </button>;
           })}
         </div>

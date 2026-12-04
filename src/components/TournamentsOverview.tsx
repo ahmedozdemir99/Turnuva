@@ -176,7 +176,7 @@ export function TournamentsOverview({
           <button
             type="button"
             onClick={onOpenCreate}
-            className="mt-5 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-700 rounded-xl hover:bg-indigo-800 transition-colors cursor-pointer"
+            className="mt-5 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium brand-action rounded-xl transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>İlk Turnuvayı Oluştur</span>

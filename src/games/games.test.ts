@@ -141,3 +141,50 @@ test('online rooms authorize two players and reject simultaneous stale moves', a
   assert.equal(state.room.moves.length, 1);
   assert.equal('tokens' in state.room, false);
 });
+
+test('special chess moments follow legal moves and identify all effect squares', async () => {
+  const { castleRook, capturedSquare, chessMoments } = await import('./chess/chessMoments');
+  const castleFen = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
+  const castle = new Chess(castleFen);
+  const short = castle.move('O-O');
+  assert.deepEqual(castleRook(short), { from: 'h1', to: 'f1' });
+  assert.deepEqual(chessMoments(castle, short).map((moment) => [moment.kind, moment.squares]), [
+    ['castle', ['g1', 'f1']],
+  ]);
+  castle.undo();
+  const long = castle.move('O-O-O');
+  assert.deepEqual(castleRook(long), { from: 'a1', to: 'd1' });
+  assert.deepEqual(chessMoments(castle, long)[0]?.squares, ['c1', 'd1']);
+
+  const promoting = new Chess('8/1P5k/8/8/8/8/8/K7 w - - 0 1');
+  const queen = promoting.move({ from: 'b7', to: 'b8', promotion: 'q' });
+  assert.deepEqual(chessMoments(promoting, queen).map((moment) => [moment.kind, moment.squares]), [
+    ['queen', ['b8']],
+  ]);
+  promoting.undo();
+  promoting.move({ from: 'b7', to: 'b8', promotion: 'n' });
+  assert.deepEqual(chessMoments(promoting, promoting.history({ verbose: true }).at(-1)).map(({ kind }) => kind), ['draw']);
+
+  const passing = new Chess('4k3/3p4/8/4P3/8/8/8/4K3 b - - 0 1');
+  passing.move('d5');
+  const capture = passing.move('exd6');
+  assert.equal(capturedSquare(capture), 'd5');
+  assert.deepEqual(chessMoments(passing, capture)[0]?.squares, ['d6', 'd5']);
+
+  const mate = chessPosition(['f2f3', 'e7e5', 'g2g4', 'd8h4']);
+  assert.deepEqual(chessMoments(mate, mate.history({ verbose: true }).at(-1)).map((moment) => [moment.kind, moment.squares]), [
+    ['mate', ['e1']],
+  ]);
+});
+
+test('draw effects distinguish stalemate and threefold repetition', async () => {
+  const { chessMoments } = await import('./chess/chessMoments');
+  const stalemate = new Chess('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1');
+  assert.deepEqual(chessMoments(stalemate, undefined).map(({ kind, detail }) => [kind, detail]), [['draw', 'Pat']]);
+  const repeatedMoves = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
+  const repeated = chessPosition([...repeatedMoves, ...repeatedMoves]);
+  const [draw] = chessMoments(repeated, repeated.history({ verbose: true }).at(-1));
+  assert.equal(draw.kind, 'draw');
+  assert.equal(draw.detail, 'Üç tekrar');
+  assert.deepEqual(draw.squares.slice().sort(), ['e1', 'e8']);
+});

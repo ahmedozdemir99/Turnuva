@@ -1,7 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { Chess, Move, Square } from 'chess.js';
+import type { Chess, Square } from 'chess.js';
+import { Crown, Equal, Footprints, Shield, Trophy } from 'lucide-react';
 import type { Player } from '../boardGames';
 import { ChessPiece, pieceNames } from './ChessPiece';
+import { capturedSquare, castleRook, chessMoments } from './chessMoments';
 import type { ChessSound } from './useChessAudio';
 import './chess.css';
 
@@ -21,9 +23,14 @@ function movePiece(element: Element | null, from: Square, to: Square, side: Play
   ], { duration, easing: 'cubic-bezier(.22,.72,.25,1)' });
 }
 
-function capturedSquare(move: Move) {
-  return move.isEnPassant() ? `${move.to[0]}${move.from[1]}` as Square : move.to;
-}
+const momentIcons = { castle: Shield, queen: Crown, 'en-passant': Footprints, mate: Trophy, draw: Equal };
+const momentAnimations = {
+  castle: [{ opacity: 0, scale: '0.75' }, { opacity: 1, scale: '1.08', offset: .37 }, { opacity: 0, scale: '1.35' }],
+  queen: [{ opacity: 0, transform: 'scale(.55) rotate(-20deg)' }, { opacity: 1, offset: .38 }, { opacity: 0, transform: 'scale(1.65) rotate(28deg)' }],
+  'en-passant': [{ opacity: 0, scale: '0.45' }, { opacity: 1, offset: .26 }, { opacity: 0, scale: '1.18' }],
+  mate: [{ opacity: 0, scale: '1.4' }, { opacity: 1, scale: '0.9', offset: .4 }, { opacity: .7, scale: '1' }, { opacity: 0, scale: '1.1' }],
+  draw: [{ opacity: 0, scale: '0.72' }, { opacity: .88, scale: '1.08', offset: .38 }, { opacity: 0, scale: '1.28' }],
+};
 
 const letters = 'abcdefgh';
 const arrowSteps: Record<string, [number, number]> = {
@@ -49,11 +56,12 @@ export function ChessBoard({ position, moveCount, side, selected, destinations, 
   const checked = position.inCheck();
   const pieces = position.board().flat();
   if (side === 1) pieces.reverse();
-  const castle = lastMove?.isKingsideCastle() ? { from: 'h', to: 'f' } :
-    lastMove?.isQueensideCastle() ? { from: 'a', to: 'd' } : null;
-  const rookFrom = castle && lastMove ? `${castle.from}${lastMove.from[1]}` as Square : null;
-  const rookTo = castle && lastMove ? `${castle.to}${lastMove.from[1]}` as Square : null;
-  const captured = lastMove?.captured && capturedSquare(lastMove);
+  const rook = lastMove ? castleRook(lastMove) : null;
+  const rookFrom = rook?.from;
+  const rookTo = rook?.to;
+  const captured = lastMove && capturedSquare(lastMove);
+  const moments = useMemo(() => chessMoments(position, lastMove), [position, lastMove]);
+  const terminal = moments.find(({ kind }) => kind === 'mate' || kind === 'draw');
 
   useLayoutEffect(() => {
     const advanced = previousCount.current + 1 === moveCount;
@@ -65,24 +73,47 @@ export function ChessBoard({ position, moveCount, side, selected, destinations, 
     const motions: (Animation | undefined)[] = [];
     if (duration) {
       const piece = (square: Square) => board.querySelector(`[data-square="${square}"] .chess-piece-holder`);
-      motions.push(movePiece(piece(lastMove.to), lastMove.from, lastMove.to, side, duration));
+      const movingPiece = piece(lastMove.to);
+      const pawn = board.querySelector('.chess-promoting-pawn');
+      if (pawn && lastMove.promotion === 'q') {
+        motions.push(movePiece(pawn, lastMove.from, lastMove.to, side, duration));
+        motions.push(pawn.animate?.([{ opacity: 1, offset: 0 }, { opacity: 1, offset: .8 }, { opacity: 0 }],
+          { duration: duration + 55, fill: 'backwards' }));
+        motions.push(movingPiece?.animate?.([{ opacity: 0, scale: '.8' }, { opacity: 1, scale: '1.1', offset: .62 }, { opacity: 1, scale: '1' }],
+          { duration: 235, delay: duration - 12, fill: 'backwards', easing: 'ease-out' }));
+      } else {
+        motions.push(movePiece(movingPiece, lastMove.from, lastMove.to, side, duration));
+      }
       if (rookTo && rookFrom) motions.push(movePiece(piece(rookTo), rookFrom, rookTo, side, duration));
       if (captured) {
         const ghost = board.querySelector('.chess-captured');
         motions.push(ghost?.animate?.(
-          [{ opacity: 0.9, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.6) translateY(10%)' }],
-          { duration: 265, easing: 'ease-out' },
+          lastMove.isEnPassant()
+            ? [{ opacity: .95, transform: 'translateX(0) scale(1)' }, { opacity: 0, transform: 'translateX(38%) scale(.6)' }]
+            : [{ opacity: .9, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.6) translateY(10%)' }],
+          { duration: 265, delay: lastMove.isEnPassant() ? 90 : 0, fill: 'backwards', easing: 'ease-out' },
         ));
       }
       const arrival = board.querySelector(`[data-square="${lastMove.to}"] .chess-arrival`);
       motions.push(arrival?.animate?.([{ opacity: 0.8, scale: '0.7' }, { opacity: 0, scale: '1.25' }],
         { duration: 305, delay: 130, easing: 'ease-out' }));
+      for (const { kind } of moments) {
+        for (const effect of board.querySelectorAll(`[data-chess-effect="${kind}"]`)) {
+          motions.push(effect.animate?.(momentAnimations[kind], {
+            duration: kind === 'mate' || kind === 'draw' ? 950 : 660, delay: duration - 30, easing: 'ease-out',
+          }));
+        }
+      }
+      const momentBar = board.parentElement?.querySelector('.chess-moments');
+      motions.push(momentBar?.animate?.([{ opacity: .65, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }],
+        { duration: 330, easing: 'ease-out' }));
     }
-    playSound(finished ? 'finish' : checked ? 'check' : captured ? 'capture' : 'move', duration * 0.0008, Boolean(captured));
+    const sound = terminal?.kind ?? moments[0]?.kind ?? (checked ? 'check' : captured ? 'capture' : 'move');
+    playSound(sound, duration * 0.0008, Boolean(captured));
     return () => { for (const motion of motions) motion?.cancel(); };
-  }, [moveCount, lastMove, side, rookFrom, rookTo, checked, captured, finished, playSound]);
+  }, [moveCount, lastMove, side, rookFrom, rookTo, checked, captured, moments, terminal, playSound]);
 
-  return <div className="chess-frame">
+  return <div className="chess-frame" data-result={terminal?.kind}>
     <div className="chess-status">
       <p role="status">{status}{checked && !finished && ' · Şah tehdidi'}</p>
       {lastMove && <span aria-label={'Son hamle ' + lastMove.san} className="chess-notation">{lastMove.san}</span>}
@@ -116,7 +147,12 @@ export function ChessBoard({ position, moveCount, side, selected, destinations, 
           {outgoing && lastMove?.captured && <span className="chess-captured" aria-hidden="true">
             <ChessPiece type={lastMove.captured} color={lastMove.color === 'w' ? 'b' : 'w'} />
           </span>}
+          {moments.filter(({ squares }) => squares.includes(square)).map(({ kind }) =>
+            <span key={kind} className="chess-effect" data-chess-effect={kind} aria-hidden="true" />)}
           {arrived && <span className="chess-arrival" aria-hidden="true" />}
+          {arrived && lastMove?.promotion === 'q' && <span className="chess-promoting-pawn" aria-hidden="true">
+            <ChessPiece type="p" color={lastMove.color} />
+          </span>}
           {piece && <span className="chess-piece-holder"><ChessPiece type={piece.type} color={piece.color} /></span>}
           {target && <span className={piece ? 'chess-target chess-target-capture' : 'chess-target'} aria-hidden="true" />}
           {index % 8 === 0 && <span aria-hidden="true" className="chess-rank">{8 - r}</span>}
@@ -124,5 +160,14 @@ export function ChessBoard({ position, moveCount, side, selected, destinations, 
         </button>;
       })}
     </div>
+    {moments.length > 0 && <div className="chess-moments" role="status">
+      {moments.map(({ kind, title, detail }) => {
+        const Icon = momentIcons[kind];
+        return <div key={kind} data-moment={kind} className="chess-moment">
+          <Icon aria-hidden="true" className="chess-moment-icon" />
+          <span><strong>{title}</strong><small>{detail}</small></span>
+        </div>;
+      })}
+    </div>}
   </div>;
 }

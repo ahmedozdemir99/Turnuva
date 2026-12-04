@@ -285,7 +285,7 @@ export default function App() {
               }}
               className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                 isActive
-                  ? 'bg-indigo-800 text-white shadow-sm'
+                  ? 'brand-action shadow-sm'
                   : 'text-slate-700 hover:text-indigo-950 hover:bg-indigo-100'
               }`}
             >
@@ -415,7 +415,7 @@ export default function App() {
                 setRosterPreset(null);
                 setIsCreateOpen(true);
               }}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-700 rounded-xl hover:bg-indigo-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold brand-action rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Yeni Turnuva</span>
@@ -427,7 +427,7 @@ export default function App() {
           <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 bg-indigo-50/80 px-4 py-2 sm:px-6">
             {DEVICE_STORAGE && <p className="text-xs text-slate-600">Turnuva kayıtları bu cihazdaki tarayıcıda saklanır.</p>}
             <button type="button" onClick={() => setActiveTab('games')}
-              className="inline-flex items-center gap-2 rounded-xl bg-teal-100 px-3 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-200">
+              className="inline-flex items-center gap-2 rounded-xl bg-sky-100 px-3 py-2 text-sm font-semibold text-sky-900 hover:bg-sky-200">
               <Gamepad2 className="size-4" aria-hidden="true" /> Oyun Salonu
             </button>
           </div>
