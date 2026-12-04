@@ -1,3 +1,5 @@
+import { Chess } from 'chess.js';
+import { searchChess } from './chess/chessComputer';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -17,6 +19,26 @@ test('chess enforces turns, recognizes mate, and preserves repeated positions', 
     const move = computerAction('chess', ['d2d4'], difficulty);
     assert.equal(validTurn('chess', ['d2d4'], 1, move), true);
   }
+});
+
+test('chess difficulty increases search depth and avoids a poisoned capture', () => {
+  const fen = '4k3/3r4/8/8/8/8/3p4/3Q2K1 w - - 0 1';
+  const position = new Chess(fen);
+  assert.equal(position.move('Qxd2').san, 'Qxd2');
+  assert.equal(position.move('Rxd2').captured, 'q');
+  position.undo();
+  position.undo();
+
+  const easy = searchChess(position, 'easy', 1500, () => 0.5);
+  const normal = searchChess(position, 'normal', 1500);
+  const hard = searchChess(position, 'hard', 2400);
+  assert.equal(easy.depth, 1);
+  assert.ok(normal.depth >= 2);
+  assert.ok(hard.depth >= normal.depth);
+  assert.ok(hard.nodes > easy.nodes);
+  assert.notEqual(normal.move, 'd1d2');
+  assert.notEqual(hard.move, 'd1d2');
+  assert.equal(position.fen(), fen);
 });
 
 test('Mangala keeps 48 stones and supports another move after reaching the treasury', () => {

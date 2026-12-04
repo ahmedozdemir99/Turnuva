@@ -10,8 +10,8 @@ import { ChessBoard } from './chess/ChessBoard';
 import { ChessPiece, pieceNames } from './chess/ChessPiece';
 import { useChessAudio } from './chess/useChessAudio';
 
-export const primaryButton = 'rounded-lg bg-blue-700 px-3 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-45';
-export const secondaryButton = 'rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-45';
+export const primaryButton = 'rounded-lg bg-indigo-700 px-3 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-45';
+export const secondaryButton = 'rounded-lg border border-indigo-200 bg-white px-3 py-2.5 text-sm font-semibold text-indigo-950 hover:bg-indigo-50 disabled:opacity-45';
 const instructions: Record<BoardGame, string> = {
   chess: 'Taşa, ardından gideceği kareye dokunun. Piyon son sıraya ulaşınca terfi edeceği taşı seçin.',
   mangala: 'Taş dağıtmak için kendi kuyularınızdan birini seçin. Hazinenizde daha çok taş biriktirmeye çalışın. Bir oyun tek set sürer.',
@@ -62,10 +62,10 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
       try {
         worker = new Worker(new URL('./opponent.worker.ts', import.meta.url), { type: 'module' });
         worker.onmessage = (event: MessageEvent<Action | undefined>) => apply(event.data);
-        worker.onerror = () => apply(computerAction(game, moves, difficulty));
+        worker.onerror = () => apply(computerAction(game, moves, difficulty, 180));
         worker.postMessage({ game, moves, difficulty });
       } catch {
-        apply(computerAction(game, moves, difficulty));
+        apply(computerAction(game, moves, difficulty, 180));
       }
     }, 250);
     return () => { active = false; window.clearTimeout(timer); worker?.terminate(); };
@@ -166,7 +166,7 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
         <p className="max-w-xl text-sm text-slate-600">{instructions[game]}</p>
         <p role="status" className="text-base font-semibold text-slate-900">{status}</p>
       </>}
-      {board && game === 'mangala' && <div className="max-w-xl space-y-2 rounded-xl bg-amber-100 p-3" aria-label="Mangala tahtası">
+      {board && game === 'mangala' && <div className="max-w-xl space-y-2 rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-100 to-orange-200 p-3 shadow-inner" aria-label="Mangala tahtası">
         {([side === 0 ? 1 : 0, side] as Player[]).map((row) => {
           const indices = row === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12];
           if (row !== side) indices.reverse();
@@ -175,7 +175,7 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
             <div className="grid grid-cols-6 gap-1.5">{indices.map((pit) =>
               <button key={pit} type="button" aria-label={`${playerName(game, row)} kuyu ${pit % 7 + 1}, ${board.cells[pit]} taş`}
                 disabled={!canPlay || !validMoves.includes(pit)} onClick={() => play(pit)}
-                className="min-h-12 rounded-full border-2 border-amber-800 bg-amber-700 font-bold text-white enabled:hover:bg-amber-900 disabled:border-amber-300 disabled:bg-amber-200 disabled:text-amber-950">{board.cells[pit]}</button>)}</div>
+                className="min-h-12 rounded-full border-2 border-amber-800 bg-amber-700 font-bold text-white shadow-sm enabled:hover:bg-amber-900 disabled:border-amber-300 disabled:bg-orange-50 disabled:text-amber-950">{board.cells[pit]}</button>)}</div>
           </div>;
         })}
       </div>}
@@ -184,7 +184,7 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
           <button type="button" className={!barrier ? primaryButton : secondaryButton} onClick={() => setBarrier(false)}>Piyonu oynat</button>
           <button type="button" className={barrier ? primaryButton : secondaryButton} onClick={() => setBarrier(true)}>Engel koy ({board.walls[side]})</button>
         </div>}
-        <div className="grid aspect-square w-full max-w-[500px] grid-cols-7 gap-1 rounded-xl bg-slate-300 p-1.5" aria-label={boardTitles[game] + ' tahtası'}>
+        <div className="grid aspect-square w-full max-w-[500px] grid-cols-7 gap-1 rounded-2xl bg-gradient-to-br from-indigo-800 to-sky-700 p-2 shadow-sm" aria-label={boardTitles[game] + ' tahtası'}>
           {(side === 0 ? board.cells : board.cells.slice().reverse()).map((cell, index) => {
             const i = side === 0 ? index : 48 - index;
             const owner = game === 'orbit' ? cell - 1 : board.pawns.indexOf(i);
@@ -193,8 +193,8 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
             const enabled = canPlay && validMoves.includes(action);
             return <button type="button" key={i} disabled={!enabled} onClick={() => play(action)}
               aria-label={`${Math.floor(i / 7) + 1}. sıra, ${i % 7 + 1}. sütun${owner === 0 ? ', Mavi' : owner === 1 ? ', Turuncu' : obstacle ? ', engel' : ''}`}
-              className={`grid place-items-center rounded-md ${obstacle ? 'bg-slate-600' : 'bg-white'} ${enabled ? 'hover:bg-blue-100 ring-1 ring-inset ring-blue-300' : ''}`}>
-              {owner >= 0 && <span className={`aspect-square w-3/5 rounded-full ${owner === 0 ? 'bg-blue-600' : 'bg-orange-500'}`} />}
+              className={`grid place-items-center rounded-md ${obstacle ? 'bg-fuchsia-800' : (index % 2 ? 'bg-sky-100' : 'bg-indigo-50')} ${enabled ? 'hover:bg-blue-100 ring-1 ring-inset ring-blue-300' : ''}`}>
+              {owner >= 0 && <span className={`aspect-square w-3/5 rounded-full ${owner === 0 ? 'bg-gradient-to-br from-cyan-300 to-blue-700 ring-1 ring-blue-800 shadow-sm' : 'bg-gradient-to-br from-yellow-300 to-orange-600 ring-1 ring-orange-800 shadow-sm'}`} />}
             </button>;
           })}
         </div>

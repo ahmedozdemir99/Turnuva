@@ -7,6 +7,9 @@ import {
   Search,
   Trash2,
   Trophy,
+  Swords,
+  Users,
+  LayoutGrid,
 } from 'lucide-react';
 import { GAME_LIST, getGameLabel } from '../constants/games';
 import type { GameType, Tournament } from '../types/tournament';
@@ -82,57 +85,33 @@ export function TournamentsOverview({
 
   return (
     <div className="space-y-6">
-      {/* KPI Summary Strip */}
-      <section
-        aria-label="Genel Turnuva Özeti"
-        className="bg-white border border-slate-200 rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200"
-      >
-        <div className="p-5">
-          <div className="text-xs font-medium text-slate-500">Toplam Turnuva</div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono tabular-nums text-slate-900">
-              {summary.total}
-            </span>
-            <span className="text-xs text-slate-500">
-              {summary.activeCount} devam eden
-            </span>
-          </div>
+      <div className="zekalig-banner flex items-center justify-between gap-4 p-5 sm:p-8">
+        <div>
+          <h1 className="font-display text-3xl font-bold leading-tight sm:text-4xl">Turnuvalar</h1>
+          <p className="mt-2 text-sm font-medium text-indigo-50 sm:text-base">Sınıfının fikstürünü, maçlarını ve sonuçlarını buradan takip et.</p>
         </div>
-        <div className="p-5">
-          <div className="text-xs font-medium text-slate-500">Tamamlanan Kupa</div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono tabular-nums text-slate-900">
-              {summary.completedCount}
-            </span>
-            <span className="text-xs text-emerald-700 font-medium">
-              Şampiyon ilan edildi
-            </span>
+        <Trophy aria-hidden="true" className="size-11 shrink-0 text-amber-200 sm:size-16" strokeWidth={1.7} />
+      </div>
+      <section aria-label="Genel Turnuva Özeti" className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+        {[
+          { label: 'Toplam Turnuva', value: summary.total, detail: `${summary.activeCount} devam eden`, tone: 'violet', icon: LayoutGrid },
+          { label: 'Tamamlanan Kupa', value: summary.completedCount, detail: '', tone: 'amber', icon: Trophy },
+          { label: 'Oynanan Maç', value: summary.totalMatchesPlayed, detail: '', tone: 'sky', icon: Swords },
+          { label: 'Katılan Öğrenci', value: summary.studentCount, detail: '', tone: 'teal', icon: Users },
+        ].map(({ label, value, detail, tone, icon: Icon }) => (
+          <div data-tone={tone} key={label} className="zekalig-stat rounded-2xl border p-3 sm:p-4">
+            <div className="game-icon grid size-9 place-items-center rounded-xl"><Icon aria-hidden="true" className="size-5" /></div>
+            <p className="mt-2 text-xs font-semibold sm:text-sm">{label}</p>
+            <p className="mt-0.5 font-display text-2xl font-bold leading-tight tabular-nums sm:text-3xl">{value}</p>
+            {detail && <p className="mt-0.5 text-xs">{detail}</p>}
           </div>
-        </div>
-        <div className="p-5">
-          <div className="text-xs font-medium text-slate-500">Oynanan Maç</div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono tabular-nums text-slate-900">
-              {summary.totalMatchesPlayed}
-            </span>
-            <span className="text-xs text-slate-500">kayıtlı karşılaşma</span>
-          </div>
-        </div>
-        <div className="p-5">
-          <div className="text-xs font-medium text-slate-500">Katılan Öğrenci</div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono tabular-nums text-slate-900">
-              {summary.studentCount}
-            </span>
-            <span className="text-xs text-slate-500">benzersiz oyuncu</span>
-          </div>
-        </div>
+        ))}
       </section>
 
       {/* Filter Toolbar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg">
+          <div className="inline-flex items-center p-1 bg-indigo-100 rounded-lg">
             {(
               [
                 { key: 'all', label: 'Tümü' },
@@ -146,7 +125,7 @@ export function TournamentsOverview({
                 onClick={() => setStatusFilter(tab.key)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   statusFilter === tab.key
-                    ? 'bg-white text-slate-900 shadow-xs'
+                    ? 'bg-white text-indigo-950 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -184,9 +163,9 @@ export function TournamentsOverview({
 
       {/* Tournament Grid or Empty State */}
       {filteredTournaments.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center">
-          <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center mx-auto mb-3">
-            <Trophy className="w-6 h-6 text-slate-500" />
+        <div className="bg-white border border-violet-200 rounded-2xl px-4 py-9 text-center sm:p-12">
+          <div className="w-12 h-12 rounded-xl bg-violet-100 flex items-center justify-center mx-auto mb-3">
+            <Trophy className="w-6 h-6 text-violet-700" />
           </div>
           <h3 className="text-base font-semibold text-slate-900">
             Görüntülenecek turnuva bulunamadı
@@ -197,7 +176,7 @@ export function TournamentsOverview({
           <button
             type="button"
             onClick={onOpenCreate}
-            className="mt-5 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors cursor-pointer"
+            className="mt-5 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-700 rounded-xl hover:bg-indigo-800 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>İlk Turnuvayı Oluştur</span>

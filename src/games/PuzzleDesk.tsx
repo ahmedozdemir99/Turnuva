@@ -67,7 +67,7 @@ export function PuzzleDesk({ kind, difficulty }: { kind: PuzzleKind; difficulty:
               clue = clues[c === 0 ? 3 : 1][r - 1];
               side = c === 0 ? 'Sol' : 'Sağ';
             }
-            return <span key={i} aria-label={clue ? `${side} ipucu ${clue}` : undefined} className="grid aspect-square place-items-center text-sm font-bold text-blue-800">{clue || ''}</span>;
+            return <span key={i} aria-label={clue ? `${side} ipucu ${clue}` : undefined} className="grid aspect-square place-items-center text-sm font-bold text-[var(--game-ink)]">{clue || ''}</span>;
           }
           r--; c--;
         }
@@ -87,7 +87,7 @@ export function PuzzleDesk({ kind, difficulty }: { kind: PuzzleKind; difficulty:
           className={`relative grid aspect-square min-w-0 place-items-center border-r border-b border-slate-300 font-bold text-[clamp(0.9rem,4vw,1.5rem)] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-blue-800
             ${kind === 'kendoku' ? 'border-dashed' : ''} ${top ? 'border-t-2 border-t-slate-700' : r === 0 ? 'border-t' : ''}
             ${left ? 'border-l-2 border-l-slate-700' : c === 0 ? 'border-l' : ''}
-            ${invalid ? 'bg-red-100 text-red-900' : givens[index] ? 'bg-slate-100 text-slate-900' : 'bg-white text-blue-800'}
+            ${invalid ? 'bg-red-100 text-red-900' : givens[index] ? 'bg-[var(--game-bg)] text-[var(--game-ink)]' : 'bg-white text-indigo-800'}
             ${selected === index ? 'ring-2 ring-inset ring-blue-600' : ''}`}>
           {cageLabel && <span className="absolute left-0.5 top-0.5 text-[10px] leading-tight text-slate-800 sm:text-xs">{cageLabel}</span>}
           <span className={hinted.includes(index) ? 'text-teal-700' : ''}>{values[index] || ''}</span>
@@ -120,7 +120,7 @@ export function RebusDesk({ difficulty }: { difficulty: Difficulty }) {
   const item = bank[index];
   return <section className="max-w-xl space-y-4">
     <p className="text-sm text-slate-700">Görsellerin adlarını ve harfleri bir araya getirip gizli sözcüğü bulun.</p>
-    <p className="rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-9 text-center text-[clamp(1.35rem,6vw,2.6rem)] font-bold text-indigo-950">{item.clue}</p>
+    <p className="rounded-2xl border border-pink-200 bg-gradient-to-br from-pink-100 to-violet-100 px-4 py-9 text-center text-[clamp(1.35rem,6vw,2.6rem)] font-bold text-fuchsia-950">{item.clue}</p>
     <form className="flex flex-wrap gap-2" onSubmit={(e) => {
       e.preventDefault();
       if (answer.trim()) setStatus(normalizeAnswer(answer) === normalizeAnswer(item.answer) ? 'right' : 'wrong');

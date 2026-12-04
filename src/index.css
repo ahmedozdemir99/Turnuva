@@ -40,3 +40,73 @@
     max-width: 100% !important;
   }
 }
+
+.zekalig-shell {
+  background: radial-gradient(ellipse at 100% 0%, #e5f5ff, transparent 45%),
+    radial-gradient(ellipse at 10% 56%, #f2eaff, transparent 52%), #f8faff;
+}
+
+.zekalig-sidebar {
+  background: linear-gradient(170deg, #edf0ff, #fbf7ff 65%, #effbff);
+}
+
+.zekalig-topbar {
+  background: #f9f8fff7;
+  box-shadow: 0 3px 15px #30206a10;
+}
+
+.zekalig-banner {
+  overflow: hidden;
+  color: #fff;
+  border-radius: 1.4rem;
+  background:
+    radial-gradient(ellipse at 110% 85%, #167493 0%, transparent 60%),
+    radial-gradient(ellipse at 65% 125%, #8244c1 0%, transparent 56%),
+    linear-gradient(125deg, #28265e, #42369c 60%, #1e527e);
+  box-shadow: 0 9px 24px #45268922;
+}
+
+[data-tone="violet"] { --game-ink: #5327a4; --game-bg: #f2eaff; --game-border: #d9c4fb; }
+[data-tone="amber"] { --game-ink: #884014; --game-bg: #fff0d0; --game-border: #f5cf83; }
+[data-tone="rose"] { --game-ink: #a12a53; --game-bg: #ffeaf1; --game-border: #f9c8da; }
+[data-tone="sky"] { --game-ink: #095985; --game-bg: #e6f5ff; --game-border: #b8def6; }
+[data-tone="teal"] { --game-ink: #086254; --game-bg: #e3f8ee; --game-border: #ace6d6; }
+[data-tone="indigo"] { --game-ink: #343e9a; --game-bg: #e9edff; --game-border: #c8d2ff; }
+[data-tone="orange"] { --game-ink: #943c25; --game-bg: #ffede3; --game-border: #f9c9ac; }
+[data-tone="pink"] { --game-ink: #932965; --game-bg: #fceaf6; --game-border: #efc3e1; }
+
+.game-choice, .game-surface-header, .zekalig-stat {
+  color: var(--game-ink);
+  background: var(--game-bg);
+  border-color: var(--game-border);
+}
+
+.game-choice {
+  transition: border-color .18s, box-shadow .18s;
+}
+
+.game-choice[aria-pressed="true"] {
+  border-color: var(--game-ink);
+  box-shadow: inset 0 0 0 1px var(--game-ink), 0 3px 7px #31215312;
+}
+
+.game-choice:focus-visible, .game-choice:hover {
+  border-color: var(--game-ink);
+}
+
+.game-icon {
+  color: white;
+  background: var(--game-ink);
+}
+
+.game-surface {
+  border-color: var(--game-border);
+  background: #ffffff;
+  box-shadow: 0 5px 20px #3720640b;
+}
+
+.game-surface-header { color: var(--game-ink); }
+
+@media print {
+  .zekalig-shell { background: #fff; }
+}

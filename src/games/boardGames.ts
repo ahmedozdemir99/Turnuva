@@ -1,4 +1,5 @@
 import { Chess, type Square } from 'chess.js';
+import { searchChess } from './chess/chessComputer';
 
 export type BoardGame = 'chess' | 'mangala' | 'orbit' | 'path';
 export type Difficulty = 'easy' | 'normal' | 'hard';
@@ -202,43 +203,8 @@ function scoreBoard(game: Exclude<BoardGame, 'chess'>, state: BoardState, player
 }
 
 const random = <T,>(items: T[]): T | undefined => items[Math.floor(Math.random() * items.length)];
-const pieceValue = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
-
-function chessScore(game: Chess, side: 'w' | 'b') {
-  if (game.isCheckmate()) return game.turn() === side ? -10000 : 10000;
-  if (game.isDraw()) return 0;
-  return game.board().flat().reduce((score, piece, i) => {
-    if (!piece) return score;
-    const center = 7 - Math.abs(3.5 - (i % 8)) - Math.abs(3.5 - Math.floor(i / 8));
-    return score + (pieceValue[piece.type] + center * (piece.type === 'k' ? 0 : 3)) * (piece.color === side ? 1 : -1);
-  }, 0);
-}
-
-export function computerAction(game: BoardGame, history: Action[], difficulty: Difficulty): Action | undefined {
-  if (game === 'chess') {
-    const position = chessPosition(history);
-    const moves = chessActions(position);
-    if (difficulty === 'easy') return random(moves);
-    const side = position.turn();
-    let best = -Infinity;
-    let choice: string | undefined;
-    for (const move of moves) {
-      position.move({ from: move.slice(0, 2), to: move.slice(2, 4), promotion: move[4] });
-      let score = chessScore(position, side);
-      if (difficulty === 'hard' && !position.isGameOver()) {
-        score = Infinity;
-        for (const reply of position.moves({ verbose: true })) {
-          position.move(reply.san);
-          score = Math.min(score, chessScore(position, side));
-          position.undo();
-          if (score < best) break;
-        }
-      }
-      position.undo();
-      if (score > best) { best = score; choice = move; }
-    }
-    return choice;
-  }
+export function computerAction(game: BoardGame, history: Action[], difficulty: Difficulty, timeLimit?: number): Action | undefined {
+  if (game === 'chess') return searchChess(chessPosition(history), difficulty, timeLimit).move;
 
   const state = boardPosition(game, history);
   const moves = boardActions(game, state);

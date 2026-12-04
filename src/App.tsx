@@ -239,12 +239,12 @@ export default function App() {
     window.print();
   }, []);
 
-  const navItems: { id: WorkspaceTab; label: string; icon: typeof LayoutGrid }[] = [
-    { id: 'overview', label: 'Turnuvalar', icon: LayoutGrid },
-    { id: 'games', label: 'Oyun Salonu', icon: Gamepad2 },
-    { id: 'fixture', label: 'Fikstür ve Maçlar', icon: GitBranch },
-    { id: 'standings', label: 'Canlı Puan Tablosu', icon: BarChart3 },
-    { id: 'archive', label: 'Oyuncu Arşivi', icon: Users },
+  const navItems: { id: WorkspaceTab; label: string; icon: typeof LayoutGrid; tone: string }[] = [
+    { id: 'overview', label: 'Turnuvalar', icon: LayoutGrid, tone: 'violet' },
+    { id: 'games', label: 'Oyun Salonu', icon: Gamepad2, tone: 'teal' },
+    { id: 'fixture', label: 'Fikstür ve Maçlar', icon: GitBranch, tone: 'indigo' },
+    { id: 'standings', label: 'Canlı Puan Tablosu', icon: BarChart3, tone: 'orange' },
+    { id: 'archive', label: 'Oyuncu Arşivi', icon: Users, tone: 'pink' },
   ];
 
   const currentTabTitle =
@@ -252,15 +252,16 @@ export default function App() {
 
   const renderSidebarContent = () => (
     <div className="flex flex-col h-full">
-      <div className="px-5 h-16 flex items-center border-b border-slate-200 shrink-0">
+      <div className="px-5 h-16 flex items-center border-b border-indigo-200/65 shrink-0">
         <button
           type="button"
           onClick={() => {
             setActiveTab('overview');
             setMobileMenuOpen(false);
           }}
-          className="text-xl font-extrabold tracking-tight text-slate-900 font-display whitespace-nowrap cursor-pointer"
+          className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-indigo-950 font-display whitespace-nowrap cursor-pointer"
         >
+          <img src="/icons/favicon.png" width="34" height="34" className="rounded-lg" alt="" />
           ZekaLig
         </button>
       </div>
@@ -284,11 +285,13 @@ export default function App() {
               }}
               className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                 isActive
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-indigo-800 text-white shadow-sm'
+                  : 'text-slate-700 hover:text-indigo-950 hover:bg-indigo-100'
               }`}
             >
-              <Icon className="w-4 h-4 shrink-0" />
+              <span data-tone={item.tone} className="game-icon grid size-7 shrink-0 place-items-center rounded-lg">
+                <Icon aria-hidden="true" className="size-4" />
+              </span>
               <span>{item.label}</span>
             </button>
           );
@@ -343,8 +346,8 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900">
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">
+    <div className="zekalig-shell min-h-screen flex text-slate-900">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 zekalig-sidebar border-r border-indigo-200/75 z-30">
         {renderSidebarContent()}
       </aside>
 
@@ -354,7 +357,7 @@ export default function App() {
             className="fixed inset-0 bg-slate-900/50"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] bg-white h-full border-r border-slate-200 z-10">
+          <aside className="relative w-72 max-w-[85vw] zekalig-sidebar h-full border-r border-indigo-200 z-10">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
@@ -369,7 +372,7 @@ export default function App() {
       )}
 
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-2 sm:gap-8">
+        <header className="zekalig-topbar sticky top-0 z-20 h-16 border-b border-indigo-200/60 px-4 sm:px-6 flex items-center justify-between gap-2 sm:gap-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -381,13 +384,13 @@ export default function App() {
             </button>
 
             <div className="flex items-center gap-2 text-sm min-w-0 truncate">
-              <span className="font-semibold text-slate-900 shrink-0 lg:hidden">
+              <span className="font-bold text-indigo-950 shrink-0 lg:hidden">
                 ZekaLig
               </span>
               <span className="text-slate-300 lg:hidden" aria-hidden="true">
                 /
               </span>
-              <span className="font-medium text-slate-500 shrink-0">
+              <span className="font-semibold text-indigo-800 shrink-0">
                 {currentTabTitle}
               </span>
               {activeTournament &&
@@ -412,7 +415,7 @@ export default function App() {
                 setRosterPreset(null);
                 setIsCreateOpen(true);
               }}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-700 rounded-xl hover:bg-indigo-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Yeni Turnuva</span>
@@ -421,10 +424,10 @@ export default function App() {
         </header>
 
         {activeTab !== 'games' && (
-          <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2 sm:px-6">
+          <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 bg-indigo-50/80 px-4 py-2 sm:px-6">
             {DEVICE_STORAGE && <p className="text-xs text-slate-600">Turnuva kayıtları bu cihazdaki tarayıcıda saklanır.</p>}
             <button type="button" onClick={() => setActiveTab('games')}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-100">
+              className="inline-flex items-center gap-2 rounded-xl bg-teal-100 px-3 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-200">
               <Gamepad2 className="size-4" aria-hidden="true" /> Oyun Salonu
             </button>
           </div>
