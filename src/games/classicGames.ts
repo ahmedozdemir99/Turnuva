@@ -1,4 +1,4 @@
-import type { Action, Difficulty, Outcome, Player } from './boardGames';
+import type { Action, Difficulty, Outcome, Player } from './boardGames.ts';
 
 export const classicTitles = { nim: 'Nim', reversi: 'Reversi', 'uc-tas': 'Üç Taş', 'nokta-kutu': 'Nokta ve Kutu' } as const;
 export type ClassicGame = keyof typeof classicTitles;

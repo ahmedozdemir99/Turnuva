@@ -1,5 +1,5 @@
-import type { Action, BoardGame, Player } from './boardGames';
-import type { ChessClockState } from './chess/chessClock';
+import type { Action, BoardGame, Player } from './boardGames.ts';
+import type { ChessClockState } from './chess/chessClock.ts';
 
 export interface RoomSnapshot {
   code: string;

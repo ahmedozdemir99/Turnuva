@@ -1,4 +1,4 @@
-import { GAME_LIST } from '../constants/games';
+import { GAME_LIST } from '../constants/games.ts';
 import type {
   GameStatBreakdown,
   GameType,
@@ -10,7 +10,7 @@ import type {
   ScoringRule,
   StandingRow,
   Tournament,
-} from '../types/tournament';
+} from '../types/tournament.ts';
 
 export function getDefaultScoring(gameType: GameType): ScoringRule {
   switch (gameType) {

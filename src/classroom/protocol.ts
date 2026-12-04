@@ -1,5 +1,5 @@
-import type { BoardGame, Player } from '../games/boardGames';
-import { classicTitles } from '../games/classicGames';
+import type { BoardGame, Player } from '../games/boardGames.ts';
+import { classicTitles } from '../games/classicGames.ts';
 
 export const gameNames = {
   chess: 'Satranç', mangala: 'Mangala', dama: 'Türk Daması', 'dokuz-tas': 'Dokuz Taş',

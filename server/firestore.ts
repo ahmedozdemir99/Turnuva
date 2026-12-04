@@ -1,8 +1,8 @@
 import { FieldPath, FieldValue, Firestore } from '@google-cloud/firestore';
-import type { ClassroomReport, GameResult, RoomActivity } from '../src/classroom/protocol';
-import type { ClassroomStore, StoredSession } from '../worker/classroomStore';
-import type { Tournament } from '../src/types/tournament';
-import { GameRoom, type RoomStorage } from '../worker/gameRooms';
+import type { ClassroomReport, GameResult, RoomActivity } from '../src/classroom/protocol.ts';
+import type { ClassroomStore, StoredSession } from '../worker/classroomStore.ts';
+import type { Tournament } from '../src/types/tournament.ts';
+import { GameRoom, type RoomStorage } from '../worker/gameRooms.ts';
 
 type StudentDocument = {
   name: string;

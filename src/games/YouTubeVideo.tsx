@@ -4,7 +4,6 @@ import { ExternalLink, PlayCircle, X } from 'lucide-react';
 export type YouTubeSource = {
   id: string;
   publisher: string;
-  language?: 'İngilizce';
 };
 
 export function YouTubeVideo({ video, title, defaultOpen = false }: {
@@ -19,7 +18,7 @@ export function YouTubeVideo({ video, title, defaultOpen = false }: {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h4 className="text-sm font-semibold text-indigo-950">{title}</h4>
-          <p className="text-xs text-slate-600">{video.publisher}{video.language && ` · ${video.language}`}</p>
+          <p className="text-xs text-slate-600">{video.publisher}</p>
         </div>
         <a
           href={watchUrl}

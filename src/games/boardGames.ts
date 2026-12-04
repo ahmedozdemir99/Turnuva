@@ -1,8 +1,8 @@
 import { Chess, type Square } from 'chess.js';
-import { searchChess } from './chess/chessComputer';
-import { isTraditional, traditionalActions, traditionalComputer, traditionalPosition, type TraditionalGame } from './traditionalGames';
+import { searchChess } from './chess/chessComputer.ts';
+import { isTraditional, traditionalActions, traditionalComputer, traditionalPosition, type TraditionalGame } from './traditionalGames.ts';
 
-import { classicActions, classicComputer, classicPosition, classicTitles, isClassic, type ClassicGame } from './classicGames';
+import { classicActions, classicComputer, classicPosition, classicTitles, isClassic, type ClassicGame } from './classicGames.ts';
 
 type GridGame = 'mangala' | 'orbit' | 'path';
 export type BoardGame = 'chess' | GridGame | TraditionalGame | ClassicGame;

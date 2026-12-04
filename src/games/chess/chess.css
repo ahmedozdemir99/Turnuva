@@ -344,6 +344,42 @@
   --board-dark: #657d5f;
   --board-dark-edge: #465b43;
 }
+[data-board-theme="maun"] {
+  --board-light: #f3dec0;
+  --board-light-edge: #dfc098;
+  --board-dark: #8e3b2e;
+  --board-dark-edge: #65251c;
+}
+[data-board-theme="mermer"] {
+  --board-light: #f1f4f8;
+  --board-light-edge: #dbe2ea;
+  --board-dark: #637381;
+  --board-dark-edge: #45525e;
+}
+[data-board-theme="okyanus"] {
+  --board-light: #e4eef4;
+  --board-light-edge: #cfe0eb;
+  --board-dark: #5c84a2;
+  --board-dark-edge: #3e6480;
+}
+[data-board-theme="zumrut"] {
+  --board-light: #eaf6ef;
+  --board-light-edge: #d0e8da;
+  --board-dark: #2f6e57;
+  --board-dark-edge: #215140;
+}
+[data-board-theme="grafit"] {
+  --board-light: #dfe3ea;
+  --board-light-edge: #c9d0db;
+  --board-dark: #4e5868;
+  --board-dark-edge: #343d4b;
+}
+[data-board-theme="kum"] {
+  --board-light: #f6ebd8;
+  --board-light-edge: #e8d5b5;
+  --board-dark: #b58863;
+  --board-dark-edge: #926745;
+}
 .chess-square {
   background: linear-gradient(140deg, var(--board-light, #bde6ff), var(--board-light-edge, #82bdea));
 }
@@ -362,13 +398,30 @@
   --board-dark: #ac7758;
   --board-dark-edge: #855841;
 }
-[data-board-theme="akcaagac"] .chess-square {
+[data-board-theme="akcaagac"] .chess-square,
+[data-board-theme="maun"] .chess-square {
   background: repeating-linear-gradient(166deg, transparent 0 5px, #7f51310c 6px 7px, transparent 8px 10px),
     linear-gradient(140deg, var(--board-light), var(--board-light-edge));
 }
-[data-board-theme="akcaagac"] .chess-square[data-dark="true"] {
+[data-board-theme="akcaagac"] .chess-square[data-dark="true"],
+[data-board-theme="maun"] .chess-square[data-dark="true"] {
   background: repeating-linear-gradient(166deg, transparent 0 5px, #3c1e261d 6px 7px, transparent 8px 10px),
     linear-gradient(140deg, var(--board-dark), var(--board-dark-edge));
+}
+[data-effect-style="shockwave"] .chess-arrival {
+  border: 3px solid #7dd3fc;
+  box-shadow: 0 0 14px #38bdf8;
+}
+[data-effect-style="royal"] .chess-arrival {
+  inset: 10%;
+  border-radius: 22%;
+  border: 3px solid #fde047;
+  box-shadow: 0 0 18px #f59e0b;
+}
+[data-effect-style="classic"] .chess-arrival {
+  inset: 4%;
+  border-radius: 6px;
+  border: 2px solid #ffffffb8;
 }
 
 .chess-play-surface {

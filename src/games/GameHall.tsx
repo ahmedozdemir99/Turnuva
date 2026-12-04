@@ -116,7 +116,7 @@ export function GameHall({ invitation, onResult }: { invitation: string; onResul
             <Gamepad2 className="size-8 text-sky-100 sm:size-11" strokeWidth={1.8} />
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7" role="group" aria-label="Oyun seçimi">
+        <div className="game-choice-grid grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7" role="group" aria-label="Oyun seçimi">
           {catalog.map(({ id, name, photo, tone }) => (
             <button
               type="button"

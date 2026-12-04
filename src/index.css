@@ -85,6 +85,40 @@
   transition: border-color .18s, box-shadow .18s;
 }
 
+.game-choice-grid > .game-choice {
+  --game-ink: #175782;
+  --game-bg: #e6f5ff;
+  --game-border: #b8def6;
+}
+
+@media (max-width: 639px) {
+  .game-choice-grid > .game-choice:nth-child(4n+3),
+  .game-choice-grid > .game-choice:nth-child(4n+4) {
+    --game-ink: #7d2648;
+    --game-bg: #fae8ef;
+    --game-border: #e7bad0;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .game-choice-grid > .game-choice:nth-child(8n+5),
+  .game-choice-grid > .game-choice:nth-child(8n+6),
+  .game-choice-grid > .game-choice:nth-child(8n+7),
+  .game-choice-grid > .game-choice:nth-child(8n+8) {
+    --game-ink: #7d2648;
+    --game-bg: #fae8ef;
+    --game-border: #e7bad0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .game-choice-grid > .game-choice:nth-child(n+8) {
+    --game-ink: #7d2648;
+    --game-bg: #fae8ef;
+    --game-border: #e7bad0;
+  }
+}
+
 .game-choice[aria-pressed="true"] {
   border-color: var(--game-ink);
   box-shadow: inset 0 0 0 1px var(--game-ink), 0 3px 7px #31215312;

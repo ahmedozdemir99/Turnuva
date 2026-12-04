@@ -1,5 +1,5 @@
 import type { Chess } from 'chess.js';
-import type { Player } from '../boardGames';
+import type { Player } from '../boardGames.ts';
 
 export const chessTimeControls = {
   untimed: { label: 'Süresiz', minutes: 0, increment: 0 },

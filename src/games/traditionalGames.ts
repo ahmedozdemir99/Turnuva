@@ -1,4 +1,4 @@
-import type { Action, Difficulty, Outcome, Player } from './boardGames';
+import type { Action, Difficulty, Outcome, Player } from './boardGames.ts';
 
 export type TraditionalGame = 'dama' | 'dokuz-tas';
 

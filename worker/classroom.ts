@@ -1,5 +1,5 @@
-import { gameNames, modeNames, outcomeNames, type ClassroomSession, type GameResult } from '../src/classroom/protocol';
-import type { ClassroomStore } from './classroomStore';
+import { gameNames, modeNames, outcomeNames, type ClassroomSession, type GameResult } from '../src/classroom/protocol.ts';
+import type { ClassroomStore } from './classroomStore.ts';
 
 const sessionDuration = 8 * 60 * 60;
 const cookieName = 'zekalig_session';

@@ -1,11 +1,11 @@
-import { classroomApi, readSession } from './classroom';
-import { sqliteClassroom, type ClassroomStore } from './classroomStore';
+import { classroomApi, readSession } from './classroom.ts';
+import { sqliteClassroom, type ClassroomStore } from './classroomStore.ts';
 export { SchoolClassroom };
 
-import { chessOutcome, gamePosition, isBoardGame, validTurn, type Action, type Player } from '../src/games/boardGames';
-import type { RoomSnapshot } from '../src/games/roomProtocol';
-import { createChessClock, flagChessClock, isTimeControl, switchChessClock, timeoutOutcome } from '../src/games/chess/chessClock';
-import type { RoomActivity } from '../src/classroom/protocol';
+import { chessOutcome, gamePosition, isBoardGame, validTurn, type Action, type Player } from '../src/games/boardGames.ts';
+import type { RoomSnapshot } from '../src/games/roomProtocol.ts';
+import { createChessClock, flagChessClock, isTimeControl, switchChessClock, timeoutOutcome } from '../src/games/chess/chessClock.ts';
+import type { RoomActivity } from '../src/classroom/protocol.ts';
 
 const ROOM_TTL = 48 * 60 * 60 * 1000;
 const CODE = /^[A-F0-9]{10}$/;
@@ -46,10 +46,19 @@ function snapshot({ code, game, ready, moves, clock }: Room, now = Date.now()): 
 }
 
 export class GameRoom {
-  constructor(private context: {
+  private context: {
     storage: Pick<RoomStorage, 'transaction' | 'deleteAll'>;
     track?: (activity: RoomActivity) => Promise<void>;
-  }, private env?: Bindings) {}
+  };
+  private env?: Bindings;
+
+  constructor(context: {
+    storage: Pick<RoomStorage, 'transaction' | 'deleteAll'>;
+    track?: (activity: RoomActivity) => Promise<void>;
+  }, env?: Bindings) {
+    this.context = context;
+    this.env = env;
+  }
 
   private async save(storage: RoomTransaction, room: Room, response: Response) {
     const updatedAt = Date.now();
@@ -168,9 +177,11 @@ export class GameRoom {
 
 class SchoolClassroom {
   private classroom: ClassroomStore;
+  private env: Bindings;
 
   constructor(context: { storage: { sql: { exec(statement: string, ...bindings: (string | number | null)[]): Iterable<unknown> } } },
-    private env: Bindings) {
+    env: Bindings) {
+    this.env = env;
     this.classroom = sqliteClassroom({ query: <T,>(statement: string, ...bindings: (string | number | null)[]) =>
       Array.from(context.storage.sql.exec(statement, ...bindings)) as T[] });
   }

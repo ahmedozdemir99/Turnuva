@@ -17,12 +17,26 @@ function offset(from: Square, to: Square, side: Player) {
   ];
 }
 
-function movePiece(element: Element | null, from: Square, to: Square, side: Player, duration: number) {
+const motionProfiles: Record<ChessPreferences['motion'], { duration: number; easing: string; lift: number }> = {
+  smooth: { duration: 220, easing: 'cubic-bezier(.22,.72,.25,1)', lift: 1.05 },
+  spring: { duration: 290, easing: 'cubic-bezier(.34,1.42,.64,1)', lift: 1.11 },
+  glide: { duration: 320, easing: 'cubic-bezier(.16,1,.3,1)', lift: 1.04 },
+  fast: { duration: 115, easing: 'cubic-bezier(.2,0,0,1)', lift: 1.02 },
+  none: { duration: 0, easing: 'linear', lift: 1 },
+};
+
+function movePiece(
+  element: Element | null,
+  from: Square,
+  to: Square,
+  side: Player,
+  profile: { duration: number; easing: string; lift: number },
+) {
   const [x, y] = offset(from, to, side);
   return element?.animate?.([
-    { transform: `translate(${x}%, ${y}%) scale(1.05)` },
+    { transform: `translate(${x}%, ${y}%) scale(${profile.lift})` },
     { transform: 'translate(0, 0) scale(1)' },
-  ], { duration, easing: 'cubic-bezier(.22,.72,.25,1)' });
+  ], { duration: profile.duration, easing: profile.easing });
 }
 
 const momentIcons = { castle: Shield, queen: Crown, 'en-passant': Footprints, mate: Trophy, draw: Equal };
@@ -135,7 +149,9 @@ export function ChessBoard({
     previousCount.current = moveCount;
     if (!advanced || !lastMove || !frame.current) return;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const duration = reduceMotion || preferences.motion === 'none' ? 0 : preferences.motion === 'fast' ? 115 : 220;
+    const profile = reduceMotion ? motionProfiles.none : motionProfiles[preferences.motion];
+    const duration = profile.duration;
+    const effectEnabled = preferences.effects && preferences.effectStyle !== 'none';
     const board = frame.current;
     const motions: (Animation | undefined)[] = [];
     if (duration) {
@@ -143,15 +159,15 @@ export function ChessBoard({
       const movingPiece = piece(lastMove.to);
       const pawn = board.querySelector('.chess-promoting-pawn');
       if (pawn && lastMove.promotion === 'q') {
-        motions.push(movePiece(pawn, lastMove.from, lastMove.to, side, duration));
+        motions.push(movePiece(pawn, lastMove.from, lastMove.to, side, profile));
         motions.push(pawn.animate?.([{ opacity: 1, offset: 0 }, { opacity: 1, offset: .8 }, { opacity: 0 }],
           { duration: duration + 55, fill: 'backwards' }));
         motions.push(movingPiece?.animate?.([{ opacity: 0, scale: '.8' }, { opacity: 1, scale: '1.1', offset: .62 }, { opacity: 1, scale: '1' }],
           { duration: 235, delay: duration - 12, fill: 'backwards', easing: 'ease-out' }));
       } else {
-        motions.push(movePiece(movingPiece, lastMove.from, lastMove.to, side, duration));
+        motions.push(movePiece(movingPiece, lastMove.from, lastMove.to, side, profile));
       }
-      if (rookTo && rookFrom) motions.push(movePiece(piece(rookTo), rookFrom, rookTo, side, duration));
+      if (rookTo && rookFrom) motions.push(movePiece(piece(rookTo), rookFrom, rookTo, side, profile));
       if (captured) {
         const ghost = board.querySelector('.chess-captured');
         motions.push(ghost?.animate?.(
@@ -161,13 +177,26 @@ export function ChessBoard({
           { duration: 265, delay: lastMove.isEnPassant() ? 90 : 0, fill: 'backwards', easing: 'ease-out' },
         ));
       }
-      const arrival = preferences.effects && board.querySelector(`[data-square="${lastMove.to}"] .chess-arrival`);
-      motions.push(arrival ? arrival.animate?.([{ opacity: 0.8, scale: '0.7' }, { opacity: 0, scale: '1.25' }],
-        { duration: 305, delay: 130, easing: 'ease-out' }) : undefined);
-      for (const { kind } of preferences.effects ? moments : []) {
+      const arrival = effectEnabled && board.querySelector(`[data-square="${lastMove.to}"] .chess-arrival`);
+      if (arrival) {
+        const arrivalKeyframes =
+          preferences.effectStyle === 'shockwave'
+            ? [{ opacity: .9, transform: 'scale(.45)' }, { opacity: .65, transform: 'scale(1.12)', offset: .45 }, { opacity: 0, transform: 'scale(1.5)' }]
+            : preferences.effectStyle === 'royal'
+              ? [{ opacity: .88, transform: 'scale(.6) rotate(-18deg)' }, { opacity: .55, transform: 'scale(1.22) rotate(12deg)', offset: .5 }, { opacity: 0, transform: 'scale(1.38) rotate(24deg)' }]
+              : preferences.effectStyle === 'classic'
+                ? [{ opacity: .5, transform: 'scale(.92)' }, { opacity: 0, transform: 'scale(1.06)' }]
+                : [{ opacity: .8, transform: 'scale(.7)' }, { opacity: 0, transform: 'scale(1.28)' }];
+        motions.push(arrival.animate?.(arrivalKeyframes, {
+          duration: preferences.effectStyle === 'classic' ? 220 : 340,
+          delay: Math.max(40, duration - 90),
+          easing: 'ease-out',
+        }));
+      }
+      for (const { kind } of effectEnabled ? moments : []) {
         for (const effect of board.querySelectorAll(`[data-chess-effect="${kind}"]`)) {
           motions.push(effect.animate?.(momentAnimations[kind], {
-            duration: kind === 'mate' || kind === 'draw' ? 950 : 660, delay: duration - 30, easing: 'ease-out',
+            duration: kind === 'mate' || kind === 'draw' ? 950 : 660, delay: Math.max(0, duration - 30), easing: 'ease-out',
           }));
         }
       }
@@ -178,10 +207,10 @@ export function ChessBoard({
     const sound = terminal?.kind ?? moments[0]?.kind ?? (checked ? 'check' : captured ? 'capture' : 'move');
     playSound(sound, duration * 0.0008, Boolean(captured));
     return () => { for (const motion of motions) motion?.cancel(); };
-  }, [moveCount, lastMove, side, rookFrom, rookTo, checked, captured, moments, terminal, playSound, preferences.motion, preferences.effects]);
+  }, [moveCount, lastMove, side, rookFrom, rookTo, checked, captured, moments, terminal, playSound, preferences.motion, preferences.effects, preferences.effectStyle]);
 
   return (
-    <div className="chess-frame" data-result={terminal?.kind} data-board-theme={preferences.board}>
+    <div className="chess-frame" data-result={terminal?.kind} data-board-theme={preferences.board} data-effect-style={preferences.effectStyle}>
       <div className="chess-status">
         <p role="status">{status}{checked && !finished && ' · Şah tehdidi'}</p>
         {lastMove && <span aria-label={'Son hamle ' + turkishNotation(lastMove.san)} className="chess-notation">{turkishNotation(lastMove.san)}</span>}

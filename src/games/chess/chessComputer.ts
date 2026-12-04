@@ -1,5 +1,5 @@
 import type { Chess, Color, Move, PieceSymbol } from 'chess.js';
-import type { Difficulty } from '../boardGames';
+import type { Difficulty } from '../boardGames.ts';
 
 const material: Record<PieceSymbol, number> = { p: 100, n: 320, b: 335, r: 500, q: 930, k: 0 };
 const mate = 100_000;

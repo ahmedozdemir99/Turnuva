@@ -1,4 +1,4 @@
-import type { GameType } from '../types/tournament';
+import type { GameType } from '../types/tournament.ts';
 
 export interface GameMeta {
   id: GameType;

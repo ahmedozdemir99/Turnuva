@@ -1,4 +1,4 @@
-import type { ClassroomReport, GameResult, RoomActivity, Student } from '../src/classroom/protocol';
+import type { ClassroomReport, GameResult, RoomActivity, Student } from '../src/classroom/protocol.ts';
 
 export type StoredSession = {
   role: 'teacher' | 'student';

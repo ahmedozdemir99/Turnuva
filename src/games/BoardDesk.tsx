@@ -731,33 +731,107 @@ export function BoardDesk({
           {traditional && isTraditional(game) && (
             <TraditionalBoard key={room?.code ?? mode} game={game} position={traditional} side={side} canPlay={canPlay} onPlay={play} />
           )}
-          {board && game === 'mangala' && (
-            <div className="max-w-xl space-y-2 rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-100 to-orange-200 p-3 shadow-inner" aria-label="Mangala tahtası">
-              {([side === 0 ? 1 : 0, side] as Player[]).map((row) => {
-                const indices = row === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12];
-                if (row !== side) indices.reverse();
-                return (
-                  <div key={row}>
-                    <p className="mb-1 text-sm font-semibold text-amber-950">{playerName(game, row)} hazine {board.cells[row === 0 ? 6 : 13]}</p>
-                    <div className="grid grid-cols-6 gap-1.5">
-                      {indices.map((pit) => (
-                        <button
-                          key={pit}
-                          type="button"
-                          aria-label={`${playerName(game, row)} kuyu ${pit % 7 + 1}, ${board.cells[pit]} taş`}
-                          disabled={!canPlay || !validMoves.includes(pit)}
-                          onClick={() => play(pit)}
-                          className="min-h-12 rounded-full border-2 border-amber-800 bg-amber-700 font-bold text-white shadow-sm enabled:hover:bg-amber-900 disabled:border-amber-300 disabled:bg-orange-50 disabled:text-amber-950 cursor-pointer"
-                        >
-                          {board.cells[pit]}
-                        </button>
+          {board && game === 'mangala' && (() => {
+            const topPlayer: Player = side === 0 ? 1 : 0;
+            const bottomPlayer: Player = side;
+            const topPits = (topPlayer === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12]).reverse();
+            const bottomPits = bottomPlayer === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12];
+            const renderTreasury = (player: Player) => {
+              const count = board.cells[player === 0 ? 6 : 13];
+              const isBlue = player === 0;
+              return (
+                <div
+                  aria-label={`${playerName(game, player)} hazine kuyusu, ${count} taş`}
+                  className={`flex flex-col items-center justify-between rounded-2xl border-2 px-1.5 py-2.5 shadow-inner ${
+                    isBlue
+                      ? 'border-sky-700 bg-gradient-to-b from-sky-100 to-sky-200 text-sky-950'
+                      : 'border-[#781e48] bg-gradient-to-b from-[#fce8f0] to-[#f4c7da] text-[#5c1335]'
+                  }`}
+                >
+                  <span className="text-[11px] font-bold tracking-tight sm:text-xs">{playerName(game, player)}</span>
+                  <div className="my-1 flex flex-col items-center gap-1">
+                    <span className={`font-mono text-xl font-extrabold tabular-nums sm:text-2xl ${isBlue ? 'text-sky-900' : 'text-[#6c163f]'}`}>
+                      {count}
+                    </span>
+                    <div aria-hidden="true" className="grid grid-cols-3 gap-0.5">
+                      {Array.from({ length: Math.min(count, 12) }, (_, idx) => (
+                        <span key={idx} className={`size-1.5 rounded-full ${isBlue ? 'bg-sky-700' : 'bg-[#781e48]'}`} />
                       ))}
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                  <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">Hazine</span>
+                </div>
+              );
+            };
+            const renderRow = (player: Player, pitsList: number[]) => {
+              const isBlue = player === 0;
+              return (
+                <div>
+                  <div className="mb-1 flex items-center justify-between px-0.5">
+                    <span className={`text-xs font-bold sm:text-sm ${isBlue ? 'text-sky-900' : 'text-[#6e173f]'}`}>
+                      {playerName(game, player)} kuyuları
+                    </span>
+                    <span className={`text-xs font-semibold tabular-nums ${isBlue ? 'text-sky-800' : 'text-[#7d244d]'}`}>
+                      Hazine: {board.cells[player === 0 ? 6 : 13]}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-6 gap-1 sm:gap-2">
+                    {pitsList.map((pit) => {
+                      const playable = canPlay && validMoves.includes(pit);
+                      const count = board.cells[pit];
+                      return (
+                        <button
+                          key={pit}
+                          type="button"
+                          aria-label={`${playerName(game, player)} kuyu ${pit % 7 + 1}, ${count} taş`}
+                          disabled={!playable}
+                          onClick={() => play(pit)}
+                          className={`flex min-h-12 flex-col items-center justify-center rounded-full border-2 font-bold tabular-nums shadow-sm transition-colors cursor-pointer sm:min-h-14 ${
+                            isBlue
+                              ? playable
+                                ? 'border-sky-800 bg-gradient-to-br from-sky-500 to-blue-800 text-white hover:from-sky-400 hover:to-blue-700'
+                                : 'border-sky-300 bg-sky-50 text-sky-950'
+                              : playable
+                                ? 'border-[#611337] bg-gradient-to-br from-[#a12a5e] to-[#6d173f] text-white hover:from-[#b3326b] hover:to-[#7a1b47]'
+                                : 'border-[#e5b3c7] bg-[#fdf2f6] text-[#5e1435]'
+                          } disabled:cursor-default`}
+                        >
+                          <span className="text-sm leading-none sm:text-base">{count}</span>
+                          {count > 0 && (
+                            <span aria-hidden="true" className="mt-1 flex flex-wrap justify-center gap-0.5 px-1">
+                              {Array.from({ length: Math.min(count, 4) }, (_, idx) => (
+                                <span
+                                  key={idx}
+                                  className={`size-1 rounded-full ${
+                                    playable ? 'bg-white/85' : isBlue ? 'bg-sky-700/60' : 'bg-[#781e48]/60'
+                                  }`}
+                                />
+                              ))}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            };
+            return (
+              <div
+                className="max-w-2xl rounded-2xl border-2 border-slate-200 bg-gradient-to-br from-sky-50/70 via-white to-rose-50/70 p-2.5 shadow-inner sm:p-4"
+                aria-label="Mangala tahtası"
+              >
+                <div className="grid grid-cols-[3.25rem_minmax(0,1fr)_3.25rem] items-stretch gap-2 sm:grid-cols-[4.75rem_minmax(0,1fr)_4.75rem] sm:gap-3">
+                  {renderTreasury(topPlayer)}
+                  <div className="flex flex-col justify-between gap-2.5 sm:gap-3">
+                    {renderRow(topPlayer, topPits)}
+                    {renderRow(bottomPlayer, bottomPits)}
+                  </div>
+                  {renderTreasury(bottomPlayer)}
+                </div>
+              </div>
+            );
+          })()}
           {board && (game === 'orbit' || game === 'path') && (
             <>
               {game === 'path' && (

@@ -6,7 +6,6 @@ import { classroomApi, classroomWriteAllowed, readSession } from './worker/class
 import { sqliteClassroom } from './worker/classroomStore.ts';
 import { firestoreStores } from './server/firestore.ts';
 import { GameRoom, gameRoomRequest, type RoomStorage } from './worker/gameRooms.ts';
-import { createServer as createViteServer } from 'vite';
 import { createInitialSeedTournaments, updateLegacySampleSchool } from './src/data/seedData.ts';
 import type { Tournament } from './src/types/tournament.ts';
 import { computeCareerStats } from './src/utils/tournamentEngine.ts';
@@ -207,9 +206,12 @@ async function startServer() {
     try { res.json({ players: computeCareerStats(await listTournaments()) }); } catch (error) { next(error); }
   });
 
-  const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--production');
+  const hasDist = fs.existsSync(path.resolve(process.cwd(), 'dist', 'index.html'));
+  const runningViaTsx = process.env.npm_lifecycle_event === 'dev' || process.execArgv.some(arg => arg.includes('tsx'));
+  const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--production') || (hasDist && !runningViaTsx);
 
   if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',

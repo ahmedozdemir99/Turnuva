@@ -1,10 +1,10 @@
-import type { Tournament } from '../types/tournament';
+import type { Tournament } from '../types/tournament.ts';
 import {
   advanceSwissRoundInTournament,
   createEliminationBracket,
   createSwissRound,
   recordMatchResultInTournament,
-} from '../utils/tournamentEngine';
+} from '../utils/tournamentEngine.ts';
 
 export const sampleClassroom = '8-A';
 export const sampleSchool = 'İTO Şehit Er Zeki Ayvenli İmam Hatip Ortaokulu';
