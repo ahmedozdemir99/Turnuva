@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
 export const chessBoards = {
-  'bordo-mavi': 'Bordo Mavi', ceviz: 'Ceviz', gece: 'Gece', adacayi: 'Adaçayı',
+  'bordo-mavi': 'Bordo Mavi', yesil: 'Turnuva Yeşili', akcaagac: 'Akçaağaç', ceviz: 'Ceviz', gece: 'Gece', adacayi: 'Adaçayı',
 } as const;
-export const chessPieces = { carved: 'Oyma', geometric: 'Geometrik', letters: 'Harfli' } as const;
-export const chessSounds = { wood: 'Ahşap', soft: 'Yumuşak', chime: 'Melodik' } as const;
+export const chessPieces = { classic: 'Klasik', carved: 'Oyma', geometric: 'Geometrik' } as const;
+export const chessSounds = { wood: 'Doğal Ahşap', club: 'Turnuva' } as const;
 export const chessMotion = { smooth: 'Yumuşak geçiş', fast: 'Hızlı geçiş', none: 'Kapalı' } as const;
 
 export type ChessPreferences = {
@@ -20,7 +20,7 @@ export type ChessPreferences = {
 };
 
 export const defaultChessPreferences: ChessPreferences = {
-  board: 'bordo-mavi', pieces: 'carved', sound: 'wood', motion: 'smooth',
+  board: 'bordo-mavi', pieces: 'classic', sound: 'wood', motion: 'smooth',
   effects: true, coordinates: true, targets: true, muted: false, volume: 70,
 };
 const storageKey = 'yap-hamleni-chess-preferences-v1';

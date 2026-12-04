@@ -306,16 +306,23 @@ test('Nokta ve Kutu claims shared edges only once and allows an extra turn', () 
   assert.ok(board.outcome === 0 || board.outcome === 1);
 });
 
-test('every named game has illustrated instructions and a local MP4 walkthrough', async () => {
+test('every named game has illustrated instructions and a video source', async () => {
   const { readFileSync } = await import('node:fs');
   const { GAME_LIST } = await import('../constants/games');
   const { gameGuides } = await import('./gameGuides');
+  const { guideVideos } = await import('./guideVideos');
   const expected = GAME_LIST.filter(({ id }) => id !== 'diger').map(({ id }) => id).sort();
   assert.deepEqual(Object.keys(gameGuides).sort(), expected);
+  assert.deepEqual(Object.keys(guideVideos).sort(), expected);
   for (const [id, guide] of Object.entries(gameGuides)) {
     assert.equal(guide.steps.length, 3);
     assert.ok(guide.steps.every(Boolean));
-    assert.equal(readFileSync(`public/games/guides/${id}.mp4`).toString('ascii', 4, 8), 'ftyp');
+    const video = guideVideos[id as keyof typeof guideVideos];
+    if ('file' in video) assert.equal(readFileSync(`public${video.file}`).toString('ascii', 4, 8), 'ftyp');
+    else {
+      assert.match(video.id, /^[A-Za-z0-9_-]{11}$/);
+      assert.ok(video.publisher);
+    }
   }
 });
 

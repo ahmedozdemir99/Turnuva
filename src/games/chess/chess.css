@@ -279,22 +279,23 @@
 .chess-square[data-dark="true"] {
   background: linear-gradient(140deg, var(--board-dark, #9c365e), var(--board-dark-edge, #681c43));
 }
-.chess-letter-token {
-  display: grid;
-  place-items: center;
-  width: 72%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #fff8e8;
-  color: #271736;
-  border: 2px solid #715338;
-  box-shadow: 0 2px 4px #1b152660;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 800;
-  font-size: clamp(.6rem, 2.8vw, 1.35rem);
+[data-board-theme="yesil"] {
+  --board-light: #eef1d9;
+  --board-light-edge: #e2e8c8;
+  --board-dark: #6f8a59;
+  --board-dark-edge: #537247;
 }
-.chess-letter-token[data-side="b"] {
-  background: #222646;
-  color: #f2f4ff;
-  border-color: #aeb7df;
+[data-board-theme="akcaagac"] {
+  --board-light: #ffedce;
+  --board-light-edge: #e3bd8b;
+  --board-dark: #ac7758;
+  --board-dark-edge: #855841;
+}
+[data-board-theme="akcaagac"] .chess-square {
+  background: repeating-linear-gradient(166deg, transparent 0 5px, #7f51310c 6px 7px, transparent 8px 10px),
+    linear-gradient(140deg, var(--board-light), var(--board-light-edge));
+}
+[data-board-theme="akcaagac"] .chess-square[data-dark="true"] {
+  background: repeating-linear-gradient(166deg, transparent 0 5px, #3c1e261d 6px 7px, transparent 8px 10px),
+    linear-gradient(140deg, var(--board-dark), var(--board-dark-edge));
 }

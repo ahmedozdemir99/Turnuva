@@ -24,7 +24,6 @@ const detailing: Partial<Record<PieceSymbol, string>> = {
   p: 'M31 30h10',
 };
 
-const glyph: Record<PieceSymbol, string> = { k: 'Ş', q: 'V', r: 'K', b: 'F', n: 'A', p: 'P' };
 const geometric: Record<PieceSymbol, string> = {
   k: 'M30 8h12v12h12v10H42v7l8 13H22l8-13v-7H18V20h12Z',
   q: 'M13 13l11 9 12-16 12 16 11-9-9 35H22Z',
@@ -34,13 +33,15 @@ const geometric: Record<PieceSymbol, string> = {
   p: 'M36 9l12 8v11l-6 6 9 14H21l9-14-6-6V17Z',
 };
 
-export function ChessPiece({ type, color, style = 'carved' }: { type: PieceSymbol; color: Color; style?: ChessPreferences['pieces'] }) {
+export function ChessPiece({ type, color, style = 'classic' }: { type: PieceSymbol; color: Color; style?: ChessPreferences['pieces'] }) {
   const gradient = useId();
   const ivory = color === 'w';
   const edge = ivory ? '#5c412b' : '#101a2a';
   const detail = ivory ? '#997656' : '#94a4a8';
 
-  if (style === 'letters') return <span aria-hidden="true" className="chess-letter-token" data-side={color}>{glyph[type]}</span>;
+  if (style === 'classic') return <svg aria-hidden="true" focusable="false" viewBox="0 0 40 40" className="chess-piece-art">
+    <use href={`/games/chess/classic-pieces.svg#${color}${type}`} />
+  </svg>;
   if (style === 'geometric') return <svg aria-hidden="true" focusable="false" viewBox="0 0 72 64" className="chess-piece-art">
     <path d={geometric[type]} fill={ivory ? '#f9fcff' : '#233250'} stroke={ivory ? '#607290' : '#b2c5ec'} strokeWidth="2.5" strokeLinejoin="round" />
     <path d="M17 53h38v5H17Z" fill={ivory ? '#e4edff' : '#233250'} stroke={ivory ? '#607290' : '#b2c5ec'} strokeWidth="2" strokeLinejoin="round" />

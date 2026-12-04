@@ -1,0 +1,20 @@
+Yap Hamleni — Satranç taşları ve sesleri
+
+Klasik taş seti: Colin M. L. Burnett (Cburnett) ve Rfc1394, Wikimedia Commons.
+cm-chessboard için Stefan Haack tarafından düzenlenen SVG sprite, değişiklik
+yapılmadan dağıtılıyor. Creative Commons Attribution-ShareAlike 3.0 Unported.
+Kaynak: https://github.com/shaack/cm-chessboard/blob/master/assets/pieces/standard.svg
+Wikimedia: https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard
+Lisans: https://creativecommons.org/licenses/by-sa/3.0/
+
+Doğal Ahşap: el_boss tarafından kaydedilen Chess Puzzle Blitz taş sesleri.
+Yerleştirme: https://freesound.org/people/el_boss/sounds/546119/
+Taş alma: https://freesound.org/people/el_boss/sounds/546120/
+Kaydırma: https://freesound.org/people/el_boss/sounds/546118/
+Lisans: https://creativecommons.org/publicdomain/zero/1.0/
+Kısa sesler zamanlanarak rok, şah tehdidi ve oyun sonu gibi olaylarda kullanılır.
+
+Turnuva: Stefan Haack, chess-console ses paketi. MP3 ses dizisi ayrı
+olay dosyalarına bölündü ve mono MP3 olarak yeniden kodlandı.
+Kaynak: https://github.com/shaack/chess-console/blob/master/assets/sounds/chess_console_sounds.mp3
+Lisans: https://creativecommons.org/licenses/by/4.0/

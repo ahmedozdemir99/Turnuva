@@ -1,7 +1,9 @@
-import { ArrowLeft, BookOpen } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, BookOpen, PlayCircle } from 'lucide-react';
 import { GAME_LIST, GAMES } from '../constants/games';
 import { GameThumbnail } from '../components/GameThumbnail';
 import { gameGuides, guideSources, tableOnlyGames } from './gameGuides';
+import { guideVideos, type GuideVideo } from './guideVideos';
 import { primaryButton, secondaryButton } from './BoardDesk';
 
 export type GuideGame = keyof typeof gameGuides;
@@ -47,16 +49,38 @@ export function GameGuide({ selected, onSelect, onPlay, onClose }: {
         </article>
         <div className="space-y-3">
           <GameThumbnail gameType={selected} className="aspect-video w-full rounded-xl" />
-          <div className="space-y-1">
-            <h4 className="text-sm font-semibold text-indigo-950">Kısa görsel anlatım</h4>
-            <video key={selected} controls playsInline preload="none" className="aspect-video w-full rounded-xl bg-slate-950"
-              poster={details.imagePath} aria-label={`${details.label} nasıl oynanır?`}>
-              <source src={`/games/guides/${selected}.mp4`} type="video/mp4" />
-              Tarayıcın videoyu oynatamıyorsa kuralları yukarıdaki adımlardan okuyabilirsin.
-            </video>
-          </div>
+          <GuidePlayer key={selected} video={guideVideos[selected]} poster={details.imagePath} game={details.label} />
         </div>
       </div>
     </div>
   </section>;
+}
+
+function GuidePlayer({ video, poster, game }: { video: GuideVideo; poster: string; game: string }) {
+  const [showEmbed, setShowEmbed] = useState(false);
+  if ('file' in video) {
+    return <div className="space-y-1">
+      <h4 className="text-sm font-semibold text-indigo-950">Yap Hamleni oynanış kaydı</h4>
+      <video controls playsInline preload="none" className="aspect-video w-full rounded-xl bg-slate-950"
+        poster={poster} aria-label={`${game} oynanış videosu`}>
+        <source src={video.file} type="video/mp4" />
+        <a href={video.file}>Oynanış kaydını aç</a>
+      </video>
+    </div>;
+  }
+  const href = `https://www.youtube.com/watch?v=${video.id}`;
+  return <div className="space-y-2">
+    <h4 className="text-sm font-semibold text-indigo-950">{game} anlatım videosu</h4>
+    <p className="text-xs text-slate-600">{video.publisher}{video.language && ` · ${video.language}`}</p>
+    {showEmbed ? <iframe title={`${game} nasıl oynanır? — ${video.publisher}`}
+      className="aspect-video w-full rounded-xl bg-slate-950"
+      src={`https://www.youtube-nocookie.com/embed/${video.id}?rel=0&hl=tr&playsinline=1`}
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+      referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /> :
+      <button type="button" onClick={() => setShowEmbed(true)}
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#781e48] px-3 py-3 text-sm font-semibold text-white">
+        <PlayCircle className="size-5 shrink-0" aria-hidden="true" /> Videoyu aç
+      </button>}
+    <a href={href} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-sky-800 underline">YouTube’da izle</a>
+  </div>;
 }

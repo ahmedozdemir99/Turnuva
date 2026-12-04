@@ -51,8 +51,9 @@ export function ChessSettings({ preferences, update }: ChessSettingsState) {
         </div>
         <button type="button" disabled={preferences.muted || !preferences.volume}
           className="rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-semibold text-indigo-950 disabled:opacity-50"
-          onClick={() => { void audio.unlock()?.then(() => audio.play('castle')); }}>Sesi dene</button>
+          onClick={() => { void audio.unlock().then(() => audio.play('castle')); }}>Sesi dene</button>
       </div>
+      <a href="/games/chess/credits.txt" target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-sky-800 underline">Taş ve ses kaynakları</a>
     </div>
   </details>;
 }
