@@ -26,10 +26,10 @@ const detailing: Partial<Record<PieceSymbol, string>> = {
 export function ChessPiece({ type, color }: { type: PieceSymbol; color: Color }) {
   const gradient = useId();
   const ivory = color === 'w';
-  const edge = ivory ? '#5c412b' : '#0f181b';
+  const edge = ivory ? '#5c412b' : '#101a2a';
   const detail = ivory ? '#997656' : '#94a4a8';
 
-  return <svg aria-hidden="true" focusable="false" viewBox="0 0 72 64" className="chess-piece-art">
+  return <svg aria-hidden="true" focusable="false" viewBox="0 0 72 64" className={`chess-piece-art${ivory ? '' : ' chess-piece-dark'}`}>
     <defs>
       <linearGradient id={gradient} x1="0%" y1="0%" x2="95%" y2="100%">
         <stop offset="0" stopColor={ivory ? '#fff8e5' : '#718287'} />

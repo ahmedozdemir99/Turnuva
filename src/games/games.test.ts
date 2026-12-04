@@ -188,3 +188,42 @@ test('draw effects distinguish stalemate and threefold repetition', async () => 
   assert.equal(draw.detail, 'Üç tekrar');
   assert.deepEqual(draw.squares.slice().sort(), ['e1', 'e8']);
 });
+
+test('Türk Daması requires captures and keeps the rules in online validation', async () => {
+  const { traditionalActions, traditionalPosition } = await import('./traditionalGames');
+  const state = traditionalPosition('dama', []);
+  assert.equal(state.cells.filter(Boolean).length, 32);
+  assert.equal(validTurn('dama', [], 0, '43:35'), true);
+  assert.equal(validTurn('dama', [], 0, '43:34'), false);
+  const history = ['43:35', '19:27'];
+  assert.deepEqual(traditionalActions('dama', traditionalPosition('dama', history)), ['35:19']);
+  assert.equal(validTurn('dama', history, 0, '44:36'), false);
+  assert.equal(traditionalPosition('dama', [...history, '35:19']).cells[27], 0);
+});
+
+test('Dokuz Taş gives the player a separate capture after completing a mill', async () => {
+  const { traditionalActions, traditionalPosition } = await import('./traditionalGames');
+  const history = [0, 3, 1, 4, 2];
+  const formed = traditionalPosition('dokuz-tas', history);
+  assert.equal(formed.removal, true);
+  assert.equal(formed.turn, 0);
+  assert.deepEqual(traditionalActions('dokuz-tas', formed), [3, 4]);
+  assert.equal(validTurn('dokuz-tas', history, 1, 3), false);
+  const captured = traditionalPosition('dokuz-tas', [...history, 3]);
+  assert.equal(captured.cells[3], 0);
+  assert.equal(captured.turn, 1);
+  assert.deepEqual(captured.reserves, [6, 7]);
+});
+
+test('every tournament branch has a local image and appears once', async () => {
+  const { existsSync } = await import('node:fs');
+  const { GAME_LIST, SCHOOL_GAME_IDS } = await import('../constants/games');
+  assert.equal(new Set(GAME_LIST.map(({ id }) => id)).size, GAME_LIST.length);
+  for (const id of ['mangala', 'pentago', 'abluka', 'kulami', 'kure']) {
+    assert.ok(SCHOOL_GAME_IDS.some((branch) => branch === id));
+  }
+  for (const game of GAME_LIST) {
+    const path = game.imagePath.slice(1);
+    assert.ok(existsSync(path.startsWith('src/') ? path : 'public/' + path), game.label);
+  }
+});

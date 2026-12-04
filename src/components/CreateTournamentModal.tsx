@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, Shuffle, Trash2, Users, X } from 'lucide-react';
-import { GAME_LIST } from '../constants/games';
+import { GAME_LIST, PUZZLE_GAME_IDS, SCHOOL_GAME_IDS } from '../constants/games';
 import type {
   GameType,
   PlayerEntry,
@@ -53,6 +53,7 @@ export function CreateTournamentModal({
 }: CreateTournamentModalProps) {
   const [title, setTitle] = useState('');
   const [schoolOrClass, setSchoolOrClass] = useState('');
+  const [gameCategory, setGameCategory] = useState<'all' | 'school' | 'puzzles'>('all');
   const [gameType, setGameType] = useState<GameType>('mangala');
   const [customGameName, setCustomGameName] = useState('');
   const [format, setFormat] = useState<TournamentFormat>('swiss');
@@ -289,26 +290,37 @@ export function CreateTournamentModal({
 
           {/* 2. Game Selection */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
-              Zeka Oyunu Branşı
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-              {GAME_LIST.map((g) => {
+            <h3 id="game-branch-title" className="mb-2 text-base font-semibold text-slate-900">
+              Zekâ Oyunu Branşı
+            </h3>
+            <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Branş kategorisi">
+              {([
+                ['all', 'Tümü'], ['school', 'Okul oyunları'], ['puzzles', 'Bulmacalar'],
+              ] as const).map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={gameCategory === id} onClick={() => setGameCategory(id)}
+                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${gameCategory === id ? 'brand-action border-transparent' : 'border-slate-200 bg-white text-slate-700 hover:bg-sky-50'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="group" aria-labelledby="game-branch-title">
+              {GAME_LIST.filter(({ id }) => gameCategory === 'all' || (gameCategory === 'school' ? SCHOOL_GAME_IDS : PUZZLE_GAME_IDS).includes(id)).map((g) => {
                 const selected = gameType === g.id;
                 return (
                   <button
                     key={g.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => handleSelectGame(g.id)}
                     className={`text-left rounded-lg border overflow-hidden transition-colors cursor-pointer ${
                       selected
-                        ? 'border-blue-600 ring-2 ring-blue-600/20 bg-blue-50/30'
+                        ? 'border-[#781e48] ring-2 ring-[#781e48]/25 bg-rose-50'
                         : 'border-slate-200 hover:border-slate-300 bg-white'
                     }`}
                   >
-                    <GameThumbnail gameType={g.id} className="w-full aspect-[4/3]" />
+                    <GameThumbnail gameType={g.id} decorative className="w-full aspect-[16/10]" />
                     <div className="p-2.5">
-                      <div className="text-xs font-semibold text-slate-900 truncate">
+                      <div className="min-h-8 text-sm font-semibold leading-tight text-slate-900">
                         {g.label}
                       </div>
                     </div>
@@ -322,7 +334,7 @@ export function CreateTournamentModal({
                   type="text"
                   value={customGameName}
                   onChange={(e) => setCustomGameName(e.target.value)}
-                  placeholder="Oyun adını yazın (örn: Reversi, Abluka, Q-Bitz)"
+                  placeholder="Oyun adını yazın (örn. Tangram, Reversi)"
                   className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
               </div>

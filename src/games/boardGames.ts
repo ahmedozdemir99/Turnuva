@@ -1,7 +1,9 @@
 import { Chess, type Square } from 'chess.js';
 import { searchChess } from './chess/chessComputer';
+import { isTraditional, traditionalActions, traditionalComputer, traditionalPosition, type TraditionalGame } from './traditionalGames';
 
-export type BoardGame = 'chess' | 'mangala' | 'orbit' | 'path';
+type GridGame = 'mangala' | 'orbit' | 'path';
+export type BoardGame = 'chess' | GridGame | TraditionalGame;
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type Player = 0 | 1;
 export type Outcome = Player | 'draw' | null;
@@ -17,6 +19,7 @@ export interface BoardState {
 
 export const boardTitles: Record<BoardGame, string> = {
   chess: 'Satranç', mangala: 'Mangala', orbit: 'Döner Sıra', path: 'Yol Yarışı',
+  dama: 'Türk Daması', 'dokuz-tas': 'Dokuz Taş',
 };
 
 export function isBoardGame(value: unknown): value is BoardGame {
@@ -42,7 +45,7 @@ export function chessActions(game: Chess, square?: Square): string[] {
   return game.moves({ verbose: true, square }).map(({ from, to, promotion }) => from + to + (promotion ?? ''));
 }
 
-function initialBoard(game: Exclude<BoardGame, 'chess'>): BoardState {
+function initialBoard(game: GridGame): BoardState {
   return {
     cells: game === 'mangala' ? [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0] : Array(49).fill(0),
     turn: 0, outcome: null, pawns: [45, 3], walls: [6, 6],
@@ -124,7 +127,7 @@ function five(cells: number[], side: number) {
   });
 }
 
-export function boardActions(game: Exclude<BoardGame, 'chess'>, state: BoardState): number[] {
+export function boardActions(game: GridGame, state: BoardState): number[] {
   if (state.outcome !== null) return [];
   const { cells, turn, pawns, walls } = state;
   if (game === 'mangala') return pits(turn).filter((i) => cells[i] > 0);
@@ -147,7 +150,7 @@ export function boardActions(game: Exclude<BoardGame, 'chess'>, state: BoardStat
   }));
 }
 
-function advanceBoard(game: Exclude<BoardGame, 'chess'>, previous: BoardState, action: number): BoardState {
+function advanceBoard(game: GridGame, previous: BoardState, action: number): BoardState {
   const state = { ...previous, cells: previous.cells.slice(),
     pawns: [...previous.pawns] as [number, number], walls: [...previous.walls] as [number, number] };
   const { cells, turn, pawns, walls } = state;
@@ -177,7 +180,7 @@ function advanceBoard(game: Exclude<BoardGame, 'chess'>, previous: BoardState, a
   return state;
 }
 
-export function boardPosition(game: Exclude<BoardGame, 'chess'>, history: Action[]) {
+export function boardPosition(game: GridGame, history: Action[]) {
   return history.reduce<BoardState>((state, action) => advanceBoard(game, state, Number(action)), initialBoard(game));
 }
 
@@ -187,11 +190,15 @@ export function validTurn(game: BoardGame, history: Action[], player: Player, ac
     return player === (position.turn() === 'w' ? 0 : 1) &&
       typeof action === 'string' && chessActions(position).includes(action);
   }
+  if (isTraditional(game)) {
+    const position = traditionalPosition(game, history);
+    return position.turn === player && traditionalActions(game, position).includes(action as Action);
+  }
   const position = boardPosition(game, history);
   return position.turn === player && typeof action === 'number' && boardActions(game, position).includes(action);
 }
 
-function scoreBoard(game: Exclude<BoardGame, 'chess'>, state: BoardState, player: Player) {
+function scoreBoard(game: GridGame, state: BoardState, player: Player) {
   if (state.outcome !== null) return state.outcome === 'draw' ? 0 : state.outcome === player ? 10000 : -10000;
   if (game === 'mangala') return (state.cells[6] - state.cells[13]) * (player === 0 ? 1 : -1);
   if (game === 'path') return distance(state.cells, state.pawns[opponent(player)], opponent(player)) -
@@ -206,6 +213,7 @@ const random = <T,>(items: T[]): T | undefined => items[Math.floor(Math.random()
 export function computerAction(game: BoardGame, history: Action[], difficulty: Difficulty, timeLimit?: number): Action | undefined {
   if (game === 'chess') return searchChess(chessPosition(history), difficulty, timeLimit).move;
 
+  if (isTraditional(game)) return traditionalComputer(game, traditionalPosition(game, history), difficulty);
   const state = boardPosition(game, history);
   const moves = boardActions(game, state);
   if (difficulty === 'easy') return random(moves);

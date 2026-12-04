@@ -7,30 +7,30 @@ interface GameThumbnailProps {
   gameType: GameType;
   customGameName?: string;
   className?: string;
+  decorative?: boolean;
 }
 
 export function GameThumbnail({
   gameType,
   customGameName,
   className = 'w-full aspect-[4/3]',
+  decorative = false,
 }: GameThumbnailProps) {
-  const [hasError, setHasError] = useState(false);
+  const [failedSource, setFailedSource] = useState<string>();
   const meta = GAMES[gameType];
   const label = getGameLabel(gameType, customGameName);
 
-  if (!meta.imagePath || hasError) {
+  if (failedSource === meta.imagePath) {
     return (
       <div
         className={`${className} relative overflow-hidden bg-slate-100 border-b border-slate-200 flex flex-col items-center justify-center p-4 text-slate-600`}
-        aria-label={label}
+        aria-hidden={decorative || undefined}
+        aria-label={decorative ? undefined : label}
       >
         <div className="w-11 h-11 rounded-lg bg-white border border-slate-200 flex items-center justify-center mb-2">
           <Grid2X2 className="w-5 h-5 text-slate-700" />
         </div>
-        <span className="text-sm font-semibold text-slate-800">{label}</span>
-        <span className="text-xs text-slate-500 mt-0.5 text-center line-clamp-1">
-          {meta.shortDesc}
-        </span>
+        {!decorative && <span className="text-sm font-semibold text-slate-800">{label}</span>}
       </div>
     );
   }
@@ -39,9 +39,11 @@ export function GameThumbnail({
     <div className={`${className} relative overflow-hidden bg-slate-100`}>
       <img
         src={meta.imagePath}
-        alt={`${label} tahtası`}
+        alt={decorative ? '' : `${label} görseli`}
+        loading="lazy"
+        decoding="async"
         referrerPolicy="no-referrer"
-        onError={() => setHasError(true)}
+        onError={() => setFailedSource(meta.imagePath)}
         className="w-full h-full object-cover"
       />
     </div>

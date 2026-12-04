@@ -1,20 +1,24 @@
 import { useState } from 'react';
-import { BrickWall, Calculator, Dices, Gamepad2, Grid2X2, LayoutGrid, Puzzle, Route, Swords, Type } from 'lucide-react';
+import { BrickWall, Calculator, Dices, Gamepad2, Grid2X2, Layers2, CircleDot, LayoutGrid, Puzzle, Route, Swords, Type } from 'lucide-react';
 import { BoardDesk } from './BoardDesk';
+import { GameThumbnail } from '../components/GameThumbnail';
+import type { GameType } from '../types/tournament';
 import { PuzzleDesk, RebusDesk } from './PuzzleDesk';
 import { isBoardGame, type BoardGame, type Difficulty } from './boardGames';
 import type { PuzzleKind } from './puzzles';
 
 const catalog = [
-  { id: 'chess', name: 'Satranç', icon: Swords, tone: 'violet' },
-  { id: 'mangala', name: 'Mangala', icon: Dices, tone: 'amber' },
-  { id: 'orbit', name: 'Döner Sıra', icon: Grid2X2, tone: 'rose' },
-  { id: 'path', name: 'Yol Yarışı', icon: Route, tone: 'sky' },
-  { id: 'sudoku', name: 'Sudoku', icon: LayoutGrid, tone: 'teal' },
-  { id: 'kendoku', name: 'Kendoku', icon: Calculator, tone: 'indigo' },
-  { id: 'apartman', name: 'Apartmanlar', icon: BrickWall, tone: 'orange' },
-  { id: 'rebus', name: 'Resfebe', icon: Type, tone: 'pink' },
-] satisfies { id: BoardGame | PuzzleKind | 'rebus'; name: string; icon: typeof Puzzle; tone: string }[];
+  { id: 'chess', photo: 'satranc', name: 'Satranç', icon: Swords, tone: 'violet' },
+  { id: 'mangala', photo: 'mangala', name: 'Mangala', icon: Dices, tone: 'amber' },
+  { id: 'dama', photo: 'dama', name: 'Türk Daması', icon: Layers2, tone: 'sky' },
+  { id: 'dokuz-tas', photo: 'dokuz-tas', name: 'Dokuz Taş', icon: CircleDot, tone: 'pink' },
+  { id: 'orbit', photo: 'doner-sira', name: 'Döner Sıra', icon: Grid2X2, tone: 'rose' },
+  { id: 'path', photo: 'yol-yarisi', name: 'Yol Yarışı', icon: Route, tone: 'sky' },
+  { id: 'sudoku', photo: 'sudoku', name: 'Sudoku', icon: LayoutGrid, tone: 'teal' },
+  { id: 'kendoku', photo: 'kendoku', name: 'Kendoku', icon: Calculator, tone: 'indigo' },
+  { id: 'apartman', photo: 'apartman', name: 'Apartmanlar', icon: BrickWall, tone: 'orange' },
+  { id: 'rebus', photo: 'resfebe', name: 'Resfebe', icon: Type, tone: 'pink' },
+] satisfies { id: BoardGame | PuzzleKind | 'rebus'; name: string; icon: typeof Puzzle; tone: string; photo: GameType }[];
 type Game = typeof catalog[number]['id'];
 
 const chessLevels: Record<Difficulty, string> = {
@@ -39,12 +43,10 @@ export function GameHall({ invitation }: { invitation: string }) {
       </span>
     </div>
     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="group" aria-label="Oyun seçimi">
-      {catalog.map(({ id, name, icon: GameIcon, tone }) =>
+      {catalog.map(({ id, name, photo, tone }) =>
         <button type="button" aria-pressed={game === id} key={id} onClick={() => select(id)} data-tone={tone}
           className="game-choice flex min-h-15 items-center gap-2 rounded-xl border p-2 text-left text-sm font-bold sm:gap-3 sm:p-3">
-          <span className="game-icon grid size-9 shrink-0 place-items-center rounded-lg sm:size-10">
-            <GameIcon className="size-5" aria-hidden="true" />
-          </span>
+          <GameThumbnail gameType={photo} decorative className="size-10 shrink-0 rounded-lg sm:size-12" />
           <span>{name}</span>
         </button>)}
     </div>

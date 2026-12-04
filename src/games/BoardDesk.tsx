@@ -5,6 +5,8 @@ import {
   boardActions, boardPosition, boardTitles, chessActions, chessOutcome, chessPosition, computerAction,
   type Action, type BoardGame, type Difficulty, type Player,
 } from './boardGames';
+import { isTraditional, traditionalPosition } from './traditionalGames';
+import { TraditionalBoard } from './TraditionalBoard';
 import { useGameRoom } from './useGameRoom';
 import { ChessBoard } from './chess/ChessBoard';
 import { ChessPiece, pieceNames } from './chess/ChessPiece';
@@ -15,6 +17,8 @@ export const secondaryButton = 'rounded-lg border border-indigo-200 bg-white px-
 const instructions: Record<BoardGame, string> = {
   chess: 'Taşa, ardından gideceği kareye dokunun. Piyon son sıraya ulaşınca terfi edeceği taşı seçin.',
   mangala: 'Taş dağıtmak için kendi kuyularınızdan birini seçin. Hazinenizde daha çok taş biriktirmeye çalışın. Bir oyun tek set sürer.',
+  dama: 'Taşınızı yatay veya ileri oynatın. En çok taşı alabileceğiniz hamleyi seçmeniz gerekir. Son sıraya ulaşan taş dama olur.',
+  'dokuz-tas': 'Sırayla birer taş yerleştirin. Aynı çizgide üç taş dizince rakipten bir taş alın. Yerleştirme bitince taşları komşu noktalara taşıyın. Üç taşı kalan oyuncu boş noktalara sıçrayabilir.',
   orbit: 'Boş kareye taş koyun. Satırınız bir kare döner. Mavi sağa, bordo sola kaydırır. Yatay, dikey veya çapraz beşli sıra kazanır.',
   path: 'Piyonunuzu bir kare ilerletin veya bir engel koyun. Karşı piyon önünüzdeyse üzerinden atlayın. Her oyuncunun altı engeli var. Her iki tarafın da yolu açık kalmalı. Karşı sıraya ilk ulaşan kazanır.',
 };
@@ -40,11 +44,13 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
   const game = mode === 'online' ? online.session?.game ?? selectedGame : selectedGame;
   const side = room ? online.session?.side ?? 0 : 0;
   const moves = room?.moves ?? localMoves;
-  const position = useMemo(() => game === 'chess' ? chessPosition(moves) : boardPosition(game, moves), [game, moves]);
+  const position = useMemo(() => game === 'chess' ? chessPosition(moves) :
+    isTraditional(game) ? traditionalPosition(game, moves) : boardPosition(game, moves), [game, moves]);
   const chess = 'board' in position ? position : null;
-  const board = 'cells' in position ? position : null;
-  const result = chess ? chessOutcome(chess) : board!.outcome;
-  const turn = chess ? chess.turn() === 'w' ? 0 : 1 : board!.turn;
+  const board = 'walls' in position ? position : null;
+  const traditional = 'reserves' in position ? position : null;
+  const result = 'outcome' in position ? position.outcome : chessOutcome(position);
+  const turn = 'outcome' in position ? position.turn : position.turn() === 'w' ? 0 : 1;
   const canPlay = result === null && turn === side && (mode === 'solo' || Boolean(room?.ready && !online.busy && !online.connectionError));
 
   useEffect(() => {
@@ -101,7 +107,7 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
     setFrom(chess.get(square)?.color === chess.turn() ? square : null);
   }
 
-  const validMoves = board ? boardActions(game as Exclude<BoardGame, 'chess'>, board) : [];
+  const validMoves = board && game !== 'chess' && !isTraditional(game) ? boardActions(game, board) : [];
   const destinations = from && chess ? chessActions(chess, from).map((move) => move.slice(2, 4)) : [];
   const waiting = mode === 'online' && !room?.ready;
   const status = room && waiting ? 'Oda hazır. İkinci oyuncu bekleniyor.' :
@@ -166,6 +172,7 @@ export function BoardDesk({ selectedGame, difficulty, invitation }: {
         <p className="max-w-xl text-sm text-slate-600">{instructions[game]}</p>
         <p role="status" className="text-base font-semibold text-slate-900">{status}</p>
       </>}
+      {traditional && isTraditional(game) && <TraditionalBoard key={room?.code ?? mode} game={game} position={traditional} side={side} canPlay={canPlay} onPlay={play} />}
       {board && game === 'mangala' && <div className="max-w-xl space-y-2 rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-100 to-orange-200 p-3 shadow-inner" aria-label="Mangala tahtası">
         {([side === 0 ? 1 : 0, side] as Player[]).map((row) => {
           const indices = row === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12];
