@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { Chess, type PieceSymbol, type Square } from 'chess.js';
 import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Lightbulb, RotateCcw } from 'lucide-react';
 import { chessActions } from '../boardGames';
@@ -35,6 +35,8 @@ function readProgress(): string[] {
 
 export function ChessAcademy({ settings, onBack }: { settings: ChessSettingsState; onBack: () => void }) {
   const title = useRef<HTMLHeadingElement>(null);
+  const boardArea = useRef<HTMLDivElement>(null);
+  const focusNextBoard = useRef(false);
   useEffect(() => { title.current?.focus(); }, []);
   const [completed, setCompleted] = useState(readProgress);
   const [topicFilter, setTopicFilter] = useState<'Tümü' | LessonTopic>('Tümü');
@@ -43,6 +45,12 @@ export function ChessAcademy({ settings, onBack }: { settings: ChessSettingsStat
     return next === -1 ? 0 : next;
   });
   const lesson = lessons[index];
+
+  useEffect(() => {
+    if (!focusNextBoard.current) return;
+    focusNextBoard.current = false;
+    boardArea.current?.focus();
+  }, [index]);
 
   const visibleLessons = useMemo(
     () =>
@@ -196,18 +204,23 @@ export function ChessAcademy({ settings, onBack }: { settings: ChessSettingsStat
         total={lessons.length}
         lesson={lesson}
         settings={settings}
+        boardAreaRef={boardArea}
         onComplete={finish}
-        onNext={index < lessons.length - 1 ? () => setIndex(index + 1) : undefined}
+        onNext={index < lessons.length - 1 ? () => {
+          focusNextBoard.current = true;
+          setIndex(index + 1);
+        } : undefined}
       />
     </section>
   );
 }
 
-function LessonDesk({ number, total, lesson, settings, onComplete, onNext }: {
+function LessonDesk({ number, total, lesson, settings, boardAreaRef, onComplete, onNext }: {
   number: number;
   total: number;
   lesson: Lesson;
   settings: ChessSettingsState;
+  boardAreaRef: Ref<HTMLDivElement>;
   onComplete: () => void;
   onNext?: () => void;
 }) {
@@ -273,7 +286,9 @@ function LessonDesk({ number, total, lesson, settings, onComplete, onNext }: {
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div
-        className="min-w-0 space-y-3"
+        ref={boardAreaRef}
+        tabIndex={-1}
+        className="min-w-0 scroll-mt-4 space-y-3 rounded-xl focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:outline-none"
         onPointerDownCapture={() => { if (audio.enabled) void audio.unlock(); }}
         onKeyDownCapture={() => { if (audio.enabled) void audio.unlock(); }}
       >
@@ -291,6 +306,11 @@ function LessonDesk({ number, total, lesson, settings, onComplete, onNext }: {
           playSound={audio.play}
           preferences={preferences}
         />
+        {done && onNext && (
+          <button type="button" className={`${primaryButton} w-full max-w-[37rem]`} onClick={onNext}>
+            Sıradaki derse geç <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+          </button>
+        )}
         {promotions.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 p-2.5" aria-label="Piyon terfisi" role="group">
             {promotions.map(move => (
@@ -321,7 +341,6 @@ function LessonDesk({ number, total, lesson, settings, onComplete, onNext }: {
           <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-emerald-950" role="status">
             <p className="flex items-center gap-2 font-semibold"><Check className="size-4 shrink-0" aria-hidden="true" /> Ders tamamlandı</p>
             <p className="text-sm leading-relaxed">{lesson.takeaway}</p>
-            {onNext && <button type="button" className={primaryButton} onClick={onNext}>Sıradaki derse geç</button>}
           </div>
         ) : (
           <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3.5 text-sky-950">
