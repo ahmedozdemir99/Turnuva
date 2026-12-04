@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { ChessPreferences } from './chessPreferences';
 import type { Color, PieceSymbol } from 'chess.js';
 
 export const pieceNames: Record<PieceSymbol, string> = {
@@ -23,11 +24,28 @@ const detailing: Partial<Record<PieceSymbol, string>> = {
   p: 'M31 30h10',
 };
 
-export function ChessPiece({ type, color }: { type: PieceSymbol; color: Color }) {
+const glyph: Record<PieceSymbol, string> = { k: 'Ş', q: 'V', r: 'K', b: 'F', n: 'A', p: 'P' };
+const geometric: Record<PieceSymbol, string> = {
+  k: 'M30 8h12v12h12v10H42v7l8 13H22l8-13v-7H18V20h12Z',
+  q: 'M13 13l11 9 12-16 12 16 11-9-9 35H22Z',
+  r: 'M17 10h8v8h7v-8h8v8h7v-8h8v18l-7 5v15H24V33l-7-5Z',
+  n: 'M16 48l6-16 14-9-13 4-9-4 13-15 16 2 13 13v25Z',
+  b: 'M36 5l16 17-8 10v7l8 9H20l8-9v-7l-8-10Z',
+  p: 'M36 9l12 8v11l-6 6 9 14H21l9-14-6-6V17Z',
+};
+
+export function ChessPiece({ type, color, style = 'carved' }: { type: PieceSymbol; color: Color; style?: ChessPreferences['pieces'] }) {
   const gradient = useId();
   const ivory = color === 'w';
   const edge = ivory ? '#5c412b' : '#101a2a';
   const detail = ivory ? '#997656' : '#94a4a8';
+
+  if (style === 'letters') return <span aria-hidden="true" className="chess-letter-token" data-side={color}>{glyph[type]}</span>;
+  if (style === 'geometric') return <svg aria-hidden="true" focusable="false" viewBox="0 0 72 64" className="chess-piece-art">
+    <path d={geometric[type]} fill={ivory ? '#f9fcff' : '#233250'} stroke={ivory ? '#607290' : '#b2c5ec'} strokeWidth="2.5" strokeLinejoin="round" />
+    <path d="M17 53h38v5H17Z" fill={ivory ? '#e4edff' : '#233250'} stroke={ivory ? '#607290' : '#b2c5ec'} strokeWidth="2" strokeLinejoin="round" />
+    {type === 'b' && <path d="m34 25 6-10" stroke={ivory ? '#607290' : '#b2c5ec'} strokeWidth="2.5" strokeLinecap="round" />}
+  </svg>;
 
   return <svg aria-hidden="true" focusable="false" viewBox="0 0 72 64" className={`chess-piece-art${ivory ? '' : ' chess-piece-dark'}`}>
     <defs>

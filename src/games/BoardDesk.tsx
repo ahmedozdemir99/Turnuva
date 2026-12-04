@@ -13,6 +13,9 @@ import { isTraditional } from './traditionalGames';
 import { TraditionalBoard } from './TraditionalBoard';
 import { useGameRoom } from './useGameRoom';
 import { ChessBoard } from './chess/ChessBoard';
+import { ChessNotation } from './chess/ChessNotation';
+import { ChessSettings } from './chess/ChessSettings';
+import type { ChessSettingsState } from './chess/chessPreferences';
 import { ChessPiece, pieceNames } from './chess/ChessPiece';
 import { useChessAudio } from './chess/useChessAudio';
 
@@ -35,11 +38,11 @@ function playerName(game: BoardGame, side: Player) {
   return game === 'chess' ? side === 0 ? 'Beyaz' : 'Siyah' : side === 0 ? 'Mavi' : 'Bordo';
 }
 
-export function BoardDesk({ selectedGame, difficulty, invitation, onResult }: {
-  selectedGame: BoardGame; difficulty: Difficulty; invitation: string; onResult?: (result: GameResult) => void;
+export function BoardDesk({ selectedGame, difficulty, invitation, onResult, chessSettings }: {
+  selectedGame: BoardGame; difficulty: Difficulty; invitation: string; onResult?: (result: GameResult) => void; chessSettings: ChessSettingsState;
 }) {
   const online = useGameRoom();
-  const audio = useChessAudio();
+  const audio = useChessAudio(chessSettings.preferences);
   const [soloId, setSoloId] = useState(newResultId);
   const [mode, setMode] = useState<'solo' | 'online'>(() => invitation || online.session ? 'online' : 'solo');
   const [localMoves, setLocalMoves] = useState<Action[]>([]);
@@ -140,7 +143,10 @@ export function BoardDesk({ selectedGame, difficulty, invitation, onResult }: {
       {mode === 'solo' && (chess
         ? <button type="button" aria-label="Yeniden başlat" title="Yeniden başlat" className={secondaryButton} onClick={reset}><RotateCcw className="size-5" aria-hidden="true" /></button>
         : <button type="button" className={secondaryButton} onClick={reset}>Yeniden başlat</button>)}
-      {chess && <button type="button" aria-pressed={audio.enabled} aria-label="Oyun sesi" title={audio.enabled ? 'Sesi kapat' : 'Sesi aç'} className={secondaryButton} onClick={audio.toggle}>
+      {chess && <button type="button" aria-pressed={audio.enabled} aria-label="Oyun sesi" title={audio.enabled ? 'Sesi kapat' : 'Sesi aç'} className={secondaryButton} onClick={() => {
+        if (chessSettings.preferences.muted) void audio.unlock();
+        chessSettings.update('muted', !chessSettings.preferences.muted);
+      }}>
         {audio.enabled ? <Volume2 className="size-5" aria-hidden="true" /> : <VolumeX className="size-5" aria-hidden="true" />}
       </button>}
     </div>
@@ -187,16 +193,18 @@ export function BoardDesk({ selectedGame, difficulty, invitation, onResult }: {
       {chess ? <>
         <ChessBoard key={room?.code ?? mode} position={chess} moveCount={moves.length} side={side}
           selected={from} destinations={destinations} canPlay={canPlay && !promotion.length}
-          status={status} finished={result !== null} onSquare={clickSquare} playSound={audio.play} />
+          status={status} finished={result !== null} onSquare={clickSquare} playSound={audio.play} preferences={chessSettings.preferences} />
         {promotion.length > 0 && <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Piyon terfisi">
           {promotion.map((move) => {
             const type = move[4] as PieceSymbol;
             return <button type="button" key={move} className={`${secondaryButton} flex items-center gap-1.5 py-1.5`} onClick={() => play(move)}>
-              <span className="chess-promotion-piece"><ChessPiece type={type} color={chess.turn()} /></span>{pieceNames[type]}
+              <span className="chess-promotion-piece"><ChessPiece type={type} color={chess.turn()} style={chessSettings.preferences.pieces} /></span>{pieceNames[type]}
             </button>;
           })}
           <button type="button" className={secondaryButton} onClick={() => { setPromotion([]); setFrom(null); }}>İptal</button>
         </div>}
+        <ChessNotation position={chess} />
+        <ChessSettings {...chessSettings} />
         <p className="max-w-xl text-sm text-slate-600">{instructions.chess}</p>
       </> : <>
         <p className="max-w-xl text-sm text-slate-600">{instructions[game]}</p>

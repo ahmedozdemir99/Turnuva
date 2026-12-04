@@ -1,8 +1,9 @@
 import type { Difficulty } from './boardGames';
+import { originalRebuses } from './originalRebuses';
 
-interface RebusCard {
+export interface RebusCard {
   id: string;
-  page: 6 | 7;
+  page?: 6 | 7;
   answer: string;
   alternatives?: string[];
   alt: string;
@@ -42,6 +43,7 @@ export const rebuses: Record<Difficulty, RebusCard[]> = {
       approach: 'Kartpostalı kısaltarak ikinci sözcüğü oluştur.',
       explanation: 'SES + KART → SES KARTI.',
     },
+    ...originalRebuses.easy,
   ],
   normal: [
     {
@@ -72,6 +74,7 @@ export const rebuses: Record<Difficulty, RebusCard[]> = {
       approach: 'Son iki parçadaki E harfini bir kez oku.',
       explanation: 'TAB + LE + ET birleşirken ortak E sesi bir kez okunur → TABLET.',
     },
+    ...originalRebuses.normal,
   ],
   hard: [
     {
@@ -104,6 +107,7 @@ export const rebuses: Record<Difficulty, RebusCard[]> = {
       approach: 'Ters okunan ilk sözcüğe P’yi ve yuvarlak nesnenin adını ekle.',
       explanation: 'EL tersten LE olur. LE + P + TOP, kaynakta LEPTOP yazımını verir. Yaygın yazım LAPTOP’tur.',
     },
+    ...originalRebuses.hard,
   ],
 };
 

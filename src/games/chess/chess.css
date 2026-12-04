@@ -254,3 +254,47 @@
 .chess-square[data-dark="true"] .chess-piece-dark {
   filter: drop-shadow(0 0 1px #d4e9ff) drop-shadow(0 3px 2px #200c22aa);
 }
+
+[data-board-theme="ceviz"] {
+  --board-light: #efd8aa;
+  --board-light-edge: #dfbc8b;
+  --board-dark: #a7744b;
+  --board-dark-edge: #805035;
+}
+[data-board-theme="gece"] {
+  --board-light: #c1d1e9;
+  --board-light-edge: #9fafce;
+  --board-dark: #4a557e;
+  --board-dark-edge: #323957;
+}
+[data-board-theme="adacayi"] {
+  --board-light: #e9eed0;
+  --board-light-edge: #c8d5a4;
+  --board-dark: #657d5f;
+  --board-dark-edge: #465b43;
+}
+.chess-square {
+  background: linear-gradient(140deg, var(--board-light, #bde6ff), var(--board-light-edge, #82bdea));
+}
+.chess-square[data-dark="true"] {
+  background: linear-gradient(140deg, var(--board-dark, #9c365e), var(--board-dark-edge, #681c43));
+}
+.chess-letter-token {
+  display: grid;
+  place-items: center;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff8e8;
+  color: #271736;
+  border: 2px solid #715338;
+  box-shadow: 0 2px 4px #1b152660;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 800;
+  font-size: clamp(.6rem, 2.8vw, 1.35rem);
+}
+.chess-letter-token[data-side="b"] {
+  background: #222646;
+  color: #f2f4ff;
+  border-color: #aeb7df;
+}

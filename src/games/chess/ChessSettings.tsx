@@ -1,0 +1,58 @@
+import { Settings2 } from 'lucide-react';
+import { ChessPiece } from './ChessPiece';
+import { chessBoards, chessMotion, chessPieces, chessSounds, type ChessSettingsState } from './chessPreferences';
+import { useChessAudio } from './useChessAudio';
+
+export function ChessSettings({ preferences, update }: ChessSettingsState) {
+  const audio = useChessAudio(preferences);
+  const selectClass = 'min-w-0 rounded-lg border border-indigo-200 bg-white px-3 py-2 font-normal';
+  return <details className="max-w-[37rem] rounded-xl border border-indigo-200 bg-white text-slate-900">
+    <summary className="cursor-pointer list-none rounded-xl px-4 py-3 text-sm font-semibold text-indigo-950">
+      <span className="inline-flex items-center gap-2"><Settings2 className="size-4" aria-hidden="true" /> Tahta, taş ve ses ayarları</span>
+    </summary>
+    <div className="space-y-4 border-t border-indigo-100 px-4 py-4">
+      <div className="grid grid-cols-2 gap-3">
+        <label className="grid min-w-0 gap-1 text-sm font-semibold">Tahta
+          <select className={selectClass} aria-label="Tahta" value={preferences.board} onChange={e => update('board', e.target.value as keyof typeof chessBoards)}>
+            {Object.entries(chessBoards).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1 text-sm font-semibold">Taşlar
+          <select className={selectClass} aria-label="Taşlar" value={preferences.pieces} onChange={e => update('pieces', e.target.value as keyof typeof chessPieces)}>
+            {Object.entries(chessPieces).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1 text-sm font-semibold">Hamle animasyonu
+          <select className={selectClass} aria-label="Hamle animasyonu" value={preferences.motion} onChange={e => update('motion', e.target.value as keyof typeof chessMotion)}>
+            {Object.entries(chessMotion).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1 text-sm font-semibold">Ses teması
+          <select className={selectClass} aria-label="Ses teması" value={preferences.sound} onChange={e => update('sound', e.target.value as keyof typeof chessSounds)}>
+            {Object.entries(chessSounds).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+          </select>
+        </label>
+      </div>
+      <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+        Ses düzeyi <input type="range" min={0} max={100} step={5} value={preferences.volume} onChange={e => update('volume', Number(e.target.value))} />
+      </label>
+      <div className="flex flex-wrap gap-x-4 gap-y-3 text-sm">
+        <label className="inline-flex items-center gap-2"><input type="checkbox" checked={!preferences.muted} onChange={e => update('muted', !e.target.checked)} /> Sesi aç</label>
+        <label className="inline-flex items-center gap-2"><input type="checkbox" checked={preferences.effects} onChange={e => update('effects', e.target.checked)} /> Özel efektler</label>
+        <label className="inline-flex items-center gap-2"><input type="checkbox" checked={preferences.coordinates} onChange={e => update('coordinates', e.target.checked)} /> Koordinatlar</label>
+        <label className="inline-flex items-center gap-2"><input type="checkbox" checked={preferences.targets} onChange={e => update('targets', e.target.checked)} /> Hamle işaretleri</label>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div aria-hidden="true" className="grid grid-cols-5 overflow-hidden rounded-md" data-board-theme={preferences.board}>
+          {(['k', 'q', 'r', 'b', 'n'] as const).map((piece, i) =>
+            <span key={piece} data-dark={i % 2 === 1} className="chess-square grid size-10 place-items-center">
+              <ChessPiece type={piece} color={i % 2 ? 'b' : 'w'} style={preferences.pieces} />
+            </span>)}
+        </div>
+        <button type="button" disabled={preferences.muted || !preferences.volume}
+          className="rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-semibold text-indigo-950 disabled:opacity-50"
+          onClick={() => { void audio.unlock()?.then(() => audio.play('castle')); }}>Sesi dene</button>
+      </div>
+    </div>
+  </details>;
+}

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { ChessMoment } from './chessMoments';
 
-const preference = 'zekalig_chess_sound';
+import type { ChessPreferences } from './chessPreferences';
 export type ChessSound = 'move' | 'capture' | 'check' | ChessMoment;
 
 function woodenTap(context: AudioContext, output: GainNode, start: number, weight: number) {
@@ -39,11 +39,8 @@ function chime(context: AudioContext, output: GainNode, start: number, frequency
   note.stop(start + 0.25);
 }
 
-export function useChessAudio() {
-  const [enabled, setEnabled] = useState(() => {
-    try { return localStorage.getItem(preference) !== 'off'; }
-    catch { return true; }
-  });
+export function useChessAudio({ muted, sound: theme, volume }: ChessPreferences) {
+  const enabled = !muted && volume > 0;
   const context = useRef<AudioContext | null>(null);
   const master = useRef<GainNode | null>(null);
 
@@ -56,7 +53,7 @@ export function useChessAudio() {
         master.current = gain;
         context.current = audio;
       }
-      if (context.current.state !== 'running') void context.current.resume().catch(() => {});
+      return context.current.resume().catch(() => {});
     } catch {
       // The game remains playable when audio is unavailable.
     }
@@ -71,30 +68,31 @@ export function useChessAudio() {
     };
   }, []);
 
-  function toggle() {
-    const next = !enabled;
-    setEnabled(next);
-    try { localStorage.setItem(preference, next ? 'on' : 'off'); }
-    catch { /* The preference is still applied on this page. */ }
-    if (next) unlock();
-    if (master.current) master.current.gain.value = next ? 1 : 0;
-  }
+  useEffect(() => {
+    if (master.current) master.current.gain.value = enabled ? volume / 100 : 0;
+  }, [enabled, volume]);
 
   const play = useCallback((sound: ChessSound, delay = 0, captured = false) => {
     const audio = context.current;
     const output = master.current;
     if (!enabled || !audio || !output || audio.state !== 'running') return;
     const start = audio.currentTime + delay;
-    woodenTap(audio, output, start, captured || sound === 'capture' ? 1.2 : 1);
-    if (sound === 'capture' || captured) woodenTap(audio, output, start + 0.043, 1);
-    if (sound === 'castle') woodenTap(audio, output, start + 0.087, 1.2);
+    output.gain.value = volume / 100;
+    const isCapture = captured || sound === 'capture';
+    const tap = (when: number, heavy: boolean) => {
+      if (theme === 'wood') woodenTap(audio, output, when, heavy ? 1.2 : 1);
+      else chime(audio, output, when, theme === 'soft' ? (heavy ? 195 : 260) : (heavy ? 415 : 622), theme === 'soft' ? .027 : .05);
+    };
+    tap(start, isCapture);
+    if (isCapture) tap(start + 0.043, false);
+    if (sound === 'castle') tap(start + 0.087, true);
     const notes: Partial<Record<ChessSound, number[]>> = {
       check: [520], queen: [523.25, 659.25, 783.99], 'en-passant': [410, 330],
       mate: [392, 523.25, 659.25, 783.99], draw: [493.88, 440, 369.99],
     };
     notes[sound]?.forEach((frequency, i) =>
-      chime(audio, output, start + 0.04 + i * 0.092, frequency, i === 0 ? 0.046 : 0.036));
-  }, [enabled]);
+      chime(audio, output, start + 0.04 + i * 0.092, frequency, (i === 0 ? 0.046 : 0.036) * (theme === 'soft' ? .45 : 1)));
+  }, [enabled, theme, volume]);
 
-  return { enabled, unlock, toggle, play };
+  return { enabled, unlock, play };
 }

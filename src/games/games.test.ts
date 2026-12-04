@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { lessonPosition, lessons } from './chess/chessLessons';
 import { searchChess } from './chess/chessComputer';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -230,15 +231,16 @@ test('every tournament branch has a local image and appears once', async () => {
   }
 });
 
-test('published rebuses have real image files, distinct answers and accessible input matching', async () => {
+test('published and original rebuses have real image files, distinct answers and accessible input matching', async () => {
   const { existsSync } = await import('node:fs');
   const cards = Object.values(rebuses).flat();
-  assert.equal(cards.length, 11);
+  assert.equal(cards.length, 23);
+  assert.equal(cards.filter(card => card.page !== undefined).length, 11);
   assert.equal(new Set(cards.map(({ id }) => id)).size, cards.length);
   assert.equal(new Set(cards.map(({ answer }) => normalizeAnswer(answer))).size, cards.length);
   for (const card of cards) {
     assert.ok(existsSync(`public/games/resfebe/${card.id}.webp`), card.id);
-    assert.ok(card.page === 6 || card.page === 7);
+    assert.ok(card.page === undefined || card.page === 6 || card.page === 7);
     assert.ok(card.alt && card.hint && card.approach && card.explanation);
     assert.ok(matchesRebusAnswer(card, card.answer));
     assert.equal(matchesRebusAnswer(card, ''), false);
@@ -315,4 +317,24 @@ test('every named game has illustrated instructions and a local MP4 walkthrough'
     assert.ok(guide.steps.every(Boolean));
     assert.equal(readFileSync(`public/games/guides/${id}.mp4`).toString('ascii', 4, 8), 'ftyp');
   }
+});
+
+test('academy lessons progress through valid study positions and demonstrate their stated tactics', () => {
+  assert.equal(lessons.length, 17);
+  assert.equal(new Set(lessons.map(lesson => lesson.id)).size, lessons.length);
+  for (const lesson of lessons) {
+    assert.equal(lesson.line.length, lesson.prompts.length * 2 - 1);
+    assert.ok(lesson.concept && lesson.takeaway);
+    assert.doesNotThrow(() => lessonPosition(lesson, lesson.line.length), lesson.id);
+  }
+  const byId = (id: string) => lessons.find(lesson => lesson.id === id)!;
+  const after = (id: string) => lessonPosition(byId(id), byId(id).line.length);
+  for (const mate of ['arka-sira', 'kale-mati', 'pat']) assert.ok(after(mate).isCheckmate(), mate);
+  assert.equal(after('gecerek-alma').get('d5'), undefined);
+  assert.equal(after('terfi').get('a8')?.type, 'q');
+  assert.equal(after('rok').get('f1')?.type, 'r');
+  assert.equal(lessonPosition(byId('sicilya')).turn(), 'b');
+  const stalemate = lessonPosition(byId('pat'));
+  stalemate.move('Qe6');
+  assert.ok(stalemate.isStalemate());
 });

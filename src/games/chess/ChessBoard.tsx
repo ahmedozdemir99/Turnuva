@@ -2,9 +2,11 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Chess, Square } from 'chess.js';
 import { Crown, Equal, Footprints, Shield, Trophy } from 'lucide-react';
 import type { Player } from '../boardGames';
+import { turkishNotation } from './ChessNotation';
 import { ChessPiece, pieceNames } from './ChessPiece';
 import { capturedSquare, castleRook, chessMoments } from './chessMoments';
 import type { ChessSound } from './useChessAudio';
+import { defaultChessPreferences, type ChessPreferences } from './chessPreferences';
 import './chess.css';
 
 function offset(from: Square, to: Square, side: Player) {
@@ -37,7 +39,7 @@ const arrowSteps: Record<string, [number, number]> = {
   ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0],
 };
 
-export function ChessBoard({ position, moveCount, side, selected, destinations, canPlay, status, finished, onSquare, playSound }: {
+export function ChessBoard({ position, moveCount, side, selected, destinations, canPlay, status, finished, onSquare, playSound, preferences = defaultChessPreferences }: {
   position: Chess;
   moveCount: number;
   side: Player;
@@ -48,6 +50,7 @@ export function ChessBoard({ position, moveCount, side, selected, destinations, 
   finished: boolean;
   onSquare: (square: Square) => void;
   playSound: (sound: ChessSound, delay: number, captured: boolean) => void;
+  preferences?: ChessPreferences;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const previousCount = useRef(moveCount);
@@ -68,7 +71,7 @@ export function ChessBoard({ position, moveCount, side, selected, destinations, 
     previousCount.current = moveCount;
     if (!advanced || !lastMove || !frame.current) return;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const duration = reduceMotion ? 0 : 240;
+    const duration = reduceMotion || preferences.motion === 'none' ? 0 : preferences.motion === 'fast' ? 115 : 240;
     const board = frame.current;
     const motions: (Animation | undefined)[] = [];
     if (duration) {
@@ -94,10 +97,10 @@ export function ChessBoard({ position, moveCount, side, selected, destinations, 
           { duration: 265, delay: lastMove.isEnPassant() ? 90 : 0, fill: 'backwards', easing: 'ease-out' },
         ));
       }
-      const arrival = board.querySelector(`[data-square="${lastMove.to}"] .chess-arrival`);
-      motions.push(arrival?.animate?.([{ opacity: 0.8, scale: '0.7' }, { opacity: 0, scale: '1.25' }],
-        { duration: 305, delay: 130, easing: 'ease-out' }));
-      for (const { kind } of moments) {
+      const arrival = preferences.effects && board.querySelector(`[data-square="${lastMove.to}"] .chess-arrival`);
+      motions.push(arrival ? arrival.animate?.([{ opacity: 0.8, scale: '0.7' }, { opacity: 0, scale: '1.25' }],
+        { duration: 305, delay: 130, easing: 'ease-out' }) : undefined);
+      for (const { kind } of preferences.effects ? moments : []) {
         for (const effect of board.querySelectorAll(`[data-chess-effect="${kind}"]`)) {
           motions.push(effect.animate?.(momentAnimations[kind], {
             duration: kind === 'mate' || kind === 'draw' ? 950 : 660, delay: duration - 30, easing: 'ease-out',
@@ -111,12 +114,12 @@ export function ChessBoard({ position, moveCount, side, selected, destinations, 
     const sound = terminal?.kind ?? moments[0]?.kind ?? (checked ? 'check' : captured ? 'capture' : 'move');
     playSound(sound, duration * 0.0008, Boolean(captured));
     return () => { for (const motion of motions) motion?.cancel(); };
-  }, [moveCount, lastMove, side, rookFrom, rookTo, checked, captured, moments, terminal, playSound]);
+  }, [moveCount, lastMove, side, rookFrom, rookTo, checked, captured, moments, terminal, playSound, preferences.motion, preferences.effects]);
 
-  return <div className="chess-frame" data-result={terminal?.kind}>
+  return <div className="chess-frame" data-result={terminal?.kind} data-board-theme={preferences.board}>
     <div className="chess-status">
       <p role="status">{status}{checked && !finished && ' · Şah tehdidi'}</p>
-      {lastMove && <span aria-label={'Son hamle ' + lastMove.san} className="chess-notation">{lastMove.san}</span>}
+      {lastMove && <span aria-label={'Son hamle ' + turkishNotation(lastMove.san)} className="chess-notation">{turkishNotation(lastMove.san)}</span>}
     </div>
     <div className="chess-board" ref={frame} role="group" aria-label="Satranç tahtası">
       {pieces.map((piece, index) => {
@@ -145,18 +148,18 @@ export function ChessBoard({ position, moveCount, side, selected, destinations, 
             (frame.current?.children[row * 8 + col] as HTMLElement | undefined)?.focus();
           }}>
           {outgoing && lastMove?.captured && <span className="chess-captured" aria-hidden="true">
-            <ChessPiece type={lastMove.captured} color={lastMove.color === 'w' ? 'b' : 'w'} />
+            <ChessPiece style={preferences.pieces} type={lastMove.captured} color={lastMove.color === 'w' ? 'b' : 'w'} />
           </span>}
           {moments.filter(({ squares }) => squares.includes(square)).map(({ kind }) =>
             <span key={kind} className="chess-effect" data-chess-effect={kind} aria-hidden="true" />)}
           {arrived && <span className="chess-arrival" aria-hidden="true" />}
           {arrived && lastMove?.promotion === 'q' && <span className="chess-promoting-pawn" aria-hidden="true">
-            <ChessPiece type="p" color={lastMove.color} />
+            <ChessPiece style={preferences.pieces} type="p" color={lastMove.color} />
           </span>}
-          {piece && <span className="chess-piece-holder"><ChessPiece type={piece.type} color={piece.color} /></span>}
-          {target && <span className={piece ? 'chess-target chess-target-capture' : 'chess-target'} aria-hidden="true" />}
-          {index % 8 === 0 && <span aria-hidden="true" className="chess-rank">{8 - r}</span>}
-          {index >= 56 && <span aria-hidden="true" className="chess-file">{letters[c]}</span>}
+          {piece && <span className="chess-piece-holder"><ChessPiece style={preferences.pieces} type={piece.type} color={piece.color} /></span>}
+          {target && preferences.targets && <span className={piece ? 'chess-target chess-target-capture' : 'chess-target'} aria-hidden="true" />}
+          {preferences.coordinates && index % 8 === 0 && <span aria-hidden="true" className="chess-rank">{8 - r}</span>}
+          {preferences.coordinates && index >= 56 && <span aria-hidden="true" className="chess-file">{letters[c]}</span>}
         </button>;
       })}
     </div>

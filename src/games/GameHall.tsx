@@ -1,13 +1,16 @@
 import type { GameResult } from '../classroom/protocol';
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { BrickWall, Calculator, Dices, Gamepad2, Grid2X2, Layers2, BookOpen, Coins, Square, Shapes, CircleDot, LayoutGrid, Puzzle, Route, Swords, Type } from 'lucide-react';
 import { GameGuide, type GuideGame } from './GameGuide';
+import { useChessPreferences } from './chess/chessPreferences';
 import { BoardDesk, secondaryButton } from './BoardDesk';
 import { GameThumbnail } from '../components/GameThumbnail';
 import type { GameType } from '../types/tournament';
 import { PuzzleDesk, RebusDesk } from './PuzzleDesk';
 import { isBoardGame, type BoardGame, type Difficulty } from './boardGames';
 import type { PuzzleKind } from './puzzles';
+
+const ChessAcademy = lazy(() => import('./chess/ChessAcademy').then(module => ({ default: module.ChessAcademy })));
 
 const catalog = [
   { id: 'chess', photo: 'satranc', name: 'Satranç', icon: Swords, tone: 'violet' },
@@ -38,6 +41,9 @@ export function GameHall({ invitation, onResult }: { invitation: string; onResul
     const route = new URLSearchParams(window.location.search).get('oyun');
     return catalog.find(entry => entry.id === (route === 'resfebe' ? 'rebus' : route))?.id ?? 'chess';
   });
+  const settings = useChessPreferences();
+  const [academy, setAcademy] = useState(() => new URLSearchParams(window.location.search).get('satranc') === 'ders');
+  const academyButton = useRef<HTMLButtonElement>(null);
   const [guide, setGuide] = useState<GuideGame | null>(() =>
     new URLSearchParams(window.location.search).has('rehber') ? 'satranc' : null);
   const guideButton = useRef<HTMLButtonElement>(null);
@@ -54,8 +60,14 @@ export function GameHall({ invitation, onResult }: { invitation: string; onResul
     closeGuide();
   }
   return <section className="space-y-5" aria-label="Oyun Salonu ve rehber">
-    {guide && <GameGuide selected={guide} onSelect={setGuide} onClose={closeGuide} onPlay={playFromGuide} />}
-    <div hidden={guide !== null} className="space-y-5">
+    {academy && <Suspense fallback={<p role="status">Satranç dersleri yükleniyor…</p>}>
+      <ChessAcademy settings={settings} onBack={() => {
+        setAcademy(false);
+        requestAnimationFrame(() => academyButton.current?.focus());
+      }} />
+    </Suspense>}
+    {!academy && guide && <GameGuide selected={guide} onSelect={setGuide} onClose={closeGuide} onPlay={playFromGuide} />}
+    <div hidden={guide !== null || academy} className="space-y-5">
       <div className="zekalig-banner flex items-center justify-between gap-4 p-5 sm:p-8">
         <div>
           <h1 id="game-hall-title" className="font-display text-3xl font-bold leading-tight sm:text-4xl">Oyun Salonu</h1>
@@ -87,15 +99,20 @@ export function GameHall({ invitation, onResult }: { invitation: string; onResul
           </h2>
           <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
             {isBoardGame(game) ? 'Bilgisayar seviyesi' : 'Zorluk'}
-            <select value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}
+            <select aria-label={isBoardGame(game) ? 'Bilgisayar seviyesi' : 'Zorluk'} value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}
               aria-describedby={game === 'chess' ? 'chess-level-description' : undefined}
               className="rounded-lg border border-current/25 bg-white px-2 py-2 text-slate-800">
               <option value="easy">Kolay</option><option value="normal">Orta</option><option value="hard">Zor</option>
             </select>
           </label>
         </div>
+        {game === 'chess' && <button type="button" ref={academyButton}
+          className={`${secondaryButton} inline-flex items-center gap-2`} onClick={() => {
+            setAcademy(true);
+            requestAnimationFrame(() => document.getElementById('chess-academy-title')?.focus());
+          }}><BookOpen className="size-4" aria-hidden="true" /> Satranç Akademisi</button>}
         {game === 'chess' && <p id="chess-level-description" className="text-sm text-slate-700">{chessLevels[difficulty]}</p>}
-        {isBoardGame(game) ? <BoardDesk key={game} selectedGame={game} difficulty={difficulty} invitation={invitation} onResult={onResult} /> :
+        {isBoardGame(game) ? <BoardDesk key={game} selectedGame={game} difficulty={difficulty} invitation={invitation} onResult={onResult} chessSettings={settings} /> :
           game === 'rebus' ? <RebusDesk key={difficulty} difficulty={difficulty} onResult={onResult} /> :
             <PuzzleDesk key={`${game}-${difficulty}`} kind={game} difficulty={difficulty} onResult={onResult} />}
       </div>
