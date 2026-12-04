@@ -1,4 +1,4 @@
-# ZekaLig
+# Yap Hamleni
 
 Node.js 22.13 veya üstü gerekir. Bağımlılıkları `npm ci` ile kurun.
 

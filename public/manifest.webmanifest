@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "ZekaLig",
-  "short_name": "ZekaLig",
-  "description": "Okul ve sınıf içi zekâ oyunları turnuva yöneticisi.",
+  "name": "Yap Hamleni",
+  "short_name": "Yap Hamleni",
+  "description": "Okul ve sınıf içi zekâ oyunları, çevrimiçi maçlar ve turnuvalar.",
   "lang": "tr",
   "start_url": "/",
   "scope": "/",

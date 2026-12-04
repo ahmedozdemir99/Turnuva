@@ -275,7 +275,7 @@ export function ClassroomApp() {
         onClick={event => { event.preventDefault(); navigate(hallUrl); }}
         className="inline-flex items-center gap-2 font-display text-xl font-bold text-indigo-950"
       >
-        <img src="/icons/favicon-v2.png" width="34" height="34" alt="" className="rounded-lg" /> ZekaLig
+        <img src="/icons/favicon-v2.png" width="34" height="34" alt="" className="rounded-lg" /> Yap Hamleni
       </a>
       <nav aria-label="Erişim menüsü" className="flex flex-wrap gap-2">
         <InstallButton />

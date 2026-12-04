@@ -46,7 +46,7 @@ export function PlayerArchiveView({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'zekalig-ogrenci-istatistik-arsivi.csv';
+    link.download = 'yap-hamleni-ogrenci-istatistik-arsivi.csv';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

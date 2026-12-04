@@ -273,7 +273,7 @@ export default function App() {
           className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-indigo-950 font-display whitespace-nowrap cursor-pointer"
         >
           <img src="/icons/favicon-v2.png" width="34" height="34" className="rounded-lg" alt="" />
-          ZekaLig
+          Yap Hamleni
         </button>
       </div>
 
@@ -396,7 +396,7 @@ export default function App() {
 
             <div className="flex items-center gap-2 text-sm min-w-0 truncate">
               <span className="font-bold text-indigo-950 shrink-0 lg:hidden">
-                ZekaLig
+                Yap Hamleni
               </span>
               <span className="text-slate-300 lg:hidden" aria-hidden="true">
                 /
