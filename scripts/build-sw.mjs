@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto';
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const dist = new URL('../dist/', import.meta.url);
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+// Serve the same app at /ac without relying on an installed worker to handle navigation.
+await copyFile(new URL('index.html', dist), new URL('ac.html', dist));
 const files = (await readdir(dist, { recursive: true, withFileTypes: true }))
-  .filter((entry) => entry.isFile() && !['sw.js', '_headers', '_redirects'].includes(entry.name))
+  .filter((entry) => entry.isFile() && !['sw.js', 'ac.html', '_headers', '_redirects'].includes(entry.name))
   .map((entry) => join(entry.parentPath, entry.name).slice(decodeURIComponent(dist.pathname).length))
   .sort();
 
@@ -44,11 +46,21 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate' && ['/', '/index.html'].includes(url.pathname)) {
     event.respondWith((async () => {
-      const response = await fetch(request).catch(() => Response.error());
-      if (response.type !== 'error' && response.status < 500) return response;
+      const response = await fetch(request).catch(() => undefined);
+      if (response && response.status < 500) return response;
 
-      const cache = await caches.open(cacheName);
-      return (await cache.match('/index.html')) ?? response;
+      const cached = await caches.match('/index.html', { cacheName }).catch(() => undefined);
+      if (cached) return cached;
+      if (response) return response;
+
+      return new Response(
+        '<!doctype html><html lang="tr"><meta charset="utf-8">' +
+        '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+        '<title>ZekaLig bağlantısı</title><main><h1>ZekaLig açılamadı</h1>' +
+        '<p>Bağlantını kontrol edip yeniden deneyebilirsin.</p>' +
+        '<p><a href="/ac">ZekaLig’i alternatif girişten aç</a></p></main></html>',
+        { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
+      );
     })());
   } else if (files.has(url.pathname) && !url.search) {
     event.respondWith(caches.open(cacheName).then(async (cache) =>
