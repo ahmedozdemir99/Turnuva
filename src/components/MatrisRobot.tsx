@@ -120,6 +120,36 @@ const gameGuidesKnowledge: Record<string, { title: string; desc: string; steps: 
     ],
     tips: 'Görselin ters dönmüş olması veya üstünün çizilmesi harf değiştirdiğinin işaretidir.',
   },
+  sicilya: {
+    title: 'Sicilya Savunması (1.e4 c5)',
+    desc: 'Beyazın 1.e4 hamlesine siyahın c5 ile kanattan karşılık verdiği en keskin ve iddialı yarı açık satranç savunmasıdır.',
+    steps: [
+      '1.e4 c5 hamleleriyle başlar. Siyah merkezdeki d4 karesini uzaktan kontrol eder ve simetriyi bozar.',
+      'Beyaz genellikle 2.Af3 ve 3.d4 oynayarak merkez açmaya çalışır (Açık Sicilya).',
+      'Siyah c5xd4 değişimi ile merkezde taş dengesini sağlar; Najdorf, Ejderha (Dragon) veya Scheveningen gibi derin varyantlara evrilir.',
+    ],
+    tips: 'Beyaz şah kanatına saldırırken, siyah vezir kanatından ve c-sütunundan karşı atak kurar; taktik hesaplamalar ve şah güvenliği kritik önem taşır.',
+  },
+  italyan: {
+    title: 'İtalyan Açılışı (Giuoco Piano)',
+    desc: '1.e4 e5 2.Af3 Ac6 3.Fc4 hamleleriyle kurulan klasik, gelişim ve merkez odaklı açılıştır.',
+    steps: [
+      'Taraflar merkez piyonlarını sürer ve atlarını doğal karelere (f3 ve c6) geliştirir.',
+      'Beyaz filini c4 karesine çıkararak rakibin zayıf f7 karesini doğrudan hedefler.',
+      'c3 ve d4 sürüşleriyle merkezde alan üstünlüğü kurulur.',
+    ],
+    tips: 'Taşlarınızı hızlıca geliştirin, merkezi tutun ve kısa rok yaparak şahınızı güvene alın.',
+  },
+  ispanyol: {
+    title: 'İspanyol Açılışı (Ruy Lopez)',
+    desc: '1.e4 e5 2.Af3 Ac6 3.Fb5 hamleleriyle başlayan, siyahın c6 atına baskı kuran en köklü klasik açılışlardandır.',
+    steps: [
+      'Beyaz filini b5 karesine çıkararak c6 atını ve dolaylı olarak e5 piyonunu tehdit eder.',
+      'Siyah a6 ile file saldırır; beyaz filini a4 karesine çeker.',
+      'Taraflar taş gelişimini tamamlar ve kısa rok yaparak orta oyuna geçer.',
+    ],
+    tips: 'Uzun vadeli konumsal üstünlük ve merkez baskısı İspanyol Açılışı’nın temel stratejisidir.',
+  },
 };
 
 type Message = { sender: 'user' | 'matris'; text: string };
@@ -154,27 +184,64 @@ export function MatrisRobot({ currentGame }: { currentGame: GameType }) {
       const lower = query.toLocaleLowerCase('tr');
       let reply = '';
 
-      if (lower.includes('naber') || lower.includes('nasıl') || lower.includes('selam') || lower.includes('merhaba') || lower.includes('iyi misin') || lower.includes('ne haber')) {
+      let matchedKey: string | null = null;
+      let displayLabel = gameLabel;
+      if (lower.includes('mangala')) { matchedKey = 'mangala'; displayLabel = 'Mangala'; }
+      else if (lower.includes('dama')) { matchedKey = 'dama'; displayLabel = 'Türk Daması'; }
+      else if (lower.includes('dokuz taş') || lower.includes('dokuz-tas')) { matchedKey = 'dokuz-tas'; displayLabel = 'Dokuz Taş'; }
+      else if (lower.includes('nim')) { matchedKey = 'nim'; displayLabel = 'Nim Oyunu'; }
+      else if (lower.includes('reversi') || lower.includes('othello')) { matchedKey = 'reversi'; displayLabel = 'Reversi'; }
+      else if (lower.includes('üç taş') || lower.includes('uc-tas')) { matchedKey = 'uc-tas'; displayLabel = 'Üç Taş'; }
+      else if (lower.includes('nokta') || lower.includes('kutu')) { matchedKey = 'nokta-kutu'; displayLabel = 'Nokta ve Kutu'; }
+      else if (lower.includes('sudoku')) { matchedKey = 'sudoku'; displayLabel = 'Sudoku'; }
+      else if (lower.includes('kendoku')) { matchedKey = 'kendoku'; displayLabel = 'Kendoku'; }
+      else if (lower.includes('apartman')) { matchedKey = 'apartman'; displayLabel = 'Apartmanlar'; }
+      else if (lower.includes('resfebe')) { matchedKey = 'resfebe'; displayLabel = 'Resfebe'; }
+      else if (lower.includes('sicilya')) { matchedKey = 'sicilya'; displayLabel = 'Satranç (Sicilya Açılışı)'; }
+      else if (lower.includes('italyan')) { matchedKey = 'italyan'; displayLabel = 'Satranç (İtalyan Açılışı)'; }
+      else if (lower.includes('ispanyol') || lower.includes('ruy lopez')) { matchedKey = 'ispanyol'; displayLabel = 'Satranç (İspanyol Açılışı)'; }
+      else if (
+        lower.includes('satranç') ||
+        lower.includes('açılış') ||
+        lower.includes('taktik') ||
+        lower.includes('mat') ||
+        lower.includes('savunma') ||
+        lower.includes('vezir') ||
+        lower.includes('at') ||
+        lower.includes('kale') ||
+        lower.includes('fil') ||
+        lower.includes('piyon') ||
+        lower.includes('rok') ||
+        lower.includes('nasıl oynanır') ||
+        lower.includes('nasıl yapılır') ||
+        lower.includes('kuralları')
+      ) {
+        matchedKey = 'satranc';
+        displayLabel = 'Satranç';
+      }
+
+      if (matchedKey) {
+        const guide = gameGuidesKnowledge[matchedKey] || gameGuidesKnowledge[currentGame] || gameGuidesKnowledge.satranc;
+
+        reply = `🎯 **${guide.title} (${displayLabel})**\n` +
+          `${guide.desc}\n\n` +
+          `**Nasıl Oynanır / Kurallar:**\n` +
+          guide.steps.map((s, idx) => `${idx + 1}. ${s}`).join('\n') +
+          `\n\n💡 **Usta İpucu:** ${guide.tips}`;
+      } else if (
+        lower.includes('naber') ||
+        lower.includes('selam') ||
+        lower.includes('merhaba') ||
+        lower.includes('iyi misin') ||
+        lower.includes('ne haber') ||
+        (lower.includes('nasılsın') && !lower.includes('oyun') && !lower.includes('nasıl'))
+      ) {
         reply = 'İyilik şükür! Bütün oyunların kuralları ezberimde. Sen nasılsın, hangi oyunu oynamak istersin?';
       } else if (lower.includes('adın') || lower.includes('kimsin') || lower.includes('sen nesin')) {
         reply = 'Ben Matris! Zeka oyunları asistanıyım. İstediğin oyunun kurallarını, nasıl oynandığını veya taktiklerini bana sorabilirsin.';
       } else {
-        let matchedKey = currentGame;
-        if (lower.includes('mangala')) matchedKey = 'mangala';
-        else if (lower.includes('dama')) matchedKey = 'dama';
-        else if (lower.includes('dokuz taş')) matchedKey = 'dokuz-tas';
-        else if (lower.includes('nim')) matchedKey = 'nim';
-        else if (lower.includes('reversi') || lower.includes('othello')) matchedKey = 'reversi';
-        else if (lower.includes('üç taş')) matchedKey = 'uc-tas';
-        else if (lower.includes('nokta') || lower.includes('kutu')) matchedKey = 'nokta-kutu';
-        else if (lower.includes('sudoku')) matchedKey = 'sudoku';
-        else if (lower.includes('kendoku')) matchedKey = 'kendoku';
-        else if (lower.includes('apartman')) matchedKey = 'apartman';
-        else if (lower.includes('resfebe')) matchedKey = 'resfebe';
-        else if (lower.includes('satranç') || lower.includes('açılış') || lower.includes('taktik') || lower.includes('mat')) matchedKey = 'satranc';
-
-        const guide = gameGuidesKnowledge[matchedKey] || gameGuidesKnowledge.satranc;
-        const targetLabel = getGameLabel(matchedKey as GameType);
+        const guide = gameGuidesKnowledge[currentGame] || gameGuidesKnowledge.satranc;
+        const targetLabel = getGameLabel(currentGame);
 
         reply = `🎯 **${guide.title} (${targetLabel})**\n` +
           `${guide.desc}\n\n` +
