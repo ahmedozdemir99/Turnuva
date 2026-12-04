@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { ArrowLeft, BookOpen, PlayCircle } from 'lucide-react';
+import { ArrowLeft, BookOpen } from 'lucide-react';
 import { GAME_LIST, GAMES } from '../constants/games';
 import { GameThumbnail } from '../components/GameThumbnail';
 import { gameGuides, guideSources, tableOnlyGames } from './gameGuides';
 import { guideVideos, type GuideVideo } from './guideVideos';
 import { primaryButton, secondaryButton } from './BoardDesk';
+import { YouTubeVideo } from './YouTubeVideo';
 
 export type GuideGame = keyof typeof gameGuides;
 const choices = GAME_LIST.flatMap(({ id }) => id === 'diger' ? [] : [id]);
@@ -57,7 +57,6 @@ export function GameGuide({ selected, onSelect, onPlay, onClose }: {
 }
 
 function GuidePlayer({ video, poster, game }: { video: GuideVideo; poster: string; game: string }) {
-  const [showEmbed, setShowEmbed] = useState(false);
   if ('file' in video) {
     return <div className="space-y-1">
       <h4 className="text-sm font-semibold text-indigo-950">Yap Hamleni oynanış kaydı</h4>
@@ -68,19 +67,5 @@ function GuidePlayer({ video, poster, game }: { video: GuideVideo; poster: strin
       </video>
     </div>;
   }
-  const href = `https://www.youtube.com/watch?v=${video.id}`;
-  return <div className="space-y-2">
-    <h4 className="text-sm font-semibold text-indigo-950">{game} anlatım videosu</h4>
-    <p className="text-xs text-slate-600">{video.publisher}{video.language && ` · ${video.language}`}</p>
-    {showEmbed ? <iframe title={`${game} nasıl oynanır? — ${video.publisher}`}
-      className="aspect-video w-full rounded-xl bg-slate-950"
-      src={`https://www.youtube-nocookie.com/embed/${video.id}?rel=0&hl=tr&playsinline=1`}
-      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-      referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /> :
-      <button type="button" onClick={() => setShowEmbed(true)}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#781e48] px-3 py-3 text-sm font-semibold text-white">
-        <PlayCircle className="size-5 shrink-0" aria-hidden="true" /> Videoyu aç
-      </button>}
-    <a href={href} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-sky-800 underline">YouTube’da izle</a>
-  </div>;
+  return <YouTubeVideo video={video} title={`${game} anlatım videosu`} />;
 }

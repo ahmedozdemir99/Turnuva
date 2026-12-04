@@ -1,8 +1,8 @@
 import type { GameType } from '../types/tournament';
 
-type YouTubeGuide = { id: string; publisher: string; language?: 'İngilizce' };
+import type { YouTubeSource } from './YouTubeVideo';
 type LocalGuide = { file: string };
-export type GuideVideo = YouTubeGuide | LocalGuide;
+export type GuideVideo = YouTubeSource | LocalGuide;
 
 export const guideVideos = {
   satranc: { id: 'hXQyoj-tflQ', publisher: 'Türkiye Satranç Federasyonu' },

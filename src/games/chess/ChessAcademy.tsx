@@ -6,6 +6,8 @@ import { ChessBoard } from './ChessBoard';
 import { ChessPiece, pieceNames } from './ChessPiece';
 import { ChessNotation } from './ChessNotation';
 import { ChessSettings } from './ChessSettings';
+import { YouTubeVideo } from '../YouTubeVideo';
+import { chessLessonVideos } from './chessLessonVideos';
 import { lessonPosition, lessons, type Lesson } from './chessLessons';
 import type { ChessSettingsState } from './chessPreferences';
 import { useChessAudio } from './useChessAudio';
@@ -87,6 +89,7 @@ function LessonDesk({ lesson, settings, onComplete, onNext }: {
   const canPlay = !done && !replying;
   const destinations = selected && canPlay ? chessActions(position, selected).map(move => move.slice(2, 4)) : [];
   const prompt = lesson.prompts[Math.floor(cursor / 2)];
+  const video = chessLessonVideos[lesson.id];
 
   useEffect(() => {
     if (!replying) return;
@@ -146,6 +149,9 @@ function LessonDesk({ lesson, settings, onComplete, onNext }: {
       <h3 className="font-display text-2xl font-bold text-indigo-950">{lesson.title}</h3>
       <p className="font-semibold">{lesson.goal}</p>
       <p className="text-sm leading-relaxed text-slate-700">{lesson.concept}</p>
+      {video && <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
+        <YouTubeVideo video={video} title={video.title} />
+      </div>}
       {done ? <div className="space-y-3 rounded-xl bg-emerald-50 p-3 text-emerald-950" role="status">
         <p className="flex items-center gap-2 font-semibold"><Check className="size-4" aria-hidden="true" /> Ders tamamlandı</p>
         <p className="text-sm leading-relaxed">{lesson.takeaway}</p>

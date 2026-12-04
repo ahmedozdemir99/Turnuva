@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { lessonPosition, lessons } from './chess/chessLessons';
+import { chessLessonVideos } from './chess/chessLessonVideos';
 import { searchChess } from './chess/chessComputer';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -324,6 +325,19 @@ test('every named game has illustrated instructions and a video source', async (
       assert.ok(video.publisher);
     }
   }
+});
+
+test('every academy lesson has its own video source', () => {
+  assert.deepEqual(Object.keys(chessLessonVideos).sort(), lessons.map(lesson => lesson.id).sort());
+  const ids = new Set<string>();
+  for (const { id } of lessons) {
+    const video = chessLessonVideos[id];
+    assert.ok(video, id);
+    assert.match(video.id, /^[A-Za-z0-9_-]{11}$/);
+    assert.ok(video.title.trim() && video.publisher.trim(), id);
+    ids.add(video.id);
+  }
+  assert.equal(ids.size, lessons.length);
 });
 
 test('academy lessons progress through valid study positions and demonstrate their stated tactics', () => {
