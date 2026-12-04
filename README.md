@@ -7,3 +7,10 @@ Node.js 22.12 veya üstü gerekir. Bağımlılıkları `npm ci` ile kurun.
 - Cloudflare sürümü turnuvaları, maç sonuçlarını ve oyuncu arşivini uygulamanın açıldığı tarayıcıda saklar. Önceki sunucu kayıtları ve başka cihazların kayıtları otomatik taşınmaz. İlk ziyaret ve çevrimdışı dosyaların hazırlanması internet bağlantısı gerektirir.
 
 Uygulamayı yüklemek için üst menüde **Yükle** düğmesini kullanın.
+
+## Oyun Salonu
+
+- Satranç, Mangala, Döner Sıra ve Yol Yarışı bilgisayara karşı veya oda koduyla iki kişi oynanabilir. Kolay, orta ve zor ayarları bilgisayar rakibini değiştirir.
+- Sudoku, Kendoku, Resfebe ve Apartmanlar tek kişiliktir ve üç zorluk düzeyi sunar. İlk ziyaret sonrasında oyun salonunun istemci dosyaları çevrimdışı kullanılabilir.
+- Çevrimiçi oyun için Cloudflare Workers kullanılır. Wrangler, oda durumunun saklanması için SQLite tabanlı bir Durable Object oluşturur. Odalara hesap açmadan kodla katılınır. Oyunlar en son katılım veya hamleden 48 saat sonra silinir. Turnuva kayıtları odalarla paylaşılmaz.
+- Oyun salonunu çevrimiçi odalarla geliştirmek için `npx wrangler dev` kullanın. `npm test` oyun ve bulmaca kontrollerini çalıştırır.

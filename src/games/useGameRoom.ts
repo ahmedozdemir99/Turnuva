@@ -1,0 +1,127 @@
+import { useEffect, useState } from 'react';
+import type { Action, BoardGame } from './boardGames';
+import type { RoomSession, RoomSnapshot } from './roomProtocol';
+
+const SESSION_KEY = 'zekalig_room_session';
+
+function savedSession(): RoomSession | null {
+  try {
+    const value = sessionStorage.getItem(SESSION_KEY);
+    return value ? JSON.parse(value) as RoomSession : null;
+  } catch {
+    return null;
+  }
+}
+
+class RoomError extends Error {
+  constructor(message: string, readonly status: number) { super(message); }
+}
+
+async function requestRoom(path: string, token?: string, data?: object, signal?: AbortSignal) {
+  const headers = new Headers();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (data) headers.set('Content-Type', 'application/json');
+  const response = await fetch('/api/game-rooms' + path, {
+    method: data ? 'POST' : 'GET', headers, body: data && JSON.stringify(data), signal, cache: 'no-store',
+  });
+  if (!response.headers.get('Content-Type')?.includes('application/json')) {
+    throw new RoomError('Çevrimiçi odalar için ZekaLig’in Cloudflare yayınını açın.', response.status);
+  }
+  const result = await response.json();
+  if (!response.ok) throw new RoomError(result.error || 'Oda işlemi tamamlanamadı.', response.status);
+  return result as { room: RoomSnapshot; token?: string; side?: 0 | 1 };
+}
+
+export function useGameRoom() {
+  const [session, setSession] = useState(savedSession);
+  const [room, setRoom] = useState<RoomSnapshot | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [ended, setEnded] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      else sessionStorage.removeItem(SESSION_KEY);
+    } catch { /* Keep the session in memory for this visit. */ }
+  }, [session]);
+
+  useEffect(() => {
+    if (!session || ended) return;
+    const abort = new AbortController();
+    let timer: number | undefined;
+    async function poll() {
+      try {
+        if (!session || document.hidden) return;
+        const { room: updated } = await requestRoom('/' + session.code, session.token, undefined, abort.signal);
+        if (abort.signal.aborted) return;
+        setConnectionError(null);
+        setRoom((current) => current && current.code === updated.code &&
+          (current.moves.length > updated.moves.length || (current.ready && !updated.ready)) ? current : updated);
+      } catch (exception) {
+        if (abort.signal.aborted) return;
+        if (exception instanceof RoomError && [403, 404].includes(exception.status)) {
+          setSession(null);
+          setRoom(null);
+          setError(exception.message);
+          abort.abort();
+        } else {
+          setConnectionError('Oda bağlantısı kesildi. Yeniden bağlanılıyor…');
+        }
+      } finally {
+        if (!abort.signal.aborted) timer = window.setTimeout(poll, 2200);
+      }
+    }
+    void poll();
+    return () => { abort.abort(); window.clearTimeout(timer); };
+  }, [session, ended]);
+
+  async function connect(game: BoardGame, input?: string) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setConnectionError(null);
+    try {
+      const code = input?.trim().replace(/\s/g, '').toUpperCase();
+      if (input !== undefined && !/^[A-F0-9]{10}$/.test(code ?? '')) {
+        throw new Error('10 karakterli oda kodunu girin.');
+      }
+      const result = await requestRoom(code ? '/' + code + '/join' : '',
+        session?.code === code ? session?.token : undefined, code ? {} : { game });
+      if (!result.token || result.side === undefined) throw new Error('Oturum oluşturulamadı.');
+      setEnded(false);
+      setSession({ code: result.room.code, token: result.token, side: result.side, game: result.room.game });
+      setRoom(result.room);
+    } catch (exception) {
+      setError(exception instanceof Error && !(exception instanceof TypeError)
+        ? exception.message : 'Odaya bağlanılamadı. İnternet bağlantınızı kontrol edin.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function play(move: Action) {
+    if (!room || !session || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await requestRoom('/' + session.code + '/move', session.token, { move, revision: room.moves.length });
+      setRoom((current) => current && current.moves.length > result.room.moves.length ? current : result.room);
+    } catch (exception) {
+      setError(exception instanceof RoomError ? exception.message : 'Hamle gönderilemedi. Tekrar deneyin.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function leave() {
+    setSession(null);
+    setRoom(null);
+    setError(null);
+    setConnectionError(null);
+    setEnded(false);
+  }
+
+  return { session, room, error, connectionError, busy, connect, play, leave, setEnded };
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   BarChart3,
+  Gamepad2,
   GitBranch,
   LayoutGrid,
   Menu,
@@ -29,8 +30,9 @@ import {
 } from './utils/tournamentEngine';
 
 import { InstallButton } from './components/InstallButton';
+import { GameHall } from './games/GameHall';
 
-type WorkspaceTab = 'overview' | 'fixture' | 'standings' | 'archive';
+type WorkspaceTab = 'overview' | 'fixture' | 'standings' | 'archive' | 'games';
 
 const DEVICE_STORAGE = import.meta.env.MODE === 'cloudflare';
 const STORAGE_FALLBACK_KEY = 'zekalig_tournaments_v1';
@@ -51,7 +53,10 @@ function readStoredTournaments(): Tournament[] {
 export default function App() {
   const [tournaments, setTournaments] = useState<Tournament[]>(() => DEVICE_STORAGE ? readStoredTournaments() : []);
   const [activeTournamentId, setActiveTournamentId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
+  const [invitation] = useState(() => new URLSearchParams(window.location.search).get('room') ?? '');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(() =>
+    invitation || new URLSearchParams(window.location.search).get('oyun') === '1' ? 'games' : 'overview'
+  );
   const [isLoading, setIsLoading] = useState<boolean>(!DEVICE_STORAGE);
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
   const [rosterPreset, setRosterPreset] = useState<TournamentRosterPreset | null>(null);
@@ -236,6 +241,7 @@ export default function App() {
 
   const navItems: { id: WorkspaceTab; label: string; icon: typeof LayoutGrid }[] = [
     { id: 'overview', label: 'Turnuvalar', icon: LayoutGrid },
+    { id: 'games', label: 'Oyun Salonu', icon: Gamepad2 },
     { id: 'fixture', label: 'Fikstür ve Maçlar', icon: GitBranch },
     { id: 'standings', label: 'Canlı Puan Tablosu', icon: BarChart3 },
     { id: 'archive', label: 'Oyuncu Arşivi', icon: Users },
@@ -271,6 +277,7 @@ export default function App() {
               key={item.id}
               type="button"
               disabled={isDisabled}
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => {
                 setActiveTab(item.id);
                 setMobileMenuOpen(false);
@@ -413,10 +420,14 @@ export default function App() {
           </div>
         </header>
 
-        {DEVICE_STORAGE && (
-          <p className="no-print border-b border-slate-200 bg-white px-4 py-2 text-xs text-slate-600 sm:px-6">
-            Turnuva kayıtları bu cihazdaki tarayıcıda saklanır.
-          </p>
+        {activeTab !== 'games' && (
+          <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2 sm:px-6">
+            {DEVICE_STORAGE && <p className="text-xs text-slate-600">Turnuva kayıtları bu cihazdaki tarayıcıda saklanır.</p>}
+            <button type="button" onClick={() => setActiveTab('games')}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-100">
+              <Gamepad2 className="size-4" aria-hidden="true" /> Oyun Salonu
+            </button>
+          </div>
         )}
         {storageWarning && (
           <p role="alert" className="no-print bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-6">
@@ -459,7 +470,8 @@ export default function App() {
         )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1280px] w-full mx-auto">
-          {isLoading ? (
+          {activeTab === 'games' && <GameHall invitation={invitation} />}
+          {activeTab !== 'games' && (isLoading ? (
             <div className="space-y-6 animate-pulse">
               <div className="h-24 bg-white border border-slate-200 rounded-xl" />
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -531,7 +543,7 @@ export default function App() {
                 />
               )}
             </>
-          )}
+          ))}
         </main>
       </div>
 

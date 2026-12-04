@@ -192,7 +192,7 @@ export function TournamentsOverview({
             Görüntülenecek turnuva bulunamadı
           </h3>
           <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-            Mangala, Satranç, Pentago veya Koridor branşlarında yeni bir sınıf ya da okul turnuvası başlatarak fikstür oluşturabilirsiniz.
+            Bir oyun seçip yeni sınıf veya okul turnuvası başlatarak fikstür oluşturabilirsiniz.
           </p>
           <button
             type="button"

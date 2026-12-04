@@ -1,6 +1,17 @@
 {
   "name": "zekalig",
+  "main": "./worker/gameRooms.ts",
   "compatibility_date": "2026-12-03",
   "build": { "command": "npm run build:cloudflare" },
-  "assets": { "directory": "./dist" }
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/game-rooms", "/api/game-rooms/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "GAME_ROOMS", "class_name": "GameRoom" }]
+  },
+  "migrations": [
+    { "tag": "rooms-v1", "new_sqlite_classes": ["GameRoom"] }
+  ]
 }

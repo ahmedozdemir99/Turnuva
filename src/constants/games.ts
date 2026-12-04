@@ -12,6 +12,11 @@ export interface GameMeta {
   accentText: string;
 }
 
+function additionalGame(id: GameType, label: string, shortDesc: string, scoreUnitLabel = 'Puan'): GameMeta {
+  return { id, label, shortDesc, firstSideLabel: '1. Oyuncu', secondSideLabel: '2. Oyuncu',
+    scoreUnitLabel, imagePath: null, accentBg: 'bg-indigo-50', accentText: 'text-indigo-800' };
+}
+
 export const GAMES: Record<GameType, GameMeta> = {
   mangala: {
     id: 'mangala',
@@ -57,6 +62,12 @@ export const GAMES: Record<GameType, GameMeta> = {
     accentBg: 'bg-emerald-50',
     accentText: 'text-emerald-800',
   },
+  sudoku: additionalGame('sudoku', 'Sudoku', 'Satır, sütun ve kutularda sayıları tamamlama'),
+  kendoku: additionalGame('kendoku', 'Kendoku', 'Aritmetik işlem gruplarıyla sayı yerleştirme'),
+  apartman: additionalGame('apartman', 'Apartmanlar', 'Görüş ipuçlarıyla bina yüksekliklerini bulma'),
+  resfebe: additionalGame('resfebe', 'Resfebe', 'Görsel ve harflerden gizli sözcüğü bulma'),
+  'doner-sira': additionalGame('doner-sira', 'Döner Sıra', 'Kayan satırlarda beş taş dizme'),
+  'yol-yarisi': additionalGame('yol-yarisi', 'Yol Yarışı', 'Engeller arasında karşı kenara ulaşma'),
   diger: {
     id: 'diger',
     label: 'Diğer Zeka Oyunu',
@@ -70,13 +81,7 @@ export const GAMES: Record<GameType, GameMeta> = {
   },
 };
 
-export const GAME_LIST: GameMeta[] = [
-  GAMES.mangala,
-  GAMES.satranc,
-  GAMES.pentago,
-  GAMES.koridor,
-  GAMES.diger,
-];
+export const GAME_LIST: GameMeta[] = Object.values(GAMES);
 
 export function getGameLabel(gameType: GameType, customName?: string): string {
   if (gameType === 'diger' && customName?.trim()) {

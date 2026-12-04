@@ -1,3 +1,4 @@
+import { GAME_LIST } from '../constants/games';
 import type {
   GameStatBreakdown,
   GameType,
@@ -758,13 +759,10 @@ export function advanceSwissRoundInTournament(tournament: Tournament): Tournamen
 }
 
 export function computeCareerStats(tournaments: Tournament[]): PlayerCareerStats[] {
-  const emptyGameBreakdown = (): Record<GameType, GameStatBreakdown> => ({
-    mangala: { played: 0, wins: 0, draws: 0, losses: 0, titles: 0 },
-    satranc: { played: 0, wins: 0, draws: 0, losses: 0, titles: 0 },
-    pentago: { played: 0, wins: 0, draws: 0, losses: 0, titles: 0 },
-    koridor: { played: 0, wins: 0, draws: 0, losses: 0, titles: 0 },
-    diger: { played: 0, wins: 0, draws: 0, losses: 0, titles: 0 },
-  });
+  const emptyGameBreakdown = (): Record<GameType, GameStatBreakdown> =>
+    Object.fromEntries(GAME_LIST.map(({ id }) => [
+      id, { played: 0, wins: 0, draws: 0, losses: 0, titles: 0 },
+    ])) as Record<GameType, GameStatBreakdown>;
 
   const careerMap = new Map<string, PlayerCareerStats>();
   const normalizeKey = (name: string) => name.trim().toLocaleLowerCase('tr-TR');
