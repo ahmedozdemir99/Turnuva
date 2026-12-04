@@ -99,18 +99,16 @@ function TeacherSetupForm({ onLogin }: { onLogin: (session: ClassroomSession) =>
   );
 }
 
-function LoginForm({ teacher, onLogin }: { teacher: boolean; onLogin: (session: ClassroomSession) => void }) {
+function TeacherLoginForm({ onLogin }: { onLogin: (session: ClassroomSession) => void }) {
   const [value, setValue] = useState('');
   const [issue, setIssue] = useState('');
   const [busy, setBusy] = useState(false);
-  const label = teacher ? 'Öğretmen şifresi' : 'Öğrenci kodu';
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setIssue('');
     try {
-      const { session } = await classroomRequest<Status>(teacher ? 'teacher-login' : 'student-login',
-        teacher ? { password: value } : { code: value });
+      const { session } = await classroomRequest<Status>('teacher-login', { password: value });
       setValue('');
       onLogin(session);
     } catch (error) {
@@ -119,8 +117,8 @@ function LoginForm({ teacher, onLogin }: { teacher: boolean; onLogin: (session: 
   }
   return <form className="flex flex-wrap items-end gap-2" onSubmit={submit}>
     <label className="grid flex-1 gap-1 text-sm font-semibold">
-      {label}
-      <input required type="password" autoComplete={teacher ? 'current-password' : 'off'}
+      Öğretmen şifresi
+      <input required type="password" autoComplete="current-password"
         value={value} maxLength={200} onChange={event => setValue(event.target.value)}
         className="min-h-10 min-w-28 rounded-lg border border-indigo-200 bg-white px-3 text-base" />
     </label>
@@ -192,7 +190,6 @@ function StudentHall({ status, onLogin, onLogout }: {
   const student = status.session?.role === 'student' ? status.session : null;
   const results = useResultOutbox(student?.id);
   const invitation = new URLSearchParams(location.search).get('room') ?? '';
-  const [showCodeLogin, setShowCodeLogin] = useState(false);
 
   return <main className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
     {student ? <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-white p-4" aria-label="Öğrenci oturumu">
@@ -202,18 +199,11 @@ function StudentHall({ status, onLogin, onLogout }: {
       </div>
       <button type="button" className={secondaryButton} onClick={onLogout}>Çıkış yap</button>
     </section> : <section className="space-y-3 rounded-2xl border border-sky-200 bg-white p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="font-semibold text-indigo-950">Öğrenci Girişi</p>
-          <p className="text-sm text-slate-600">Adını yazıp hemen giriş yapabilir, arkadaşlarınla oda koduyla çevrimiçi oynayabilirsin.</p>
-        </div>
-        {status.configured && !status.needsSetup && (
-          <button type="button" className="text-xs font-semibold text-indigo-700 hover:underline cursor-pointer" onClick={() => setShowCodeLogin(v => !v)}>
-            {showCodeLogin ? 'Ad soyad ile girişe dön' : 'Öğretmen kodum var'}
-          </button>
-        )}
+      <div>
+        <p className="font-semibold text-indigo-950">Öğrenci Girişi</p>
+        <p className="text-sm text-slate-600">Adını yazıp hemen giriş yapabilir, arkadaşlarınla oda koduyla çevrimiçi oynayabilirsin.</p>
       </div>
-      {showCodeLogin ? <LoginForm teacher={false} onLogin={onLogin} /> : <StudentDirectLoginForm onLogin={onLogin} />}
+      <StudentDirectLoginForm onLogin={onLogin} />
     </section>}
     {results.message && <div className="flex flex-wrap items-center gap-3 rounded-lg bg-sky-50 p-3 text-sm">
       <p role="status">{results.message}</p>{results.hasPending && <button type="button" className={secondaryButton} onClick={() => void results.flush()}>Tekrar gönder</button>}
@@ -323,7 +313,7 @@ export function ClassroomApp() {
           {status.needsSetup ? (
             <TeacherSetupForm onLogin={update} />
           ) : status.configured ? (
-            <LoginForm teacher onLogin={update} />
+            <TeacherLoginForm onLogin={update} />
           ) : (
             <p role="status" className="text-sm text-slate-700">{status.setupMessage ?? 'Öğretmen girişi için sunucuda yönetici şifresi tanımlanmalı.'}</p>
           )}
