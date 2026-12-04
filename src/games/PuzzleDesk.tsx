@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Difficulty } from './boardGames';
-import { newPuzzle, normalizeAnswer, rebuses, validCell, type PuzzleKind } from './puzzles';
+import { newPuzzle, validCell, type PuzzleKind } from './puzzles';
+import { matchesRebusAnswer, rebusSource, rebuses } from './rebuses';
 import { primaryButton, secondaryButton } from './BoardDesk';
 
 const rules: Record<PuzzleKind, string> = {
@@ -113,31 +114,63 @@ export function PuzzleDesk({ kind, difficulty }: { kind: PuzzleKind; difficulty:
 
 export function RebusDesk({ difficulty }: { difficulty: Difficulty }) {
   const bank = rebuses[difficulty];
-  const [index, setIndex] = useState(() => Math.floor(Math.random() * bank.length));
+  const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState('');
-  const [status, setStatus] = useState<'idle' | 'wrong' | 'right'>('idle');
-  const [hint, setHint] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'wrong' | 'right' | 'revealed'>('idle');
+  const [hintLevel, setHintLevel] = useState(0);
   const item = bank[index];
-  return <section className="max-w-xl space-y-4">
-    <p className="text-sm text-slate-700">Görsellerin adlarını ve harfleri bir araya getirip gizli sözcüğü bulun.</p>
-    <p className="rounded-2xl border border-pink-200 bg-gradient-to-br from-pink-100 to-violet-100 px-4 py-9 text-center text-[clamp(1.35rem,6vw,2.6rem)] font-bold text-fuchsia-950">{item.clue}</p>
-    <form className="flex flex-wrap gap-2" onSubmit={(e) => {
-      e.preventDefault();
-      if (answer.trim()) setStatus(normalizeAnswer(answer) === normalizeAnswer(item.answer) ? 'right' : 'wrong');
+  const resolved = status === 'right' || status === 'revealed';
+
+  function changeCard(offset: number) {
+    setIndex((current) => (current + bank.length + offset) % bank.length);
+    setAnswer('');
+    setStatus('idle');
+    setHintLevel(0);
+  }
+
+  return <section className="max-w-2xl space-y-4" aria-label="Resfebe çöz">
+    <div className="flex items-baseline justify-between gap-3">
+      <p className="text-sm text-slate-700">Resmin yönüne, harflere ve işaretlere bakıp saklanan sözcüğü bulun.</p>
+      <p className="shrink-0 text-sm font-bold tabular-nums text-[#781e48]" aria-label={`Soru ${index + 1}, toplam ${bank.length}`}>
+        {index + 1} / {bank.length}
+      </p>
+    </div>
+    <figure className="flex min-h-44 items-center justify-center overflow-hidden rounded-2xl border border-sky-200 bg-white p-3 sm:min-h-56 sm:p-5">
+      <img key={item.id} src={`/games/resfebe/${item.id}.webp`} alt={item.alt} className="max-h-64 w-full object-contain" />
+    </figure>
+    <form className="flex flex-wrap gap-2" onSubmit={(event) => {
+      event.preventDefault();
+      if (answer.trim() && !resolved) setStatus(matchesRebusAnswer(item, answer) ? 'right' : 'wrong');
     }}>
-      <input aria-label="Gizli sözcük" maxLength={32} value={answer} onChange={(e) => { setAnswer(e.target.value); setStatus('idle'); }}
-        placeholder="Yanıtınız" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3" />
-      <button className={primaryButton} disabled={!answer.trim() || status === 'right'}>Kontrol et</button>
+      <input aria-label="Gizli sözcük" maxLength={40} value={answer} disabled={resolved} onChange={(event) => { setAnswer(event.target.value); setStatus('idle'); }}
+        placeholder="Yanıtınız" className="min-w-32 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base" />
+      <button className={primaryButton} disabled={!answer.trim() || resolved}>Kontrol et</button>
     </form>
     <div className="flex flex-wrap gap-2">
-      <button className={secondaryButton} type="button" onClick={() => setHint(!hint)} aria-expanded={hint}>İpucu</button>
-      <button className={secondaryButton} type="button" onClick={() => {
-        setIndex((index + 1) % bank.length); setAnswer(''); setStatus('idle'); setHint(false);
-      }}>Sonraki resfebe</button>
+      <button className={secondaryButton} type="button" disabled={resolved || hintLevel >= 2}
+        onClick={() => setHintLevel((current) => current + 1)} aria-controls="rebus-hints">
+        {hintLevel === 0 ? 'İpucu 1' : 'İpucu 2'}
+      </button>
+      <button className={secondaryButton} type="button" disabled={resolved} onClick={() => setStatus('revealed')}>Çözümü göster</button>
+      <button className={secondaryButton} type="button" onClick={() => changeCard(-1)}>Önceki</button>
+      <button className={secondaryButton} type="button" onClick={() => changeCard(1)}>Sonraki resfebe</button>
     </div>
-    {hint && <p className="text-sm text-slate-700">{item.hint}</p>}
-    <p role="status" className={status === 'right' ? 'font-semibold text-emerald-800' : 'text-sm text-red-800'}>
-      {status === 'right' ? 'Doğru yanıt!' : status === 'wrong' ? 'Görselleri bir daha okuyup deneyin.' : ''}
-    </p>
+    <div id="rebus-hints" aria-live="polite" className="space-y-1 text-sm text-slate-700">
+      {hintLevel >= 1 && <p>{item.hint}</p>}
+      {hintLevel >= 2 && <p>{item.approach}</p>}
+    </div>
+    {status === 'wrong' && <p role="status" className="text-sm font-semibold text-red-800">Bir daha dene. Görsellerin sırası ve yönü ipucu olabilir.</p>}
+    {resolved && <div role="status" className="space-y-1 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-slate-800">
+      <p className="font-bold text-[#781e48]">{status === 'right' ? 'Doğru yanıt! ' : 'Yanıt: '}{item.answer}</p>
+      <p>{item.explanation}</p>
+    </div>}
+    <details className="rounded-xl border border-slate-200 p-3 text-xs leading-relaxed text-slate-600">
+      <summary className="cursor-pointer font-semibold text-slate-700">Görselin kaynağı ve lisansı</summary>
+      <p className="mt-2">{rebusSource.authors} ({rebusSource.year}). {rebusSource.title} Tablo 2, s. {item.page}. Görsel soru alanına göre kırpıldı. İpuçları ve çözüm açıklaması ZekaLig için hazırlandı.</p>
+      <div className="mt-1 flex flex-wrap gap-3">
+        <a className="font-semibold text-blue-800 underline" href={`${rebusSource.pdf}#page=${item.page}`} target="_blank" rel="noopener noreferrer">Yayımlanan sayfayı aç</a>
+        <a className="font-semibold text-blue-800 underline" href={rebusSource.license} target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a>
+      </div>
+    </details>
   </section>;
 }

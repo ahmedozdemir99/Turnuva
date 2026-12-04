@@ -174,31 +174,3 @@ export function newPuzzle(kind: PuzzleKind, difficulty: Difficulty): Puzzle {
   }
   return puzzle;
 }
-
-export const rebuses: Record<Difficulty, { clue: string; hint: string; answer: string }[]> = {
-  easy: [
-    { clue: '🌹 + ÜMSE', hint: 'Yüzünde hafif bir sevinç belirsin.', answer: 'gülümse' },
-    { clue: '🍯 + IK', hint: 'Suda yaşar.', answer: 'balık' },
-    { clue: '🐝 + TMA', hint: 'Bir şeyi zararlı maddelerden temizleme.', answer: 'arıtma' },
-    { clue: '🌙 + NA', hint: 'Yansımanızı gösterir.', answer: 'ayna' },
-    { clue: '🧂 + LUK', hint: 'Sofrada kullanılan küçük bir kap.', answer: 'tuzluk' },
-  ],
-  normal: [
-    { clue: '🥄 + LIK', hint: 'Mutfakta kaşıkları bir arada tutar.', answer: 'kaşıklık' },
-    { clue: '🍯 + MUMU', hint: 'Arıların petek yaparken kullandığı madde.', answer: 'balmumu' },
-    { clue: '🐎 + KI', hint: 'Boyna sarılan kışlık giysi.', answer: 'atkı' },
-    { clue: '🌧️ + LUK', hint: 'Islanmamak için giyilir.', answer: 'yağmurluk' },
-    { clue: '🧊 + DOLABI', hint: 'Yiyecekleri soğuk tutar.', answer: 'buzdolabı' },
-  ],
-  hard: [
-    { clue: '🖐️ + Dİ + VEN', hint: 'Kışın elleri sıcak tutar.', answer: 'eldiven' },
-    { clue: '🐦 + KON + MAZ', hint: 'Yenilebilir yeşil bir sebze.', answer: 'kuşkonmaz' },
-    { clue: '🌙 + ÇİÇEĞİ', hint: 'Çekirdeği yenir, yağı da çıkarılır.', answer: 'ayçiçeği' },
-    { clue: '👁️ + BEBEĞİ', hint: 'Işığa göre büyüyüp küçülen açıklık.', answer: 'gözbebeği' },
-    { clue: '🦶 + KABI', hint: 'Bir çift olarak giyilir.', answer: 'ayakkabı' },
-  ],
-};
-
-export function normalizeAnswer(answer: string) {
-  return answer.normalize('NFC').toLocaleLowerCase('tr-TR').replace(/[^\p{L}]/gu, '');
-}

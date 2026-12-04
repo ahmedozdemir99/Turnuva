@@ -6,7 +6,8 @@ import {
   boardActions, boardPosition, chessOutcome, chessPosition, computerAction, validTurn,
   type Action, type Difficulty,
 } from './boardGames';
-import { newPuzzle, normalizeAnswer, validCell } from './puzzles';
+import { newPuzzle, validCell } from './puzzles';
+import { matchesRebusAnswer, normalizeAnswer, rebusSource, rebuses } from './rebuses';
 
 test('chess enforces turns, recognizes mate, and preserves repeated positions', () => {
   assert.equal(validTurn('chess', [], 0, 'e2e4'), true);
@@ -226,4 +227,23 @@ test('every tournament branch has a local image and appears once', async () => {
     const path = game.imagePath.slice(1);
     assert.ok(existsSync(path.startsWith('src/') ? path : 'public/' + path), game.label);
   }
+});
+
+test('published rebuses have real image files, distinct answers and accessible input matching', async () => {
+  const { existsSync } = await import('node:fs');
+  const cards = Object.values(rebuses).flat();
+  assert.equal(cards.length, 11);
+  assert.equal(new Set(cards.map(({ id }) => id)).size, cards.length);
+  assert.equal(new Set(cards.map(({ answer }) => normalizeAnswer(answer))).size, cards.length);
+  for (const card of cards) {
+    assert.ok(existsSync(`public/games/resfebe/${card.id}.webp`), card.id);
+    assert.ok(card.page === 6 || card.page === 7);
+    assert.ok(card.alt && card.hint && card.approach && card.explanation);
+    assert.ok(matchesRebusAnswer(card, card.answer));
+    assert.equal(matchesRebusAnswer(card, ''), false);
+  }
+  assert.equal(matchesRebusAnswer(rebuses.hard[2], 'BILGISAYAR'), true);
+  assert.equal(matchesRebusAnswer(rebuses.hard[3], 'Leptop'), true);
+  assert.equal(matchesRebusAnswer(rebuses.hard[3], 'telefon'), false);
+  assert.match(rebusSource.license, /by-nc\/4\.0/);
 });

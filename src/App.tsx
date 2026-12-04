@@ -55,7 +55,7 @@ export default function App() {
   const [activeTournamentId, setActiveTournamentId] = useState<string | null>(null);
   const [invitation] = useState(() => new URLSearchParams(window.location.search).get('room') ?? '');
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(() =>
-    invitation || new URLSearchParams(window.location.search).get('oyun') === '1' ? 'games' : 'overview'
+    invitation || ['1', 'resfebe'].includes(new URLSearchParams(window.location.search).get('oyun') ?? '') ? 'games' : 'overview'
   );
   const [isLoading, setIsLoading] = useState<boolean>(!DEVICE_STORAGE);
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);

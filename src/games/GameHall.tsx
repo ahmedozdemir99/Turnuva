@@ -28,8 +28,10 @@ const chessLevels: Record<Difficulty, string> = {
 };
 
 export function GameHall({ invitation }: { invitation: string }) {
-  const [game, select] = useState<Game>('chess');
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
+  const [game, select] = useState<Game>(() =>
+    !invitation && new URLSearchParams(window.location.search).get('oyun') === 'resfebe' ? 'rebus' : 'chess'
+  );
+  const [difficulty, setDifficulty] = useState<Difficulty>(() => game === 'rebus' ? 'normal' : 'easy');
   const active = catalog.find(({ id }) => id === game)!;
   const Icon = active.icon;
   return <section className="space-y-5" aria-labelledby="game-hall-title">
