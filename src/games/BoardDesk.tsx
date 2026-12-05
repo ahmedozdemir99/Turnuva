@@ -741,23 +741,24 @@ export function BoardDesk({
               'border-[#80c8ef] bg-gradient-to-b from-[#245f9e] to-[#123c70]',
               'border-[#eb9fbe] bg-gradient-to-b from-[#922855] to-[#591638]',
             ] as const;
-            const renderTreasury = (player: Player, placement: string) => {
+            const renderTreasury = (player: Player) => {
               const count = board.cells[player === 0 ? 6 : 13];
               return (
                 <div
                   role="group"
                   aria-label={`${playerName(game, player)} hazine kuyusu, ${count} taş`}
-                  className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border px-2 py-2 text-white shadow-inner sm:flex-col sm:justify-center ${colors[player]} ${placement}`}
+                  className={`flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border py-2 text-white shadow-inner sm:rounded-xl sm:px-2 ${colors[player]}`}
                 >
-                  <span className="text-[11px] font-bold sm:text-xs">{playerName(game, player)} hazine</span>
-                  <span className="font-mono text-lg font-extrabold tabular-nums sm:text-2xl">{count}</span>
+                  <span className="hidden text-xs font-bold sm:inline">{playerName(game, player)}</span>
+                  <span className="font-mono text-sm font-extrabold tabular-nums sm:text-2xl">{count}</span>
+                  <span className="text-[9px] font-semibold [writing-mode:vertical-rl] sm:text-[10px] sm:[writing-mode:horizontal-tb]">Hazine</span>
                 </div>
               );
             };
             const renderRow = (player: Player, pitsList: number[]) => (
-              <div className={`min-w-0 rounded-xl border px-1.5 pb-1.5 pt-1 text-white sm:px-2.5 sm:pb-2.5 ${colors[player]}`}>
+              <div className={`min-w-0 rounded-xl border px-1 pb-1.5 pt-1 text-white sm:px-2.5 sm:pb-2.5 ${colors[player]}`}>
                 <p className="mb-1 px-0.5 text-xs font-bold">{playerName(game, player)} kuyuları</p>
-                <div className="grid grid-cols-6 gap-1 sm:gap-2">
+                <div className="grid grid-cols-6 gap-0.5 sm:gap-2">
                   {pitsList.map(pit => {
                     const playable = canPlay && validMoves.includes(pit);
                     const count = board.cells[pit];
@@ -783,16 +784,16 @@ export function BoardDesk({
             );
             return (
               <div
-                className="grid max-w-2xl grid-cols-2 gap-2 rounded-2xl border border-[#a16699] bg-gradient-to-br from-[#621439] via-[#34234d] to-[#164d81] p-2.5 shadow-inner sm:grid-cols-[5rem_minmax(0,1fr)_5rem] sm:gap-3 sm:p-4"
+                className="-mx-1.5 grid max-w-2xl grid-cols-[clamp(1.55rem,8vw,2.5rem)_minmax(0,1fr)_clamp(1.55rem,8vw,2.5rem)] gap-1 rounded-2xl border border-[#a16699] bg-gradient-to-br from-[#621439] via-[#34234d] to-[#164d81] p-1.5 shadow-inner sm:mx-0 sm:grid-cols-[5rem_minmax(0,1fr)_5rem] sm:gap-3 sm:p-4"
                 role="group"
                 aria-label="Mangala tahtası"
               >
-                {renderTreasury(topPlayer, 'row-start-2 sm:col-start-1 sm:row-start-1')}
-                <div className="col-span-2 row-start-1 flex min-w-0 flex-col gap-2 sm:col-span-1 sm:col-start-2">
+                {renderTreasury(topPlayer)}
+                <div className="flex min-w-0 flex-col gap-2">
                   {renderRow(topPlayer, topPits)}
                   {renderRow(bottomPlayer, bottomPits)}
                 </div>
-                {renderTreasury(bottomPlayer, 'row-start-2 sm:col-start-3 sm:row-start-1')}
+                {renderTreasury(bottomPlayer)}
               </div>
             );
           })()}
