@@ -27,7 +27,7 @@ export const guideButton = 'inline-flex min-h-10 shrink-0 items-center justify-c
 
 const instructions: Record<BoardGame, string> = {
   chess: 'Taşa tıklayarak veya sürükleyerek hamle yapın. Piyon son sıraya ulaşınca terfi edeceği taşı seçin.',
-  mangala: 'Taş dağıtmak için kendi kuyularınızdan birini seçin. Hazinenizde daha çok taş biriktirmeye çalışın. Bir oyun tek set sürer.',
+  mangala: 'Kendi kuyularınızdan birini seçip taşları dağıtın. Hazinesinde daha çok taş biriktiren oyuncu kazanır.',
   dama: 'Taşınızı yatay veya ileri oynatın. En çok taşı alabileceğiniz hamleyi seçmeniz gerekir. Son sıraya ulaşan taş dama olur.',
   'dokuz-tas': 'Sırayla birer taş yerleştirin. Aynı çizgide üç taş dizince rakipten bir taş alın. Yerleştirme bitince taşları komşu noktalara taşıyın. Üç taşı kalan oyuncu boş noktalara sıçrayabilir.',
   orbit: 'Boş kareye taş koyun. Satırınız bir kare döner. Mavi sağa, bordo sola kaydırır. Yatay, dikey veya çapraz beşli sıra kazanır.',
@@ -217,7 +217,8 @@ export function BoardDesk({
   const side = room ? online.session?.side ?? 0 : 0;
   const displaySide: Player = flipped ? (side === 0 ? 1 : 0) : side;
   const moves = room?.moves ?? local.moves;
-  const position = useMemo(() => gamePosition(game, moves), [game, moves]);
+  const mangalaStones = room?.mangalaStones;
+  const position = useMemo(() => gamePosition(game, moves, mangalaStones), [game, moves, mangalaStones]);
   const chess = 'board' in position ? position : null;
   const board = 'walls' in position ? position : null;
   const traditional = 'reserves' in position ? position : null;
@@ -736,99 +737,62 @@ export function BoardDesk({
             const bottomPlayer: Player = side;
             const topPits = (topPlayer === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12]).reverse();
             const bottomPits = bottomPlayer === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12];
-            const renderTreasury = (player: Player) => {
+            const colors = [
+              'border-[#80c8ef] bg-gradient-to-b from-[#245f9e] to-[#123c70]',
+              'border-[#eb9fbe] bg-gradient-to-b from-[#922855] to-[#591638]',
+            ] as const;
+            const renderTreasury = (player: Player, placement: string) => {
               const count = board.cells[player === 0 ? 6 : 13];
-              const isBlue = player === 0;
               return (
                 <div
+                  role="group"
                   aria-label={`${playerName(game, player)} hazine kuyusu, ${count} taş`}
-                  className={`flex flex-col items-center justify-between rounded-2xl border-2 px-1.5 py-2.5 shadow-inner ${
-                    isBlue
-                      ? 'border-sky-700 bg-gradient-to-b from-sky-100 to-sky-200 text-sky-950'
-                      : 'border-[#781e48] bg-gradient-to-b from-[#fce8f0] to-[#f4c7da] text-[#5c1335]'
-                  }`}
+                  className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border px-2 py-2 text-white shadow-inner sm:flex-col sm:justify-center ${colors[player]} ${placement}`}
                 >
-                  <span className="text-[11px] font-bold tracking-tight sm:text-xs">{playerName(game, player)}</span>
-                  <div className="my-1 flex flex-col items-center gap-1">
-                    <span className={`font-mono text-xl font-extrabold tabular-nums sm:text-2xl ${isBlue ? 'text-sky-900' : 'text-[#6c163f]'}`}>
-                      {count}
-                    </span>
-                    <div aria-hidden="true" className="grid grid-cols-3 gap-0.5">
-                      {Array.from({ length: Math.min(count, 12) }, (_, idx) => (
-                        <span key={idx} className={`size-1.5 rounded-full ${isBlue ? 'bg-sky-700' : 'bg-[#781e48]'}`} />
-                      ))}
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">Hazine</span>
+                  <span className="text-[11px] font-bold sm:text-xs">{playerName(game, player)} hazine</span>
+                  <span className="font-mono text-lg font-extrabold tabular-nums sm:text-2xl">{count}</span>
                 </div>
               );
             };
-            const renderRow = (player: Player, pitsList: number[]) => {
-              const isBlue = player === 0;
-              return (
-                <div>
-                  <div className="mb-1 flex items-center justify-between px-0.5">
-                    <span className={`text-xs font-bold sm:text-sm ${isBlue ? 'text-sky-900' : 'text-[#6e173f]'}`}>
-                      {playerName(game, player)} kuyuları
-                    </span>
-                    <span className={`text-xs font-semibold tabular-nums ${isBlue ? 'text-sky-800' : 'text-[#7d244d]'}`}>
-                      Hazine: {board.cells[player === 0 ? 6 : 13]}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-6 gap-1 sm:gap-2">
-                    {pitsList.map((pit) => {
-                      const playable = canPlay && validMoves.includes(pit);
-                      const count = board.cells[pit];
-                      return (
-                        <button
-                          key={pit}
-                          type="button"
-                          aria-label={`${playerName(game, player)} kuyu ${pit % 7 + 1}, ${count} taş`}
-                          disabled={!playable}
-                          onClick={() => play(pit)}
-                          className={`flex min-h-12 flex-col items-center justify-center rounded-full border-2 font-bold tabular-nums shadow-sm transition-colors cursor-pointer sm:min-h-14 ${
-                            isBlue
-                              ? playable
-                                ? 'border-sky-800 bg-gradient-to-br from-sky-500 to-blue-800 text-white hover:from-sky-400 hover:to-blue-700'
-                                : 'border-sky-300 bg-sky-50 text-sky-950'
-                              : playable
-                                ? 'border-[#611337] bg-gradient-to-br from-[#a12a5e] to-[#6d173f] text-white hover:from-[#b3326b] hover:to-[#7a1b47]'
-                                : 'border-[#e5b3c7] bg-[#fdf2f6] text-[#5e1435]'
-                          } disabled:cursor-default`}
-                        >
-                          <span className="text-sm leading-none sm:text-base">{count}</span>
-                          {count > 0 && (
-                            <span aria-hidden="true" className="mt-1 flex max-w-6 flex-wrap justify-center gap-0.5">
-                              {Array.from({ length: Math.min(count, 6) }, (_, idx) => (
-                                <span
-                                  key={idx}
-                                  className={`size-1 rounded-full ${
-                                    playable ? 'bg-white/85' : isBlue ? 'bg-sky-700/60' : 'bg-[#781e48]/60'
-                                  }`}
-                                />
-                              ))}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
+            const renderRow = (player: Player, pitsList: number[]) => (
+              <div className={`min-w-0 rounded-xl border px-1.5 pb-1.5 pt-1 text-white sm:px-2.5 sm:pb-2.5 ${colors[player]}`}>
+                <p className="mb-1 px-0.5 text-xs font-bold">{playerName(game, player)} kuyuları</p>
+                <div className="grid grid-cols-6 gap-1 sm:gap-2">
+                  {pitsList.map(pit => {
+                    const playable = canPlay && validMoves.includes(pit);
+                    const count = board.cells[pit];
+                    return (
+                      <button
+                        key={pit}
+                        type="button"
+                        aria-label={`${playerName(game, player)} kuyu ${pit % 7 + 1}, ${count} taş`}
+                        disabled={!playable}
+                        onClick={() => play(pit)}
+                        className={`flex min-h-12 min-w-0 flex-col items-center justify-center rounded-full border font-bold tabular-nums text-white shadow-inner enabled:cursor-pointer enabled:ring-1 enabled:ring-white/65 enabled:hover:brightness-125 disabled:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white sm:min-h-14 ${colors[player]}`}
+                      >
+                        <span className="text-sm leading-none sm:text-base">{count}</span>
+                        {count > 0 && <span aria-hidden="true" className="mt-1 flex max-w-6 flex-wrap justify-center gap-0.5">
+                          {Array.from({ length: Math.min(count, 6) }, (_, idx) =>
+                            <span key={idx} className="size-1 rounded-full bg-white/90" />)}
+                        </span>}
+                      </button>
+                    );
+                  })}
                 </div>
-              );
-            };
+              </div>
+            );
             return (
               <div
-                className="max-w-2xl rounded-2xl border-2 border-slate-200 bg-gradient-to-br from-sky-50/70 via-white to-rose-50/70 p-2.5 shadow-inner sm:p-4"
+                className="grid max-w-2xl grid-cols-2 gap-2 rounded-2xl border border-[#a16699] bg-gradient-to-br from-[#621439] via-[#34234d] to-[#164d81] p-2.5 shadow-inner sm:grid-cols-[5rem_minmax(0,1fr)_5rem] sm:gap-3 sm:p-4"
+                role="group"
                 aria-label="Mangala tahtası"
               >
-                <div className="grid grid-cols-[3.25rem_minmax(0,1fr)_3.25rem] items-stretch gap-2 sm:grid-cols-[4.75rem_minmax(0,1fr)_4.75rem] sm:gap-3">
-                  {renderTreasury(topPlayer)}
-                  <div className="flex flex-col justify-between gap-2.5 sm:gap-3">
-                    {renderRow(topPlayer, topPits)}
-                    {renderRow(bottomPlayer, bottomPits)}
-                  </div>
-                  {renderTreasury(bottomPlayer)}
+                {renderTreasury(topPlayer, 'row-start-2 sm:col-start-1 sm:row-start-1')}
+                <div className="col-span-2 row-start-1 flex min-w-0 flex-col gap-2 sm:col-span-1 sm:col-start-2">
+                  {renderRow(topPlayer, topPits)}
+                  {renderRow(bottomPlayer, bottomPits)}
                 </div>
+                {renderTreasury(bottomPlayer, 'row-start-2 sm:col-start-3 sm:row-start-1')}
               </div>
             );
           })()}

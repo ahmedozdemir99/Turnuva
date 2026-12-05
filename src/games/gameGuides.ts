@@ -12,7 +12,7 @@ export const gameGuides = {
   },
   mangala: {
     goal: 'Hazinende rakibinden daha çok taş biriktir.',
-    steps: ['Başlangıçta her kuyuda altışar taş bulunur. Kendi dolu kuyunu seç, taşları sıradaki kuyulara tek tek dağıt ve rakibin hazinesini atla.',
+    steps: ['Başlangıçta her kuyuda dörder taş bulunur. Kendi dolu kuyunu seç, taşları sıradaki kuyulara tek tek dağıt ve rakibin hazinesini atla.',
       'Son taş hazinene düşerse tekrar oyna. Rakip kuyusundaki son taş sayıyı çift yaparsa o taşları al.',
       'Son taşın kendi boş kuyuna düşerse karşı dolu kuyuyla birlikte al. Bir taraf boşalınca kalan taşlar kuyuları önce bitenin hazinesine gider.'],
     tip: 'Yığında bir taş varsa hemen sonraki kuyuya bırakılır. Birden fazla taş varsa biri seçilen kuyuda kalır.',

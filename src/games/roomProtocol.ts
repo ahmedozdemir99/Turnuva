@@ -1,4 +1,4 @@
-import type { Action, BoardGame, Player } from './boardGames.ts';
+import type { Action, BoardGame, MangalaStones, Player } from './boardGames.ts';
 import type { ChessClockState } from './chess/chessClock.ts';
 
 export interface RoomSnapshot {
@@ -6,6 +6,7 @@ export interface RoomSnapshot {
   game: BoardGame;
   ready: boolean;
   moves: Action[];
+  mangalaStones?: MangalaStones;
   clock?: ChessClockState;
   serverNow?: number;
 }

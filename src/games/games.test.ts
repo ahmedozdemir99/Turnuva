@@ -46,14 +46,16 @@ test('chess difficulty increases search depth and avoids a poisoned capture', ()
   assert.equal(position.fen(), fen);
 });
 
-test('Mangala starts with 6 stones per pit (72 total) and supports another move after reaching the treasury', () => {
-  assert.deepEqual(boardPosition('mangala', []).cells, [6, 6, 6, 6, 6, 6, 0, 6, 6, 6, 6, 6, 6, 0]);
-  assert.equal(boardPosition('mangala', [1]).turn, 0);
-  assert.equal(boardPosition('mangala', [1]).cells[6], 1);
+test('Mangala starts with four stones per pit (48 total) and supports another move after reaching the treasury', () => {
+  assert.deepEqual(boardPosition('mangala', []).cells, [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0]);
+  assert.equal(boardPosition('mangala', [3]).turn, 0);
+  assert.equal(boardPosition('mangala', [3]).cells[6], 1);
+  assert.equal(boardPosition('mangala', [1], 6).turn, 0);
+  assert.equal(boardPosition('mangala', [1], 6).cells[6], 1);
   const history: Action[] = [];
   for (let i = 0; i < 300; i++) {
     const state = boardPosition('mangala', history);
-    assert.equal(state.cells.reduce((sum, n) => sum + n, 0), 72);
+    assert.equal(state.cells.reduce((sum, n) => sum + n, 0), 48);
     if (state.outcome !== null) return;
     const next = computerAction('mangala', history, 'normal');
     assert.equal(validTurn('mangala', history, state.turn, next), true);
@@ -94,11 +96,16 @@ test('all generated puzzle types offer playable grids and valid answers', () => 
 test('online rooms authorize two players, enforce timed chess and reject stale moves', async (t) => {
   const { default: gateway, GameRoom } = await import('../../worker/gameRooms');
   const rooms = new Map<string, InstanceType<typeof GameRoom>>();
+  const legacyCode = 'A1B2C3D4E5';
+  const legacyToken = 'a'.repeat(32);
   const env = {
     GAME_ROOMS: {
       getByName(code: string) {
         if (!rooms.has(code)) {
           const values = new Map<string, unknown>();
+          if (code === legacyCode) values.set('room', {
+            code, game: 'mangala', ready: true, moves: [1], tokens: [legacyToken, 'b'.repeat(32)],
+          });
           const operations = {
             async get<T>(key: string) { return structuredClone(values.get(key)) as T | undefined; },
             async put<T>(key: string, value: T) { values.set(key, structuredClone(value)); },
@@ -148,6 +155,21 @@ test('online rooms authorize two players, enforce timed chess and reject stale m
   assert.equal('tokens' in state.room, false);
 
   assert.equal(state.room.clock, undefined);
+  const mangala = await (await call('', { game: 'mangala' })).json();
+  assert.equal(mangala.room.mangalaStones, 4);
+  const mangalaPath = '/' + mangala.room.code;
+  await call(mangalaPath + '/join', {});
+  for (const [revision, move] of [3, 2].entries()) {
+    const response = await call(mangalaPath + '/move', { revision, move }, mangala.token);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).room.mangalaStones, 4);
+  }
+  const legacy = await (await call('/' + legacyCode, undefined, legacyToken)).json();
+  assert.equal(legacy.room.mangalaStones, 6);
+  const legacyMove = await call('/' + legacyCode + '/move', { revision: 1, move: 0 }, legacyToken);
+  assert.equal(legacyMove.status, 200);
+  assert.equal((await legacyMove.json()).room.mangalaStones, 6);
+
   let now = Date.now();
   t.mock.method(Date, 'now', () => now);
   assert.equal((await call('', { game: 'chess', timeControl: 'invalid' })).status, 400);

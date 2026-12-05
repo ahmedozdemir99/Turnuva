@@ -18,7 +18,7 @@ const gameGuidesKnowledge: Record<string, { title: string; desc: string; steps: 
     title: 'Mangala Kuralları ve Stratejisi',
     desc: 'Hazinende rakibinden daha çok taş biriktirmek için kuyulardaki taşları sırayla dağıtın.',
     steps: [
-      'Kendi dolu kuyunuzu seçin. Taşları saat yönünün tersine sıradaki kuyulara tek tek dağıtın, rakibin hazinesini atlayın.',
+      'Başlangıçta her kuyuda dört taş var. Kendi dolu kuyunuzu seçin. Taşları saat yönünün tersine sıradaki kuyulara tek tek dağıtın, rakibin hazinesini atlayın.',
       'Son taş hazinene düşerse tekrar oyna. Rakip kuyusundaki son taş sayısını çift yaparsan (2, 4, 6 vb.) o taşları alırsın.',
       'Son taşın kendi boş kuyuna düşerse karşı kuyudaki taşlarla birlikte ikisini de alırsın. Bir taraf boşalınca kalan taşlar kuyuları önce bitenin hazinesine gider.',
     ],

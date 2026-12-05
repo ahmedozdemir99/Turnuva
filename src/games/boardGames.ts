@@ -5,6 +5,8 @@ import { isTraditional, traditionalActions, traditionalComputer, traditionalPosi
 import { classicActions, classicComputer, classicPosition, classicTitles, isClassic, type ClassicGame } from './classicGames.ts';
 
 type GridGame = 'mangala' | 'orbit' | 'path';
+export type MangalaStones = 4 | 6;
+export const mangalaStartingStones = 4;
 export type BoardGame = 'chess' | GridGame | TraditionalGame | ClassicGame;
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type Player = 0 | 1;
@@ -47,9 +49,9 @@ export function chessActions(game: Chess, square?: Square): string[] {
   return game.moves({ verbose: true, square }).map(({ from, to, promotion }) => from + to + (promotion ?? ''));
 }
 
-function initialBoard(game: GridGame): BoardState {
+function initialBoard(game: GridGame, stones: MangalaStones): BoardState {
   return {
-    cells: game === 'mangala' ? [6, 6, 6, 6, 6, 6, 0, 6, 6, 6, 6, 6, 6, 0] : Array(49).fill(0),
+    cells: game === 'mangala' ? Array.from({ length: 14 }, (_, i) => i % 7 === 6 ? 0 : stones) : Array(49).fill(0),
     turn: 0, outcome: null, pawns: [45, 3], walls: [6, 6],
   };
 }
@@ -183,18 +185,18 @@ function advanceBoard(game: GridGame, previous: BoardState, action: number): Boa
   return state;
 }
 
-export function boardPosition(game: GridGame, history: Action[]) {
-  return history.reduce<BoardState>((state, action) => advanceBoard(game, state, Number(action)), initialBoard(game));
+export function boardPosition(game: GridGame, history: Action[], stones: MangalaStones = mangalaStartingStones) {
+  return history.reduce<BoardState>((state, action) => advanceBoard(game, state, Number(action)), initialBoard(game, stones));
 }
 
-export function gamePosition(game: BoardGame, history: Action[]) {
+export function gamePosition(game: BoardGame, history: Action[], mangalaStones?: MangalaStones) {
   if (game === 'chess') return chessPosition(history);
   if (isClassic(game)) return classicPosition(game, history);
   if (isTraditional(game)) return traditionalPosition(game, history);
-  return boardPosition(game, history);
+  return boardPosition(game, history, mangalaStones);
 }
 
-export function validTurn(game: BoardGame, history: Action[], player: Player, action: unknown) {
+export function validTurn(game: BoardGame, history: Action[], player: Player, action: unknown, mangalaStones?: MangalaStones) {
   if (game === 'chess') {
     const position = chessPosition(history);
     return player === (position.turn() === 'w' ? 0 : 1) &&
@@ -208,7 +210,7 @@ export function validTurn(game: BoardGame, history: Action[], player: Player, ac
     const state = classicPosition(game, history);
     return state.turn === player && classicActions(state).includes(action as Action);
   }
-  const position = boardPosition(game, history);
+  const position = boardPosition(game, history, mangalaStones);
   return position.turn === player && typeof action === 'number' && boardActions(game, position).includes(action);
 }
 

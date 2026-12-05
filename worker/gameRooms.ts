@@ -2,12 +2,14 @@ import { classroomApi, readSession } from './classroom.ts';
 import { sqliteClassroom, type ClassroomStore } from './classroomStore.ts';
 export { SchoolClassroom };
 
-import { chessOutcome, gamePosition, isBoardGame, validTurn, type Action, type Player } from '../src/games/boardGames.ts';
+import { chessOutcome, gamePosition, isBoardGame, mangalaStartingStones, validTurn, type Action, type Player } from '../src/games/boardGames.ts';
 import type { RoomSnapshot } from '../src/games/roomProtocol.ts';
 import { createChessClock, flagChessClock, isTimeControl, switchChessClock, timeoutOutcome } from '../src/games/chess/chessClock.ts';
 import type { RoomActivity } from '../src/classroom/protocol.ts';
 
 const ROOM_TTL = 48 * 60 * 60 * 1000;
+// Mangala rooms stored before the four-stone rules had no initial-count field.
+const legacyMangalaStones = 6;
 const CODE = /^[A-F0-9]{10}$/;
 const TOKEN = /^[0-9a-f]{32}$/;
 const randomId = () => crypto.randomUUID().replaceAll('-', '');
@@ -41,8 +43,8 @@ function json(body: unknown, status = 200) {
 function fail(message: string, status: number) {
   return json({ error: message }, status);
 }
-function snapshot({ code, game, ready, moves, clock }: Room, now = Date.now()): RoomSnapshot {
-  return { code, game, ready, moves, ...(clock && { clock, serverNow: now }) };
+function snapshot({ code, game, ready, moves, clock, mangalaStones }: Room, now = Date.now()): RoomSnapshot {
+  return { code, game, ready, moves, ...(game === 'mangala' && { mangalaStones: mangalaStones ?? legacyMangalaStones }), ...(clock && { clock, serverNow: now }) };
 }
 
 export class GameRoom {
@@ -65,7 +67,7 @@ export class GameRoom {
     const expiresAt = updatedAt + ROOM_TTL;
     await storage.put('room', room);
     await storage.setAlarm(expiresAt);
-    const position = gamePosition(room.game, room.moves);
+    const position = gamePosition(room.game, room.moves, room.game === 'mangala' ? room.mangalaStones ?? legacyMangalaStones : undefined);
     const flagged = room.clock?.flagged;
     const outcome = 'outcome' in position ? position.outcome :
       flagged != null ? timeoutOutcome(position, flagged) : chessOutcome(position);
@@ -111,7 +113,8 @@ export class GameRoom {
         }
         const clock = body.game === 'chess' && isTimeControl(body.timeControl) ? createChessClock(body.timeControl) : null;
         const token = randomId();
-        const created: Room = { code, game: body.game, ready: false, moves: [], tokens: [token, null], studentIds: [studentId, null], ...(clock && { clock }) };
+        const created: Room = { code, game: body.game, ready: false, moves: [], tokens: [token, null], studentIds: [studentId, null],
+          ...(body.game === 'mangala' && { mangalaStones: mangalaStartingStones }), ...(clock && { clock }) };
         return this.save(storage, created, json({ room: snapshot(created), token, side: 0 }, 201));
       }
       if (!room) return fail('Oda bulunamadı veya süresi doldu.', 404);
@@ -153,7 +156,8 @@ export class GameRoom {
         if (!room.ready) return fail('Diğer oyuncuyu bekleyin.', 409);
         if (body.revision !== room.moves.length) return fail('Tahta güncellendi. Hamlenizi yeniden seçin.', 409);
         if (room.moves.length >= 1000) return fail('Bu oda hamle sınırına ulaştı. Yeni bir oda açın.', 409);
-        if (!validTurn(room.game, room.moves, player, body.move)) return fail('Bu hamle geçerli değil.', 400);
+        const mangalaStones = room.game === 'mangala' ? room.mangalaStones ?? legacyMangalaStones : undefined;
+        if (!validTurn(room.game, room.moves, player, body.move, mangalaStones)) return fail('Bu hamle geçerli değil.', 400);
         room.moves.push(body.move as Action);
         if (room.clock) {
           const position = gamePosition('chess', room.moves);
