@@ -70,9 +70,9 @@ export function TeacherGate({children}:{children:ReactNode}) {
         <h1 id="teacher-login-title">Öğretmen Girişi</h1>
         {authorized===null?<p role="status">Oturum kontrol ediliyor…</p>:<form className="live-form" onSubmit={login}>
           <p>Bu alan yalnızca yetkili öğretmenler içindir. 4 haneli öğrenci davet kodu burada çalışmaz.</p>
-          <label htmlFor="teacher-code">Öğretmen erişim kodu</label>
+          <label htmlFor="teacher-code">Öğretmen şifresi</label>
           <input id="teacher-code" type="password" value={code} onChange={e=>setCode(e.target.value)}
-            autoComplete="current-password" autoCapitalize="none" spellCheck={false} required maxLength={128}/>
+            autoComplete="current-password" autoCapitalize="none" spellCheck={false} required minLength={10} maxLength={64}/>
           <button type="submit" className="play-primary" disabled={busy}>{busy?'Giriş yapılıyor…':'Giriş yap'}</button>
           {error&&<p className="live-error" role="alert">{error}</p>}
         </form>}

@@ -100,7 +100,7 @@ export default async function handler(req: Request, res: ServerResponse) {
       if(!db||!teacherConfigured(teacherSecret))return send(res,503,{error:'Öğretmen girişi şu anda kullanılamıyor.'});
       await schema();
       if(!await canUseRoomAction(req,'teacher-login'))return send(res,429,{error:'Çok fazla giriş denemesi oldu. Biraz bekleyip tekrar dene.'});
-      if(!matchesTeacherSecret(data.code,teacherSecret))return send(res,401,{error:'Öğretmen erişim kodu doğru değil.'});
+      if(!matchesTeacherSecret(data.code,teacherSecret))return send(res,401,{error:'Öğretmen şifresi doğru değil.'});
       res.setHeader('Set-Cookie',createTeacherCookie(teacherSecret));
       return send(res,200,{authorized:true});
     }
