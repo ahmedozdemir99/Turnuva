@@ -1,3 +1,4 @@
+import { recordClubProgress } from '../clubProgress';
 import { GameNotice, type NoticeTone } from '../GameNotice';
 import { useEffect, useMemo, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
@@ -60,6 +61,8 @@ export function ChessTactics({settings}: {settings:ChessSettingsState}) {
         if(mode==='rush'&&rush&&rushActive){const wrong=rush.wrong+1;setRush({...rush,wrong,finished:wrong>=3});if(wrong<3)setIndex(n=>n+1)}
       }}
       onSolved={()=>{
+        if(import.meta.env.MODE==='vercel')recordClubProgress({game:'chess',mode:'puzzle',outcome:'solved',
+          id:'tactic:'+challenge.id+(mode==='daily'?':'+localDay():'')});
         const next={...progress,solved:[...new Set([...progress.solved,challenge.id])],daily:mode==='daily'?localDay():progress.daily,best:mode==='rush'&&rush?Math.max(progress.best,rush.correct+1):progress.best};
         persist(next);
         if(mode==='rush'&&rush&&rushActive){const correct=rush.correct+1, end=index+1>=available.length;setRush({...rush,correct,finished:end});if(!end)setIndex(n=>n+1)}

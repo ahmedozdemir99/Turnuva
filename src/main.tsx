@@ -5,6 +5,7 @@ import { lazy, Suspense, useCallback, useState } from 'react';
 
 const ChessClub = lazy(() => import('./games/chess/ChessClub').then(module => ({ default: module.ChessClub })));
 const ClubGuidePage = lazy(() => import('./games/ClubGuidePage').then(module => ({ default: module.ClubGuidePage })));
+const ClubProgressPage = lazy(() => import('./games/ClubProgressPage').then(module => ({ default: module.ClubProgressPage })));
 const PlayClub = lazy(() => import('./games/PlayClub').then(module => ({ default: module.PlayClub })));
 const LiveTournamentPage = lazy(() => import('./live/LiveTournamentPage').then(module => ({ default: module.LiveTournamentPage })));
 const TeacherGate = lazy(() => import('./live/TeacherGate').then(module => ({ default: module.TeacherGate })));
@@ -25,7 +26,7 @@ function LiveRoute() {
 
 createRoot(document.getElementById('root')!).render(
   <Suspense fallback={<p role="status" className="p-5">Oyun Kulübü açılıyor…</p>}>
-    {tournamentView === 'canli' ? <LiveRoute /> : tournamentView === 'yonetim' || (localOnly && params.has('yonetim')) ? <TeacherGate><TournamentManager /></TeacherGate> : tournamentView === 'ogrenci' ? <PublicTournamentPage /> : localOnly && params.has('rehber') && !params.has('yonetim') ? <ClubGuidePage /> : showChess ? <ChessClub invitation={params.get('room') ?? ''} /> : localOnly && !params.has('yonetim') ? <PlayClub /> : <ClassroomApp />}
+    {tournamentView === 'canli' ? <LiveRoute /> : tournamentView === 'yonetim' || (localOnly && params.has('yonetim')) ? <TeacherGate><TournamentManager /></TeacherGate> : tournamentView === 'ogrenci' ? <PublicTournamentPage /> : localOnly && params.get('gelisim')==='1' ? <ClubProgressPage /> : localOnly && params.has('rehber') && !params.has('yonetim') ? <ClubGuidePage /> : showChess ? <ChessClub invitation={params.get('room') ?? ''} /> : localOnly && !params.has('yonetim') ? <PlayClub /> : <ClassroomApp />}
   </Suspense>
 );
 

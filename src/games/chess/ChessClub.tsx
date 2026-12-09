@@ -7,6 +7,7 @@ import type { GameResult } from '../../classroom/protocol';
 import { InstallButton } from '../../components/InstallButton';
 import { BoardDesk } from '../BoardDesk';
 import { FullScreenPlay } from '../FullScreenPlay';
+import { recordClubProgress } from '../clubProgress';
 import { clubGuideUrl } from '../gameCatalog';
 import '../playClub.css';
 import type { Difficulty } from '../boardGames';
@@ -132,7 +133,7 @@ export function ChessClub({ invitation='', onlineAllowed=import.meta.env.MODE!==
           </section>
           {session&&<section id="club-board" className="club-light-panel club-board">
             <div className="club-panel-title"><div><span className="club-overline">MAÇ MASASI</span><h2>Oyun tahtası</h2></div><Trophy aria-hidden="true"/></div>
-            <BoardDesk key={session.id} selectedGame="chess" difficulty={session.difficulty} invitation={invitation} onResult={onResult}
+            <BoardDesk key={session.id} selectedGame="chess" difficulty={session.difficulty} invitation={invitation} onResult={result=>{if(import.meta.env.MODE==='vercel')recordClubProgress(result);onResult?.(result);}}
               chessSettings={settings} initialControl={session.timing} initialMode={session.opponent} onlineAllowed={onlineAllowed} onChessAnalyze={analyze}/>
           </section>}
         </div>

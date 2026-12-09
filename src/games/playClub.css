@@ -135,3 +135,6 @@
   .play-home-nav .play-quiet svg{display:block}
   .play-top-install{grid-row:1;grid-column:2}
 }
+
+.play-hero .play-progress-entry{margin:.35rem 0 .15rem .4rem;vertical-align:middle}
+@media(max-width:400px){.play-hero .play-progress-entry{margin-left:0;margin-right:.4rem}}

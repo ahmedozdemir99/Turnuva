@@ -1,3 +1,4 @@
+import { recordClubProgress } from './clubProgress';
 import { useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CirclePlay, Gamepad2, Grid2X2, LockKeyhole, Puzzle, Sparkles, Trophy, CalendarDays } from 'lucide-react';
 import { GAMES } from '../constants/games';
@@ -41,6 +42,7 @@ export function PlayClub(){
           <h1>Her oyunda<br/>yeni bir <em>hamle.</em></h1>
           <p>Arkadaşınla aynı ekranda oyna, bilgisayara meydan oku ya da bir bulmaca çöz.</p>
           <a className="play-primary" href="#oyunlar">Oyunları Keşfet <ArrowDown size={16} aria-hidden="true"/></a>
+          <a className="play-quiet play-progress-entry" href="/?gelisim=1"><Trophy size={16} aria-hidden="true"/> Rozetler ve Gelişim</a>
         </div>
         <div className="play-hero-art" aria-hidden="true"><div className="play-mosaic"><Grid2X2/><Puzzle/><Gamepad2/><Sparkles/></div></div>
       </section>
@@ -92,9 +94,9 @@ export function PlayClub(){
           </div>
           <label><span>Zorluk</span><select value={difficulty} onChange={e=>setDifficulty(e.target.value as Difficulty)} aria-label="Zorluk"><option value="easy">Kolay</option><option value="normal">Orta</option><option value="hard">Zor</option></select></label>
         </div>
-        {isBoardGame(entry.id)? <BoardDesk key={entry.id} selectedGame={entry.id} invitation="" difficulty={difficulty} onlineAllowed={false} chessSettings={settings}/>
-            : entry.id==='rebus'?<RebusDesk key={difficulty} difficulty={difficulty}/>
-              : <PuzzleDesk key={entry.id+difficulty} kind={entry.id} difficulty={difficulty}/>}
+        {isBoardGame(entry.id)? <BoardDesk key={entry.id} selectedGame={entry.id} invitation="" difficulty={difficulty} onlineAllowed={false} chessSettings={settings} onResult={recordClubProgress}/>
+            : entry.id==='rebus'?<RebusDesk key={difficulty} difficulty={difficulty} onResult={recordClubProgress}/>
+              : <PuzzleDesk key={entry.id+difficulty} kind={entry.id} difficulty={difficulty} onResult={recordClubProgress}/>}
       </section>
     </main>}
     <footer className="play-footer">Oyun Kulübü <span>Reklamsız · Üyeliksiz</span></footer>

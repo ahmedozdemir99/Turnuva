@@ -1,0 +1,36 @@
+.club-progress{display:grid;gap:1rem;min-width:0}
+.club-progress .play-studio-intro{margin:0}
+.club-progress-private{display:flex;align-items:flex-start;gap:.45rem;color:#e9d9ec;font-size:.8rem}
+.club-progress-private svg{flex:none;margin-top:.1rem;color:#efd091}
+.club-progress-stats dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.42rem;margin:0}
+.club-progress-stats dl>div{display:grid;justify-items:center;min-width:0;gap:.18rem;text-align:center;background:#39284c;color:#fef3df;border:1px solid #8f75a5;border-radius:.8rem;padding:.58rem .25rem}
+.club-progress-stats svg{width:1.05rem;height:1.05rem;color:#eccd92}
+.club-progress-stats dt{font-size:clamp(.67rem,2.7vw,.84rem);font-weight:700;line-height:1.15}
+.club-progress-stats dd{order:-1;margin:0;color:#ffedc9;font-feature-settings:"tnum";font-size:1.35rem;font-weight:800}
+.club-progress-body{display:grid;gap:.85rem}
+.club-progress-body section h2{display:flex;align-items:center;gap:.43rem;margin:0;color:#36264b;font-size:clamp(1.05rem,4vw,1.28rem);font-weight:800}
+.club-progress-body section h2 svg{width:1.15rem;height:1.15rem;flex:none;color:#684881}
+.club-progress-body section>p{margin:.42rem 0 0;color:#5f4d6b;font-size:.8rem}
+.club-progress-legend{display:flex;gap:.6rem;flex-wrap:wrap;margin-block:.75rem .36rem;color:#574564;font-size:.72rem;font-weight:750}
+.club-progress-legend>span{display:inline-flex;align-items:center;gap:.24rem}
+.club-progress-legend>span::before{content:'';display:block;width:.65rem;height:.65rem;border:1px solid #775888;border-radius:.14rem}
+.club-progress-legend [data-match]::before,.club-progress-stack [data-match]{background:#684e86}
+.club-progress-legend [data-puzzle]::before,.club-progress-stack [data-puzzle]{background:#d4aa58;border-color:#92703e}
+.club-progress-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.22rem;margin:0;padding:0;list-style:none}
+.club-progress-chart li{display:grid;gap:.24rem;justify-items:center;color:#49365a;font-weight:700;font-size:clamp(.61rem,2.7vw,.76rem);min-width:0}
+.club-progress-bars{display:grid;grid-template-rows:auto 5rem;gap:.2rem;width:100%;justify-items:center}
+.club-progress-count{font-variant-numeric:tabular-nums}
+.club-progress-stack{width:min(1.55rem,100%);height:100%;display:flex;flex-direction:column;justify-content:end;border-radius:.2rem .2rem 0 0;overflow:hidden;background:#ede4ef;border-bottom:1px solid #ae98b8}
+.club-progress-awards ul{display:grid;gap:.37rem;margin:.65rem 0 0;padding:0;list-style:none}
+.club-progress-awards li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.52rem;padding:.49rem .6rem;border:1px solid #ded0e4;border-radius:.62rem;background:#f7eff7}
+.club-progress-awards li[data-earned=true]{border-color:#c7a66e;background:#f9eaca}
+.club-progress-awards h3{margin:0;color:#3d2b50;font-size:.9rem;font-weight:800}
+.club-progress-awards li p{margin:0;color:#5c4a67;font-size:.74rem}
+.club-progress-award-mark{display:grid;place-items:center;width:2rem;height:2rem;border-radius:.55rem;background:#e7dbed;color:#5b4470}
+.club-progress-award-mark svg{width:.98rem;height:.98rem}
+.club-progress-awards li[data-earned=true] .club-progress-award-mark{background:#6b4c32;color:#fff0c7}
+.club-progress-award-level{display:flex;align-items:center;gap:.34rem;margin-top:.18rem;color:#564160;font-size:.69rem;font-weight:750}
+.club-progress-award-level progress{height:.35rem;flex:1;min-width:0;accent-color:#755590}
+.club-progress-award-level span{display:inline-flex;align-items:center;gap:.16rem;white-space:nowrap}
+.club-progress>.play-primary{justify-self:start}
+@media(min-width:720px){.club-progress-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}

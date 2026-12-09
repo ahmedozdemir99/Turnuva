@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Clipboard, Gamepad2, LockKeyhole, Play, Radio, Trophy } from 'lucide-react';
+import { TournamentProgress } from './TournamentProgress';
+import { recordClubProgress } from '../games/clubProgress';
 import { rememberStudentFixture } from './publicFixtures';
 import { GameNotice } from '../games/GameNotice';
 import { BoardDesk } from '../games/BoardDesk';
@@ -163,6 +165,16 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
     try { await navigator.clipboard.writeText(href);setCopied(label+' kopyalandı.'); }
     catch {setCopied('Aşağıdakini seçip elle kopyalayabilirsin.');setUncopied(href);}
   }
+  useEffect(()=>{
+    const seat=view?.player;
+    if(!view||seat===undefined||(view.role!=='host'&&view.role!=='player'))return;
+    for(const match of view.matches){
+      if(match.status!=='done'||match.winner===undefined||!match.players.includes(seat))continue;
+      recordClubProgress({id:`live:${view.id}:${match.id}:${seat}`,game:view.game,mode:'online',
+        outcome:match.winner===null?'draw':match.winner===seat?'win':'loss'});
+    }
+  },[view]);
+
   const bouts=view?.matches??[];
   const roundNumbers=[...new Set(bouts.map(m=>m.round))].sort((a,b)=>a-b);
   const currentRound=view?.round||roundNumbers[0];
@@ -289,6 +301,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
             </li>)}</ol>
           </details>)}
         </section>
+        {isHost&&teacherMode&&<TournamentProgress view={view} seatName={seatName}/>}
         <section className="play-studio-card live-card" aria-labelledby="live-table">
           <h2 id="live-table">Puan durumu ve sıralama</h2>
           <table className="live-table"><thead><tr><th scope="col">Sıra</th><th scope="col">Oyuncu</th><th scope="col">Maç</th><th scope="col">Puan</th></tr></thead>
