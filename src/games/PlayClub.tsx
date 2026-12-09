@@ -1,3 +1,4 @@
+import { isAiStudioClub } from '../clubMode';
 import { saveGameArchive } from './gameArchive';
 import type { GameResult } from '../classroom/protocol';
 import { recordClubProgress } from './clubProgress';
@@ -108,6 +109,6 @@ export function PlayClub(){
               : <PuzzleDesk key={entry.id+difficulty} kind={entry.id} difficulty={difficulty} onResult={savePuzzleResult}/>}
       </section>
     </main>}
-    <footer className="play-footer">Oyun Kulübü <span>Reklamsız · Üyeliksiz</span></footer>
+    <footer className="play-footer">Oyun Kulübü {isAiStudioClub&&!entry&&<a className="play-quiet" href="/?sinif=1">Sınıf girişi</a>} <span>Reklamsız · Üyeliksiz</span></footer>
   </div>;
 }

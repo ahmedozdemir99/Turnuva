@@ -1,3 +1,4 @@
+import { isClubBuild } from '../../clubMode';
 import { lazy, Suspense, useState } from 'react';
 import {
   Archive, ArrowRight, ArrowLeft, BookOpen, CirclePlay, Clock3, Crosshair, Download, Gamepad2, History,
@@ -43,7 +44,7 @@ function firstPage():Page {
   return pageIds[new URLSearchParams(location.search).get('satranc')??'']??'play';
 }
 
-export function ChessClub({ invitation='', onlineAllowed=import.meta.env.MODE!=='vercel', onResult, compact=false }: {
+export function ChessClub({ invitation='', onlineAllowed=!isClubBuild, onResult, compact=false }: {
   invitation?: string; onlineAllowed?: boolean; onResult?: (result:GameResult)=>void;compact?:boolean;
 }) {
   const settings=useChessPreferences();
@@ -133,7 +134,7 @@ export function ChessClub({ invitation='', onlineAllowed=import.meta.env.MODE!==
           </section>
           {session&&<section id="club-board" className="club-light-panel club-board">
             <div className="club-panel-title"><div><span className="club-overline">MAÇ MASASI</span><h2>Oyun tahtası</h2></div><Trophy aria-hidden="true"/></div>
-            <BoardDesk key={session.id} selectedGame="chess" difficulty={session.difficulty} invitation={invitation} onResult={result=>{if(import.meta.env.MODE==='vercel')recordClubProgress(result);onResult?.(result);}}
+            <BoardDesk key={session.id} selectedGame="chess" difficulty={session.difficulty} invitation={invitation} onResult={result=>{if(isClubBuild)recordClubProgress(result);onResult?.(result);}}
               chessSettings={settings} initialControl={session.timing} initialMode={session.opponent} onlineAllowed={onlineAllowed} onChessAnalyze={analyze}/>
           </section>}
         </div>
@@ -145,7 +146,7 @@ export function ChessClub({ invitation='', onlineAllowed=import.meta.env.MODE!==
         {page==='history'&&<section className="club-light-panel">
           <div className="club-panel-title"><div><span className="club-overline">OYUN GEÇMİŞİ</span><h2>Maçlarım</h2></div><History aria-hidden="true"/></div>
           <p className="club-subtext">Bitirdiğin veya tahtada kaydettiğin maçlar burada. Son 100 kayıt bu tarayıcıda saklanır.</p>
-          {import.meta.env.MODE==='vercel'&&<a className="club-action" href="/?arsiv=1"><Archive size={16} aria-hidden="true"/> Tüm Oyun Arşivi</a>}
+          {isClubBuild&&<a className="club-action" href="/?arsiv=1"><Archive size={16} aria-hidden="true"/> Tüm Oyun Arşivi</a>}
           {!games.length?<div className="club-empty"><History size={25} aria-hidden="true"/><p>Henüz kayıt yok. Bir maç oyna veya açık maçını kaydet.</p><button className="club-action club-gold-action" onClick={()=>choose('play')}>Oyuna Git</button></div>:<div className="club-history">
             {games.map(g=><GameCard key={g.id} game={g} onOpen={()=>analyze(g.pgn)}/>)}
           </div>}

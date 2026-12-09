@@ -1,3 +1,4 @@
+import { isClubBuild } from '../../clubMode';
 import { saveGameArchive } from '../gameArchive';
 import { recordClubProgress } from '../clubProgress';
 import { GameNotice, type NoticeTone } from '../GameNotice';
@@ -62,7 +63,7 @@ export function ChessTactics({settings}: {settings:ChessSettingsState}) {
         if(mode==='rush'&&rush&&rushActive){const wrong=rush.wrong+1;setRush({...rush,wrong,finished:wrong>=3});if(wrong<3)setIndex(n=>n+1)}
       }}
       onSolved={()=>{
-        if(import.meta.env.MODE==='vercel'){
+        if(isClubBuild){
           const result={game:'chess',mode:'puzzle',outcome:'solved',id:'tactic:'+challenge.id+(mode==='daily'?':'+localDay():'')} as const;
           recordClubProgress(result);saveGameArchive(result);
         }

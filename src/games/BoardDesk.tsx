@@ -1,3 +1,4 @@
+import { isClubBuild, isVercelClub } from '../clubMode';
 import { saveGameArchive } from './gameArchive';
 import { archiveChessPgn } from './chess/archiveNotation';
 import { FullScreenPlay } from './FullScreenPlay';
@@ -203,7 +204,7 @@ export function BoardDesk({
   onRoomGameChange,
   chessSettings,
   initialMode = 'solo', initialControl = 'untimed',
-  onlineAllowed = import.meta.env.MODE !== 'vercel', onChessAnalyze, tournamentMatch,
+  onlineAllowed = !isVercelClub, onChessAnalyze, tournamentMatch,
 }: {
   selectedGame: BoardGame;
   difficulty: Difficulty;
@@ -301,7 +302,7 @@ export function BoardDesk({
         label:mode==='local'?'Aynı cihaz':mode==='online'?'Çevrimiçi':'Bilgisayar · '+difficultyNames[difficulty],
         result:finished?(result==='draw'?'Berabere':result===0?'Beyaz kazandı':'Siyah kazandı'):'İnceleme için kaydedildi',plies:moves.length});
       if(!finished){
-        if(import.meta.env.MODE==='vercel')saveGameArchive({id:room?'online-'+room.code:soloId,game:'chess',mode,outcome:'unfinished',pgn});
+        if(isClubBuild)saveGameArchive({id:room?'online-'+room.code:soloId,game:'chess',mode,outcome:'unfinished',pgn});
         setSavedStatus('Maç geçmişine kaydedildi.');
       }
     }catch{if(!finished)setSavedStatus('Tarayıcıya kaydedilemedi. PGN dosyasını indirebilirsin.');}
@@ -312,7 +313,7 @@ export function BoardDesk({
     const outcome=result==='draw'?'draw':mode!=='local'?(result===side?'win':'loss'):
       game==='chess'?(result===0?'white':'black'):(result===0?'blue':'burgundy');
     const pgn=chess?archiveChessPgn(moves,result):undefined;
-    if(import.meta.env.MODE==='vercel')saveGameArchive({id:matchId,game,mode,outcome,pgn});
+    if(isClubBuild)saveGameArchive({id:matchId,game,mode,outcome,pgn});
     if(pgn)saveChess(pgn,true);
   },[chess,result,mode,room?.ready,room?.code,soloId,moves,side,game,tournamentMatch]);
 

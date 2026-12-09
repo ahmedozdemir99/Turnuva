@@ -1,4 +1,5 @@
 import {createRoot} from 'react-dom/client';
+import { isAiStudioClub, isClubBuild, isVercelClub } from './clubMode';
 import { ClassroomApp } from './classroom/ClassroomApp';
 import './index.css';
 import { lazy, Suspense, useCallback, useState } from 'react';
@@ -13,9 +14,28 @@ const TeacherGate = lazy(() => import('./live/TeacherGate').then(module => ({ de
 const TournamentManager = lazy(() => import('./App'));
 const PublicTournamentPage = lazy(() => import('./components/PublicTournamentPage').then(module => ({ default: module.PublicTournamentPage })));
 const params = new URLSearchParams(window.location.search);
-const localOnly = import.meta.env.MODE === 'vercel';
-const tournamentView = localOnly ? params.get('turnuva') : null;
-const showChess = !params.has('yonetim') && (params.has('satranc') || (localOnly && ['chess','satranc'].includes(params.get('oyun') ?? '')));
+const tournamentView = isClubBuild ? params.get('turnuva') : null;
+const legacyClassroom = isAiStudioClub && !tournamentView &&
+  (params.has('sinif') || params.has('yonetim') || params.get('oyun')==='1' || params.has('room'));
+const showChess = !params.has('yonetim') && (params.has('satranc') ||
+  (isClubBuild && !legacyClassroom && ['chess','satranc'].includes(params.get('oyun') ?? '')));
+
+function page(){
+  switch(tournamentView){
+    case 'canli': return <LiveRoute />;
+    case 'yonetim': return <TeacherGate><TournamentManager /></TeacherGate>;
+    case 'ogrenci':
+    case 'yayin': return <PublicTournamentPage />;
+  }
+  if(isVercelClub&&params.has('yonetim'))return <TeacherGate><TournamentManager /></TeacherGate>;
+  if(isClubBuild&&!legacyClassroom){
+    if(params.get('arsiv')==='1')return <GameArchivePage />;
+    if(params.get('gelisim')==='1')return <ClubProgressPage />;
+    if(params.has('rehber'))return <ClubGuidePage />;
+  }
+  if(showChess)return <ChessClub invitation={params.get('room')??''} onlineAllowed={!isClubBuild||legacyClassroom}/>;
+  return isClubBuild&&!legacyClassroom?<PlayClub />:<ClassroomApp />;
+}
 
 function LiveRoute() {
   const [requiresTeacher,setRequiresTeacher]=useState(params.get('kip')==='ogretmen');
@@ -27,7 +47,7 @@ function LiveRoute() {
 
 createRoot(document.getElementById('root')!).render(
   <Suspense fallback={<p role="status" className="p-5">Oyun Kulübü açılıyor…</p>}>
-    {tournamentView === 'canli' ? <LiveRoute /> : tournamentView === 'yonetim' || (localOnly && params.has('yonetim')) ? <TeacherGate><TournamentManager /></TeacherGate> : (tournamentView === 'ogrenci' || tournamentView === 'yayin') ? <PublicTournamentPage /> : localOnly && params.get('arsiv')==='1' ? <GameArchivePage /> : localOnly && params.get('gelisim')==='1' ? <ClubProgressPage /> : localOnly && params.has('rehber') && !params.has('yonetim') ? <ClubGuidePage /> : showChess ? <ChessClub invitation={params.get('room') ?? ''} /> : localOnly && !params.has('yonetim') ? <PlayClub /> : <ClassroomApp />}
+    {page()}
   </Suspense>
 );
 

@@ -1,8 +1,8 @@
-# Yap Hamleni
+# Oyun Kulübü
 
 Node.js 22.13 veya üstü gerekir. Bağımlılıkları `npm ci` ile kurun.
 
-- Geliştirme sunucusu `npm run dev` ile açılır. Normal sunucu sürümü için `npm run build` ve `npm start` kullanın. Bu sürüm turnuvaları sunucudaki `data/tournaments.json` dosyasında saklar.
+- Geliştirme sunucusu `npm run dev` ile açılır. AI Studio/Cloud Run sunucusu için `npm run build` ve `npm start` kullanın. Mevcut sınıf turnuvaları Firestore’da (yerel geliştirmede `data/tournaments.json`), yeni fiziksel turnuva arşivi tarayıcıda saklanır.
 - Cloudflare Workers için `npx wrangler deploy` komutunu kullanın. Wrangler, `npm run build:cloudflare` komutuyla hazırlanmış `dist` dizinini yayımlar.
 - Cloudflare sürümü turnuvaları, maç sonuçlarını ve oyuncu arşivini uygulamanın açıldığı tarayıcıda saklar. Önceki sunucu kayıtları ve başka cihazların kayıtları otomatik taşınmaz. İlk ziyaret ve çevrimdışı dosyaların hazırlanması internet bağlantısı gerektirir.
 
@@ -18,11 +18,11 @@ Uygulamayı yüklemek için üst menüde **Yükle** düğmesini kullanın.
 
 ### Google AI Studio ve Cloud Run
 
-1. AI Studio Build projesinde GitHub üzerinden `ahmedozdemir99/Turnuva` deposunun `main` dalındaki güncel sürümü alın.
-2. **Settings → Secrets** bölümünde mevcut `ZEKALIG_TEACHER_PASSWORD` değerini koruyun. Daha önce uygulama ekranında belirlenen şifrenin özeti aynı Firestore veritabanında duruyorsa bu sırrı eklemeden mevcut şifreyi kullanabilirsiniz.
-3. Firestore'da Native mode bir veritabanı oluşturun. Uygulamanın sunucu ortamında `ZEKALIG_FIRESTORE_PROJECT` değişkenine proje kimliğini yazın. Varsayılan veritabanı yerine adlandırılmış bir veritabanı kullanıyorsanız `ZEKALIG_FIRESTORE_DATABASE` değişkenini de ayarlayın.
-4. Yayınlanan Cloud Run hizmetinin servis hesabına Firestore projesinde **Cloud Datastore User** (`roles/datastore.user`) izni verin. Uygulama bu servis hesabıyla bağlanır. Firestore'u üretim kurallarıyla oluşturun ve `zekalig` koleksiyonuna istemciden doğrudan erişim vermeyin.
-5. AI Studio'dan **Publish** seçeneğiyle yayımlayın. Yayın adresinde `/?yonetim=1` yoluyla mevcut öğretmen şifrenizle giriş yapın ve ayrı bir tarayıcı oturumunda öğrenci girişini kontrol edin.
+1. **Var olan** AI Studio Build projesinde **Settings → GitHub → Pull changes** ile `ahmedozdemir99/Turnuva` deposunun `main` dalını alın. Yeni proje açmayın veya mevcut yayının bağlantısını kesmeyin.
+2. Mevcut `ZEKALIG_TEACHER_PASSWORD`, `ZEKALIG_FIRESTORE_PROJECT` ve varsa `ZEKALIG_FIRESTORE_DATABASE` ayarlarını koruyun. Firestore'da saklanan mevcut öğretmen şifresi de geçerlidir; yeni şifre ya da Vercel giriş anahtarı gerekmez.
+3. Yeni çevrimiçi turnuvaları açmak için sunucu sırlarına `LIVE_DATABASE_URL` (Neon) ve rastgele bir `ROOM_RATE_SALT` ekleyin. Bunları istemciye veya GitHub'a yazmayın. Aynı Neon veritabanı bilinçli olarak seçilirse canlı odalar iki yayın arasında ortak olur. Bu sırlar yoksa yeni canlı odalar kapalıdır; fiziksel turnuva, kayıt, indirme ve yedekleme çalışır.
+4. Mevcut Cloud Run hizmetinin Firestore erişimini koruyun. Önizlemeyi kontrol edip mevcut hizmete yeniden yayınlayın; ayrı bir yayın açmak gerekmez. Ana sayfa Oyun Kulübü’dür. Eski öğretmen ve öğrenci alanları `/?yonetim=1` ve `/?sinif=1` adreslerinde kalır; öğretmenlerin mevcut turnuvaları için `/?yonetim=turnuvalar` çalışmaya devam eder.
+5. Yeni fiziksel turnuva arşivi aynı alan adındaki tarayıcıya kaydedilir ve **Arşiv → Geri yükle** ile JSON yedeğinden taşınabilir. Var olan Firestore kayıtları ve eski tarayıcı arşivi otomatik taşınmaz, üzerine yazılmaz veya silinmez.
 
 Firestore etkin olduğunda öğrenci sonuçları, turnuvalar ve çevrimiçi odalar sunucu yeniden başlatılsa da saklanır. Cloud Run örneğinin yerel diski geçicidir. Önceki öğretmen şifresi yalnızca yerel diskte saklandıysa yeni yayın öncesinde aynı şifreyi sunucu sırrı olarak girin. Cloudflare'daki mevcut kayıtlar Google yayınına otomatik taşınmaz. Firestore'da `rooms`, `sessions` ve `loginAttempts` koleksiyon grupları için `expiresAt` alanında TTL etkinleştirilebilir.
 

@@ -1,3 +1,4 @@
+import { isClubBuild } from '../../clubMode';
 import { useState } from 'react';
 
 export const chessBoards = {
@@ -61,7 +62,7 @@ export type ChessPreferences = {
   volume: number;
 };
 
-const clubDefault = import.meta.env?.MODE === 'vercel';
+const clubDefault = isClubBuild;
 
 export const defaultChessPreferences: ChessPreferences = {
   board: clubDefault ? 'ceviz-fildisi' : 'bordo-mavi',

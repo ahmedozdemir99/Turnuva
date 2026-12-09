@@ -1,5 +1,5 @@
 {
-  "name": "Yap Hamleni",
+  "name": "Oyun Kulübü",
   "description": "Satranç, Mangala ve bulmacalar içeren oyun salonu. Arkadaşlarla çevrimiçi maç, öğrenci sonuç takibi ve okul turnuvaları.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

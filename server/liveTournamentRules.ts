@@ -75,9 +75,11 @@ export type LiveMutation = {
 
 export class LiveError extends Error {
   readonly statusCode: number;
-  constructor(readonly status: number, message: string) {
+  readonly status: number;
+  constructor(status: number, message: string) {
     super(message);
     this.name = 'LiveError';
+    this.status = status;
     this.statusCode = status;
   }
 }

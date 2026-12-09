@@ -9,8 +9,8 @@ export default defineConfig(({mode}) => {
     plugins: [
       react(),
       tailwindcss(),
-      ...(mode === 'vercel' ? [{
-        name: 'oyun-kulubu-vercel-branding',
+      ...(mode === 'vercel' || mode === 'aistudio' ? [{
+        name: 'oyun-kulubu-branding',
         transformIndexHtml(html: string) {
           return html.replaceAll('Yap Hamleni — Zekâ Oyunları ve Okul Turnuvaları', 'Oyun Kulübü')
             .replaceAll('content="Yap Hamleni"', 'content="Oyun Kulübü"')

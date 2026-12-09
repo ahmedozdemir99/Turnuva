@@ -1,3 +1,4 @@
+import { isAiStudioClub, isClubBuild } from './clubMode';
 import { PhysicalBackupPanel } from './components/PhysicalBackupPanel';
 import { mergePhysicalBackup } from './utils/physicalBackup';
 import { exportFixtureCsv } from './utils/fixtureSheet';
@@ -40,13 +41,12 @@ import './tournamentBrand.css';
 
 type WorkspaceTab = 'overview' | 'fixture' | 'standings' | 'archive' | 'games';
 
-const STATIC_CLUB = import.meta.env.MODE === 'vercel';
-const DEVICE_STORAGE = import.meta.env.MODE === 'cloudflare' || STATIC_CLUB;
-const STORAGE_FALLBACK_KEY = 'zekalig_tournaments_v1';
+const LEGACY_STORAGE_KEY = 'zekalig_tournaments_v1';
+const AI_PHYSICAL_STORAGE_KEY = 'oyun-kulubu:ai-studio-fiziksel:v1';
 
-function readStoredTournaments(): Tournament[] {
+function readStoredTournaments(storageKey:string,deviceStorage:boolean): Tournament[] {
   try {
-    const saved = localStorage.getItem(STORAGE_FALLBACK_KEY);
+    const saved = localStorage.getItem(storageKey);
     const parsed: unknown = saved ? JSON.parse(saved) : null;
     if (Array.isArray(parsed) && parsed.every((tournament) =>
       tournament && typeof tournament.id === 'string' && Array.isArray(tournament.players)
@@ -54,11 +54,15 @@ function readStoredTournaments(): Tournament[] {
   } catch {
     // Use the initial list if saved data is unavailable.
   }
-  return DEVICE_STORAGE ? [] : createInitialSeedTournaments();
+  return deviceStorage ? [] : createInitialSeedTournaments();
 }
 
-export default function App() {
-  const [tournaments, setTournaments] = useState<Tournament[]>(() => DEVICE_STORAGE ? readStoredTournaments() : []);
+export default function App({legacyWorkspace=false}:{legacyWorkspace?:boolean}={}) {
+  const STATIC_CLUB=isClubBuild&&!legacyWorkspace;
+  const DEVICE_STORAGE=import.meta.env.MODE==='cloudflare'||STATIC_CLUB;
+  // A browser archive must never overwrite the older classroom workspace's fallback.
+  const storageKey=isAiStudioClub&&STATIC_CLUB?AI_PHYSICAL_STORAGE_KEY:LEGACY_STORAGE_KEY;
+  const [tournaments, setTournaments] = useState<Tournament[]>(() => DEVICE_STORAGE ? readStoredTournaments(storageKey,DEVICE_STORAGE) : []);
   const [activeTournamentId, setActiveTournamentId] = useState<string | null>(null);
   const [invitation] = useState(() => new URLSearchParams(window.location.search).get('room') ?? '');
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(() =>
@@ -76,12 +80,12 @@ export default function App() {
   useEffect(() => {
     if (isLoading) return;
     try {
-      localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(tournaments));
+      localStorage.setItem(storageKey, JSON.stringify(tournaments));
       setStorageWarning(false);
     } catch {
       setStorageWarning(true);
     }
-  }, [isLoading, tournaments]);
+  }, [isLoading, tournaments, storageKey]);
 
   useEffect(() => {
     if (DEVICE_STORAGE) return;
@@ -104,7 +108,7 @@ export default function App() {
         }
       } catch {
         if (!mounted) return;
-        const list = readStoredTournaments();
+        const list = readStoredTournaments(storageKey,DEVICE_STORAGE);
         setTournaments(list);
         setActiveTournamentId(list[0]?.id ?? null);
       } finally {
@@ -116,7 +120,7 @@ export default function App() {
       mounted = false;
       controller.abort();
     };
-  }, []);
+  }, [DEVICE_STORAGE, storageKey]);
 
   useEffect(() => {
     if (!announcementToast) return;
@@ -144,7 +148,7 @@ export default function App() {
     } catch {
       setSyncWarning('Sunucu bağlantısı geçici olarak kurulamadı; değişiklikler tarayıcı belleğine kaydedildi.');
     }
-  }, []);
+  }, [DEVICE_STORAGE]);
 
   const handleCreateTournament = useCallback(async (newTournament: Tournament) => {
     setTournaments((prev) => [newTournament, ...prev]);
@@ -165,7 +169,7 @@ export default function App() {
     } catch {
       setSyncWarning('Sunucu bağlantısı geçici olarak kurulamadı; yeni turnuva tarayıcı belleğine kaydedildi.');
     }
-  }, []);
+  }, [DEVICE_STORAGE]);
 
   const handleDeleteTournament = useCallback(async (id: string) => {
     setTournaments((prev) => prev.filter((tournament) => tournament.id !== id));
@@ -182,10 +186,10 @@ export default function App() {
     } catch {
       setSyncWarning('Turnuva cihazdan kaldırıldı. Sunucudaki kayıt silinemedi.');
     }
-  }, []);
+  }, [DEVICE_STORAGE]);
 
   function replacePhysicalArchive(next:Tournament[]){
-    localStorage.setItem(STORAGE_FALLBACK_KEY,JSON.stringify(next));
+    localStorage.setItem(storageKey,JSON.stringify(next));
     setTournaments(next);
     setActiveTournamentId(current=>next.find(t=>t.id===current)?.id??next[0]?.id??null);
   }
@@ -314,8 +318,8 @@ export default function App() {
           }}
           className="tournament-brand flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-indigo-950 font-display whitespace-nowrap cursor-pointer"
         >
-          <img src={STATIC_CLUB ? "/icons/turnuva-chess.svg?v=3" : "/icons/matris-favicon.png"} width="36" height="36" className="rounded-lg" alt="" />
-          <span>{STATIC_CLUB ? "Oyun Kulübü" : "Yap Hamleni"}{STATIC_CLUB && <small>Fiziksel Turnuvalar</small>}</span>
+          <img src={isClubBuild ? "/icons/turnuva-chess.svg?v=3" : "/icons/matris-favicon.png"} width="36" height="36" className="rounded-lg" alt="" />
+          <span>{isClubBuild ? "Oyun Kulübü" : "Yap Hamleni"}{STATIC_CLUB && <small>Fiziksel Turnuvalar</small>}</span>
         </button>
       </div>
 

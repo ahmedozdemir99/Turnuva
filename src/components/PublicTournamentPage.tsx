@@ -1,3 +1,5 @@
+import { isAiStudioClub } from '../clubMode';
+import { getAuthHeaders } from '../classroom/client';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, CalendarDays, ChevronRight, Gamepad2, LockKeyhole, LogOut, Plus, Printer, Trophy } from 'lucide-react';
 import { GAMES } from '../constants/games';
@@ -10,7 +12,7 @@ import { liveRequest } from '../live/liveClient';
 const teacherLogin='/?turnuva=canli&kip=ogretmen&giris=1';
 const teacherCreate='/?turnuva=canli&kip=ogretmen';
 const teacherStatuses={...publicFixtureStatuses,waiting:'Katılım açık',cancelled:'Kapatıldı'};
-type DirectoryState = {state:'loading'|'error'} | {state:'ready'; fixtures:PublicFixture[]; ownFixtures?:PublicFixture[]; managedFixtures?:ManagedFixture[]};
+type DirectoryState = {state:'loading'|'error'} | {state:'ready'; fixtures:PublicFixture[]; ownFixtures?:PublicFixture[]; managedFixtures?:ManagedFixture[]; onlineAvailable?:boolean};
 const dateFormatter=new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'});
 
 export function PublicFixtureDirectory({state, own=false}: {state:DirectoryState; own?:boolean}) {
@@ -55,6 +57,7 @@ export function PublicTournamentPage(){
   const [logoutError,setLogoutError]=useState(false);
   const [logoutBusy,setLogoutBusy]=useState(false);
   const teacher=directory.state==='ready'&&directory.managedFixtures!==undefined;
+  const online=directory.state!=='ready'||directory.onlineAvailable!==false;
   const deleted=new URLSearchParams(location.search??'').get('silindi')==='1';
   async function logout(){
     setLogoutBusy(true);setLogoutError(false);
@@ -76,12 +79,13 @@ export function PublicTournamentPage(){
       busy=true;
       try{
         const ownIds=readRememberedStudentFixtures();
-        const response=await fetch('/api/live-tournament',{method:'POST',headers:{'Content-Type':'application/json'},
+        const response=await fetch('/api/live-tournament',{method:'POST',headers:{'Content-Type':'application/json',...(isAiStudioClub&&getAuthHeaders())},
           credentials:'same-origin',cache:'no-store',body:JSON.stringify({kind:'public-fixtures',...(ownIds.length>0&&{ownIds})}),signal:controller.signal});
         if(!response.ok)throw new Error('Public fixtures unavailable');
         const packet=await response.json();
         if(!Array.isArray(packet.fixtures))throw new TypeError('Invalid public fixture response');
         if(!controller.signal.aborted)setDirectory({state:'ready',fixtures:packet.fixtures.slice(0,PUBLIC_FIXTURE_LIMIT).filter(isPublicFixture),
+          onlineAvailable:packet.onlineAvailable!==false,
           ...(Array.isArray(packet.managedFixtures)&&{managedFixtures:packet.managedFixtures.slice(0,96).filter(isManagedFixture)}),
           ownFixtures:Array.isArray(packet.ownFixtures)?packet.ownFixtures.slice(0,STUDENT_FIXTURE_LIMIT).filter(isPublicFixture).filter((fixture:PublicFixture)=>ownIds.includes(fixture.id)):[],
         });
@@ -111,14 +115,16 @@ export function PublicTournamentPage(){
           : teacher?'Turnuva oluştur veya listeden bir turnuva seçip fikstürü ve sonuçları yönet.':'Bir turnuva seçip fikstürü, maç sonuçlarını ve puan durumunu izle. İzlemek için kod veya şifre gerekmez.'}</p>
         {!snapshot&&<div className="mt-4 grid grid-cols-2 gap-2">
           {teacher&&<>
-            <a href={teacherCreate} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-[#efd091] px-1.5 text-center text-xs font-bold text-[#342448] sm:text-sm"><Plus className="shrink-0" size={16} aria-hidden="true"/> Çevrimiçi turnuva</a>
+            {online&&<a href={teacherCreate} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-[#efd091] px-1.5 text-center text-xs font-bold text-[#342448] sm:text-sm"><Plus className="shrink-0" size={16} aria-hidden="true"/> Çevrimiçi turnuva</a>}
             <a href="/?turnuva=yonetim" className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-[#efd091] px-1.5 text-center text-xs font-bold text-[#342448] sm:text-sm"><Printer className="shrink-0" size={16} aria-hidden="true"/> Fiziksel turnuva</a>
           </>}
-          <a href="/?turnuva=canli" className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#997eaa] px-1.5 text-center text-xs font-bold text-[#efd091] sm:text-sm"><Gamepad2 className="shrink-0" size={16} aria-hidden="true"/> Oyun Odaları</a>
+          {online&&<a href="/?turnuva=canli" className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#997eaa] px-1.5 text-center text-xs font-bold text-[#efd091] sm:text-sm"><Gamepad2 className="shrink-0" size={16} aria-hidden="true"/> Oyun Odaları</a>}
           {teacher
             ?<button type="button" aria-label="Öğretmen oturumunu kapat" disabled={logoutBusy} onClick={()=>void logout()} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#997eaa] px-1.5 text-center text-xs font-bold text-[#efd091] sm:text-sm"><LogOut className="shrink-0" size={16} aria-hidden="true"/> Oturumu kapat</button>
             :<a href={teacherLogin} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#997eaa] px-1.5 text-center text-xs font-bold text-[#efd091] sm:text-sm"><LockKeyhole className="shrink-0" size={16} aria-hidden="true"/> Öğretmen Girişi</a>}
         </div>}
+        {!snapshot&&!online&&<p className="mt-3 text-sm text-[#ead6ed]">Çevrimiçi turnuvalar bu yayında henüz bağlı değil.</p>}
+        {!snapshot&&isAiStudioClub&&teacher&&<a href="/?yonetim=turnuvalar" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-[#efd091] underline">Önceki sınıf kayıtları</a>}
         {logoutError&&<p className="mt-2" role="alert">Çıkış yapılamadı. Tekrar dene.</p>}
         {snapshot&&<p className="mt-2 text-sm text-[#efd091]">{snapshot.format==='swiss'?'İsviçre sistemi':'Eleme'} · {snapshot.playerCount} oyuncu · {snapshot.status==='active'?'Devam ediyor':'Tamamlandı'} · {new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(snapshot.date))}</p>}
       </header>

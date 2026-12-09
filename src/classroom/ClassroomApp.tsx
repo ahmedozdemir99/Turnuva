@@ -1,3 +1,4 @@
+import { isAiStudioClub, isVercelClub } from '../clubMode';
 import { useEffect, useState, type FormEvent } from 'react';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import TournamentApp from '../App';
@@ -14,7 +15,7 @@ type Status = {
   setupMessage?: string;
 };
 
-const localOnly = import.meta.env.MODE === 'vercel';
+const localOnly = isVercelClub;
 const offlineStatus: Status = { session: null, configured: false, setupMessage: 'Bu yayında yalnızca yerel oyunlar açık. Öğretmen paneli bir sınıf sunucusu gerektirir.' };
 const teacherUrl = '?yonetim=1';
 const tournamentsUrl = '?yonetim=turnuvalar';
@@ -220,10 +221,11 @@ export function ClassroomApp() {
         onClick={event => { event.preventDefault(); navigate(hallUrl); }}
         className="inline-flex items-center gap-2 font-display text-xl font-bold text-indigo-950"
       >
-        <img src="/icons/matris-favicon.png" width="34" height="34" alt="" className="rounded-lg" /> Yap Hamleni
+        <img src={isAiStudioClub?"/icons/turnuva-chess.svg?v=3":"/icons/matris-favicon.png"} width="34" height="34" alt="" className="rounded-lg" /> {isAiStudioClub?"Oyun Kulübü":"Yap Hamleni"}
       </a>
       <nav aria-label="Erişim menüsü" className="flex flex-wrap items-center gap-2">
         <InstallButton />
+        {isAiStudioClub&&<a className={secondaryButton} href="/">Oyun Kulübü</a>}
         {localOnly ? <a className={secondaryButton} href="/">Oyun Kulübü</a> : teacher ? <>
           {status?.session?.role === 'teacher' && <>
             <a
@@ -270,7 +272,7 @@ export function ClassroomApp() {
     </header>
     {issue && <p className="mx-auto max-w-6xl p-4 text-sm text-amber-900" role="alert">{issue}</p>}
     {teacher ? !status ? !issue && <p className="p-5" role="status">Oturum kontrol ediliyor…</p> :
-      status.session?.role === 'teacher' ? tournaments ? <TournamentApp /> : <TeacherReport /> :
+      status.session?.role === 'teacher' ? tournaments ? <TournamentApp legacyWorkspace /> : <TeacherReport /> :
         <main className="mx-auto mt-8 max-w-lg space-y-4 rounded-2xl border border-indigo-200 bg-white p-5 sm:p-8">
           <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-indigo-950"><ShieldCheck aria-hidden="true" /> Öğretmen paneli</h1>
           {status.configured ? (

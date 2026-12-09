@@ -4,6 +4,7 @@ import path from 'path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { classroomApi, classroomWriteAllowed, readSession } from './worker/classroom.ts';
 import { sqliteClassroom } from './worker/classroomStore.ts';
+import { handleLiveTournament } from './api/live-tournament.ts';
 import { firestoreStores } from './server/firestore.ts';
 import { GameRoom, gameRoomRequest, type RoomStorage } from './worker/gameRooms.ts';
 import { createInitialSeedTournaments, updateLegacySampleSchool } from './src/data/seedData.ts';
@@ -130,6 +131,18 @@ async function startServer() {
       res.status(response.status).send(await response.text());
     } catch (error) { next(error); }
   });
+  app.all('/api/live-tournament', async (req,res,next)=>{
+    try{
+      const request=toRequest(req);
+      if(!classroomWriteAllowed(request)){
+        res.setHeader('Cache-Control','no-store');
+        res.status(403).json({error:'Bu kaynaktan işlem yapılamaz.'});
+        return;
+      }
+      const session=await readSession(request,classroom,password);
+      await handleLiveTournament(req,res,{teacher:session?.role==='teacher',origin:new URL(request.url).origin});
+    }catch(error){next(error);}
+  });
   app.all('/api/classroom/*', async (req, res, next) => {
     try {
       const response = await classroomApi(toRequest(req), classroom, password, req.ip);
@@ -215,11 +228,14 @@ async function startServer() {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
+      mode: 'aistudio',
     });
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    app.use(express.static(distPath,{setHeaders(res,file){
+      if(file.endsWith('.webmanifest')||file.endsWith('/sw.js')||file.endsWith('.html'))res.setHeader('Cache-Control','no-cache');
+    }}));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
