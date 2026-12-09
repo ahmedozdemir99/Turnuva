@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CirclePlay, Gamepad2, Grid2X2, Puzzle, Sparkles, Trophy, UsersRound } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CirclePlay, Gamepad2, Grid2X2, Puzzle, Sparkles, Trophy, CalendarDays } from 'lucide-react';
 import { GAMES } from '../constants/games';
 import { GameThumbnail } from '../components/GameThumbnail';
 import { InstallButton } from '../components/InstallButton';
@@ -7,7 +7,6 @@ import { BoardDesk } from './BoardDesk';
 import { isBoardGame, type Difficulty } from './boardGames';
 import { clubGameUrl, clubGuideUrl, findClubGame, gameCatalog } from './gameCatalog';
 import { guideVideos } from './guideVideos';
-import { FullScreenPlay } from './FullScreenPlay';
 import { PuzzleDesk, RebusDesk } from './PuzzleDesk';
 import { useChessPreferences } from './chess/chessPreferences';
 import './playClub.css';
@@ -46,7 +45,8 @@ export function PlayClub(){
         </div>
         <div className="play-tournament-actions">
           <a className="play-primary" href="/?turnuva=canli"><Trophy size={16} aria-hidden="true"/> Öğrenci Odaları</a>
-          <a className="play-quiet" href="/?turnuva=ogrenci"><UsersRound size={16} aria-hidden="true"/> Öğrenci Görünümü</a>
+          <a className="play-quiet" href="/?turnuva=ogrenci"><CalendarDays size={16} aria-hidden="true"/> Fikstür ve Sonuçlar</a>
+          <a className="play-teacher-entry" href="/?turnuva=canli&amp;kip=ogretmen">Öğretmen Girişi</a>
         </div>
       </section>
       <section className="play-library" id="oyunlar" aria-labelledby="library-title">
@@ -86,11 +86,9 @@ export function PlayClub(){
           </div>
           <label><span>Zorluk</span><select value={difficulty} onChange={e=>setDifficulty(e.target.value as Difficulty)} aria-label="Zorluk"><option value="easy">Kolay</option><option value="normal">Orta</option><option value="hard">Zor</option></select></label>
         </div>
-        <FullScreenPlay title={entry.name}>
-          {isBoardGame(entry.id)? <BoardDesk key={entry.id} selectedGame={entry.id} invitation="" difficulty={difficulty} onlineAllowed={false} chessSettings={settings}/>
+        {isBoardGame(entry.id)? <BoardDesk key={entry.id} selectedGame={entry.id} invitation="" difficulty={difficulty} onlineAllowed={false} chessSettings={settings}/>
             : entry.id==='rebus'?<RebusDesk key={difficulty} difficulty={difficulty}/>
               : <PuzzleDesk key={entry.id+difficulty} kind={entry.id} difficulty={difficulty}/>}
-        </FullScreenPlay>
       </section>
     </main>}
     <footer className="play-footer">Oyun Kulübü <span>Reklamsız · Üyeliksiz</span></footer>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Maximize, Minimize } from 'lucide-react';
 import './fullScreenPlay.css';
 
-export function FullScreenPlay({title, children, active=true,boardOnly=false}:{title:string; children:ReactNode; active?:boolean; boardOnly?:boolean}) {
+export function FullScreenPlay({title, children, active=true,boardOnly=false,playOnly=false}:{title:string; children:ReactNode; active?:boolean; boardOnly?:boolean; playOnly?:boolean}) {
   const surface=useRef<HTMLDivElement>(null);
   const button=useRef<HTMLButtonElement>(null);
   const [mode,setMode]=useState<'native'|'focus'|null>(null);
@@ -47,7 +47,7 @@ export function FullScreenPlay({title, children, active=true,boardOnly=false}:{t
     }
     setMode('focus');
   }
-  return <div ref={surface} className="screen-play" data-screen-mode={mode??undefined} data-board-only={boardOnly?true:undefined}
+  return <div ref={surface} className="screen-play" data-screen-mode={mode??undefined} data-board-only={boardOnly?true:undefined} data-play-only={playOnly?true:undefined}
     role={mode==='focus'?'dialog':undefined} aria-modal={mode==='focus'?true:undefined}
     aria-label={mode==='focus'?title:undefined}>
     <div className="screen-play-toolbar">

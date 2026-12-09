@@ -72,10 +72,6 @@
 .play-theme .club-light-panel .club-light-panel{padding:0;border:0;border-radius:0;box-shadow:none}
 .play-studio [data-club-board]{border-color:#846394;background:linear-gradient(145deg,#68507a,#3e2b50);box-shadow:inset 0 0 0 1px #e6c68c65,0 5px 14px #38274f36}
 .play-studio [data-club-board="mangala"]{margin-inline:0}
-.play-studio [data-club-treasury],.play-studio [data-club-pit-row]{border-color:#d8b78b8c;background:#514066}
-.play-studio [data-club-treasury="1"],.play-studio [data-club-pit-row="1"]{background:#6b4267}
-.play-studio [data-club-pit]{min-height:clamp(35px,10vw,56px);border-color:#eed7b393;background:radial-gradient(ellipse at 50% 70%,#625281,#251e3b);box-shadow:inset 0 3px 5px #16122bb0}
-.play-studio [data-club-pit="1"]{background:radial-gradient(ellipse at 50% 70%,#775573,#422941)}
 .play-studio [data-club-cell="light"]{background:#f9f0df}.play-studio [data-club-cell="shade"]{background:#e6daef}
 .play-studio [data-club-cell="goal"]{background:#ebc586}.play-studio [data-club-cell="wall"]{background:#6b3d72}
 .play-studio [data-club-stone]{border:1px solid #e9d2aa;background:radial-gradient(circle at 32% 29%,#88afce,#486c97 45%,#233b60 85%);box-shadow:inset 0 0 0 2px #eff1ff42,0 2px 3px #35234f78}
@@ -124,4 +120,10 @@
 .play-tournament-actions .play-quiet{background:#4c365f;color:#f7e9fb;border-color:#826d96}
 .play-tournament-actions a{line-height:1.22}
 
-.play-tournament-actions:has(a:nth-child(3))>.play-primary{grid-column:1/-1}
+.play-tournament-actions .play-primary,.play-tournament-actions .play-quiet{justify-content:center;white-space:normal;text-align:center;min-width:0}
+
+.play-tournament-actions .play-teacher-entry{
+  justify-self:end;grid-column:1/-1;display:inline-flex;align-items:center;min-height:38px;
+  padding:.12rem .18rem;color:#f2d39c;font-size:.8rem;font-weight:750;text-decoration:underline;text-underline-offset:.18em;
+}
+.play-teacher-entry:focus-visible{outline:2px solid #f2d39c;outline-offset:3px;border-radius:.2rem}

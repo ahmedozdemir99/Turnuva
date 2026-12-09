@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, Check, Clipboard, Gamepad2, LockKeyhole, Play, Radio, Trophy } from 'lucide-react';
 import { BoardDesk } from '../games/BoardDesk';
 import { boardTitles, isBoardGame, type Action, type BoardGame } from '../games/boardGames';
-import { FullScreenPlay } from '../games/FullScreenPlay';
 import { useChessPreferences } from '../games/chess/chessPreferences';
 import { activeTournament, liveStandings, liveRequest, LiveRequestError, liveUrl, normalizeRoomCode, roomInviteUrl, seatLabel, type LiveView } from './liveClient';
 import '../games/playClub.css';
@@ -302,7 +301,6 @@ function LiveMatchDesk({view,playing,settings,busy,onMove}:{
   view:LiveView; playing:NonNullable<LiveView['playing']>; settings:ReturnType<typeof useChessPreferences>;
   busy:boolean; onMove:(move:Action)=>void;
 }) {
-  const desk=<BoardDesk key={playing.id} selectedGame={view.game} difficulty="easy" invitation="" onlineAllowed={false}
+  return <BoardDesk key={playing.id} selectedGame={view.game} difficulty="easy" invitation="" onlineAllowed={false}
     chessSettings={settings} tournamentMatch={{id:playing.id,side:playing.side,moves:playing.moves,busy,onMove}}/>;
-  return view.game==='chess'?desk:<FullScreenPlay title={boardTitles[view.game]}>{desk}</FullScreenPlay>;
 }

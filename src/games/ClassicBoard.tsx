@@ -22,7 +22,7 @@ export function ClassicBoard({ position, canPlay, onPlay }: {
       : 'bg-[#781e48] hover:bg-[#601539] text-white';
 
     return <div className="max-w-xl space-y-2.5" data-club-board="nim" role="group" aria-label="Nim yığınları">
-      <p className="text-sm font-medium text-slate-700">
+      <p data-play-instruction className="text-sm font-medium text-slate-700">
         Bir yığından almak istediğiniz taşlara dokunun, ardından <strong className="text-slate-900">Taş Al</strong> butonuna basın. Son taşı alan kazanır.
       </p>
       {position.piles.map((size, i) => {
@@ -105,7 +105,7 @@ export function ClassicBoard({ position, canPlay, onPlay }: {
   if (position.kind === 'uc-tas') {
     const origins = new Set(moves.filter(move => typeof move === 'string').map(move => Number(move.split(':')[0])));
     return <div className="max-w-[340px] space-y-2">
-      <p className="text-sm font-semibold">{position.placed < 6 ? 'Taşları sırayla yerleştirin.' : 'Taşınızı komşu boş noktaya kaydırın.'}</p>
+      <p data-play-instruction className="text-sm font-semibold">{position.placed < 6 ? 'Taşları sırayla yerleştirin.' : 'Taşınızı komşu boş noktaya kaydırın.'}</p>
       <div className="grid aspect-square grid-cols-3 gap-1 rounded-2xl bg-[#781e48] p-1.5" data-club-board="three" role="group" aria-label="Üç Taş tahtası">
         {position.stones.map((stone, i) => {
           const move = position.placed < 6 ? i : `${from}:${i}`;

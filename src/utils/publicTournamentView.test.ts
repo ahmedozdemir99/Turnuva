@@ -59,7 +59,7 @@ test('student page renders fixtures and standings without private names or edit 
   try{
     Object.defineProperty(globalThis,'location',{configurable:true,value:{hash:'#'+encodePublicTournament(snapshot())}});
     const html=renderToStaticMarkup(createElement(PublicTournamentPage));
-    assert.match(html,/Salt okunur öğrenci görünümü/);
+    assert.match(html,/Salt okunur turnuva bilgileri/);
     assert.match(html,/Fikstür ve sonuçlar/);
     assert.match(html,/Puan durumu/);
     assert.match(html,/OY-01 kazandı/);

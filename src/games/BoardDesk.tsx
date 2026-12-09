@@ -1,4 +1,5 @@
 import { FullScreenPlay } from './FullScreenPlay';
+import './mangalaBoard.css';
 import { GameNotice } from './GameNotice';
 import type { GameResult } from '../classroom/protocol';
 import { newResultId } from '../classroom/client';
@@ -749,137 +750,142 @@ export function BoardDesk({
             </div>
           )}
 
-          {classic && <ClassicBoard key={room?.code ?? mode} position={classic} canPlay={canPlay} onPlay={play} />}
-          {traditional && isTraditional(game) && (
-            <TraditionalBoard key={room?.code ?? mode} game={game} position={traditional} side={side} canPlay={canPlay} onPlay={play} />
-          )}
-          {board && game === 'mangala' && (() => {
-            const topPlayer: Player = side === 0 ? 1 : 0;
-            const bottomPlayer: Player = side;
-            const topPits = (topPlayer === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12]).reverse();
-            const bottomPits = bottomPlayer === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12];
-            const colors = [
-              'border-[#80c8ef] bg-gradient-to-b from-[#245f9e] to-[#123c70]',
-              'border-[#eb9fbe] bg-gradient-to-b from-[#922855] to-[#591638]',
-            ] as const;
-            const renderTreasury = (player: Player) => {
-              const count = board.cells[player === 0 ? 6 : 13];
-              return (
-                <div
-                  data-club-treasury={player}
-                  role="group"
-                  aria-label={`${playerName(game, player)} hazine kuyusu, ${count} taş`}
-                  className={`flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border py-2 text-white shadow-inner sm:rounded-xl sm:px-2 ${colors[player]}`}
-                >
-                  <span className="hidden text-xs font-bold sm:inline">{playerName(game, player)}</span>
-                  <span key={count} className="game-value-enter font-mono text-sm font-extrabold tabular-nums sm:text-2xl">{count}</span>
-                  <span className="text-[9px] font-semibold [writing-mode:vertical-rl] sm:text-[10px] sm:[writing-mode:horizontal-tb]">Hazine</span>
-                </div>
-              );
-            };
-            const renderRow = (player: Player, pitsList: number[]) => (
-              <div data-club-pit-row={player} className={`min-w-0 rounded-xl border px-1 pb-1.5 pt-1 text-white sm:px-2.5 sm:pb-2.5 ${colors[player]}`}>
-                <p className="mb-1 px-0.5 text-xs font-bold">{playerName(game, player)} kuyuları</p>
-                <div className="grid grid-cols-6 gap-0.5 sm:gap-2">
-                  {pitsList.map(pit => {
-                    const playable = canPlay && validMoves.includes(pit);
-                    const count = board.cells[pit];
-                    return (
-                      <button
-                        key={pit}
-                        type="button"
-                        data-club-pit={player}
-                        aria-label={`${playerName(game, player)} kuyu ${pit % 7 + 1}, ${count} taş`}
-                        disabled={!playable}
-                        onClick={() => play(pit)}
-                        className={`flex min-h-12 min-w-0 flex-col items-center justify-center rounded-full border font-bold tabular-nums text-white shadow-inner enabled:cursor-pointer enabled:ring-1 enabled:ring-white/65 enabled:hover:brightness-125 disabled:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white sm:min-h-14 ${colors[player]}`}
-                      >
-                        <span key={count} className="game-value-enter text-sm leading-none sm:text-base">{count}</span>
-                        {count > 0 && <span aria-hidden="true" className="mt-1 flex max-w-6 flex-wrap justify-center gap-0.5">
-                          {Array.from({ length: Math.min(count, 6) }, (_, idx) =>
-                            <span key={idx} className="size-1 rounded-full bg-white/90" />)}
-                        </span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-            return (
-              <div
-                className="-mx-1.5 grid max-w-2xl grid-cols-[clamp(1.55rem,8vw,2.5rem)_minmax(0,1fr)_clamp(1.55rem,8vw,2.5rem)] gap-1 rounded-2xl border border-[#a16699] bg-gradient-to-br from-[#621439] via-[#34234d] to-[#164d81] p-1.5 shadow-inner sm:mx-0 sm:grid-cols-[5rem_minmax(0,1fr)_5rem] sm:gap-3 sm:p-4"
-                role="group"
-                data-club-board="mangala"
-                aria-label="Mangala tahtası"
-              >
-                {renderTreasury(topPlayer)}
-                <div className="flex min-w-0 flex-col gap-2">
-                  {renderRow(topPlayer, topPits)}
-                  {renderRow(bottomPlayer, bottomPits)}
-                </div>
-                {renderTreasury(bottomPlayer)}
-              </div>
-            );
-          })()}
-          {board && (game === 'orbit' || game === 'path') && (() => {
-            const activeSide = mode === 'local' ? turn : side;
-            const hasWalls = board.walls[activeSide] > 0;
-            const placingWall = game === 'path' && barrier && hasWalls;
-            return (
-              <>
-                {game === 'path' && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button type="button" className={!placingWall ? primaryButton : secondaryButton} onClick={() => setBarrier(false)}>Piyonu oynat</button>
-                    <button
-                      type="button"
-                      disabled={!hasWalls}
-                      className={placingWall ? primaryButton : secondaryButton}
-                      onClick={() => setBarrier(true)}
+          {!chess && <FullScreenPlay title={boardTitles[game]} playOnly>
+            <div className="non-chess-play" data-play-game={game}>
+              <p className="fullscreen-turn" role="status">{status}</p>
+              {classic && <ClassicBoard key={room?.code ?? mode} position={classic} canPlay={canPlay} onPlay={play} />}
+              {traditional && isTraditional(game) && (
+                <TraditionalBoard key={room?.code ?? mode} game={game} position={traditional} side={side} canPlay={canPlay} onPlay={play} />
+              )}
+              {board && game === 'mangala' && (() => {
+                const topPlayer: Player = side === 0 ? 1 : 0;
+                const bottomPlayer: Player = side;
+                const topPits = (topPlayer === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12]).reverse();
+                const bottomPits = bottomPlayer === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12];
+                const colors = [
+                  'border-[#80c8ef] bg-gradient-to-b from-[#245f9e] to-[#123c70]',
+                  'border-[#eb9fbe] bg-gradient-to-b from-[#922855] to-[#591638]',
+                ] as const;
+                const renderTreasury = (player: Player) => {
+                  const count = board.cells[player === 0 ? 6 : 13];
+                  return (
+                    <div
+                      data-club-treasury={player}
+                      role="group"
+                      aria-label={`${playerName(game, player)} hazine kuyusu, ${count} taş`}
+                      className={`flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border py-2 text-white shadow-inner sm:rounded-xl sm:px-2 ${colors[player]}`}
                     >
-                      Engel koy ({board.walls[activeSide]})
-                    </button>
+                      <span className="hidden text-xs font-bold sm:inline">{playerName(game, player)}</span>
+                      <span key={count} className="game-value-enter font-mono text-sm font-extrabold tabular-nums sm:text-2xl">{count}</span>
+                      <span className="text-[9px] font-semibold [writing-mode:vertical-rl] sm:text-[10px] sm:[writing-mode:horizontal-tb]">Hazine</span>
+                    </div>
+                  );
+                };
+                const renderRow = (player: Player, pitsList: number[]) => (
+                  <div data-club-pit-row={player} data-mangala-current={turn===player||undefined} className={`min-w-0 rounded-xl border px-1 pb-1.5 pt-1 text-white sm:px-2.5 sm:pb-2.5 ${colors[player]}`}>
+                    <p className="mb-1 px-0.5 text-xs font-bold">{playerName(game, player)} kuyuları</p>
+                    <div className="grid grid-cols-6 gap-0.5 sm:gap-2">
+                      {pitsList.map(pit => {
+                        const playable = canPlay && validMoves.includes(pit);
+                        const count = board.cells[pit];
+                        return (
+                          <button
+                            key={pit}
+                            type="button"
+                            data-club-pit={player}
+                            aria-label={`${playerName(game, player)} kuyu ${pit % 7 + 1}, ${count} taş`}
+                            disabled={!playable}
+                            onClick={() => play(pit)}
+                            className={`flex min-h-12 min-w-0 flex-col items-center justify-center rounded-full border font-bold tabular-nums text-white shadow-inner enabled:cursor-pointer enabled:ring-1 enabled:ring-white/65 enabled:hover:brightness-125 disabled:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white sm:min-h-14 ${colors[player]}`}
+                          >
+                            <span key={count} className="game-value-enter text-sm leading-none sm:text-base">{count}</span>
+                            {count > 0 && <span aria-hidden="true" className="mt-1 flex max-w-6 flex-wrap justify-center gap-0.5">
+                              {Array.from({ length: Math.min(count, 6) }, (_, idx) =>
+                                <span key={idx} className="size-1 rounded-full bg-white/90" />)}
+                            </span>}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                )}
-                <div className="grid aspect-square w-full max-w-[500px] grid-cols-7 grid-rows-7 gap-1 rounded-2xl bg-gradient-to-br from-[#76284f] to-sky-700 p-2 shadow-sm" data-club-board={game} aria-label={boardTitles[game] + ' tahtası'}>
-                  {(side === 0 ? board.cells : board.cells.slice().reverse()).map((cell, index) => {
-                    const i = side === 0 ? index : 48 - index;
-                    const owner = game === 'orbit' ? cell - 1 : board.pawns.indexOf(i);
-                    const obstacle = game === 'path' && cell;
-                    const action = placingWall ? 49 + i : i;
-                    const enabled = canPlay && validMoves.includes(action);
-                    const isGoalRow = game === 'path' && Math.floor(index / 7) === 0;
-                    return (
-                      <button
-                        type="button"
-                        key={i}
-                        disabled={!enabled}
-                        onClick={() => play(action)}
-                        data-club-cell={obstacle ? 'wall' : isGoalRow ? 'goal' : index % 2 ? 'shade' : 'light'}
-                        aria-label={`${Math.floor(i / 7) + 1}. sıra, ${i % 7 + 1}. sütun${owner === 0 ? ', Mavi' : owner === 1 ? ', Bordo' : obstacle ? ', engel' : ''}${isGoalRow ? ', hedef sıranız' : ''}`}
-                        className={`grid aspect-square place-items-center rounded-md ${
-                          obstacle
-                            ? 'bg-fuchsia-800'
-                            : isGoalRow
-                              ? (index % 2 ? 'bg-amber-100/90' : 'bg-amber-50/90')
-                              : (index % 2 ? 'bg-sky-100' : 'bg-sky-50')
-                        } ${enabled ? 'hover:bg-blue-100 ring-1 ring-inset ring-blue-300 cursor-pointer' : ''}`}
-                      >
-                        {owner >= 0 && (
-                          <span
-                            className={`aspect-square w-3/5 rounded-full ${
-                              owner === 0
-                                ? 'bg-gradient-to-br from-cyan-300 to-blue-700 ring-1 ring-blue-800 shadow-sm'
-                                : 'bg-gradient-to-br from-rose-300 to-[#80254d] ring-1 ring-[#6a1c3b] shadow-sm'
-                            }`}
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
-            );
-          })()}
+                );
+                return (
+                  <div
+                    className="-mx-1.5 grid max-w-2xl grid-cols-[clamp(1.55rem,8vw,2.5rem)_minmax(0,1fr)_clamp(1.55rem,8vw,2.5rem)] gap-1 rounded-2xl border border-[#a16699] bg-gradient-to-br from-[#621439] via-[#34234d] to-[#164d81] p-1.5 shadow-inner sm:mx-0 sm:grid-cols-[5rem_minmax(0,1fr)_5rem] sm:gap-3 sm:p-4"
+                    role="group"
+                    data-club-board="mangala"
+                    aria-label="Mangala tahtası"
+                  >
+                    {renderTreasury(topPlayer)}
+                    <div className="flex min-w-0 flex-col gap-2">
+                      {renderRow(topPlayer, topPits)}
+                      {renderRow(bottomPlayer, bottomPits)}
+                    </div>
+                    {renderTreasury(bottomPlayer)}
+                  </div>
+                );
+              })()}
+              {board && (game === 'orbit' || game === 'path') && (() => {
+                const activeSide = mode === 'local' ? turn : side;
+                const hasWalls = board.walls[activeSide] > 0;
+                const placingWall = game === 'path' && barrier && hasWalls;
+                return (
+                  <>
+                    {game === 'path' && (
+                      <div className="path-play-actions flex flex-wrap items-center gap-2">
+                        <button type="button" className={!placingWall ? primaryButton : secondaryButton} onClick={() => setBarrier(false)}>Piyonu oynat</button>
+                        <button
+                          type="button"
+                          disabled={!hasWalls}
+                          className={placingWall ? primaryButton : secondaryButton}
+                          onClick={() => setBarrier(true)}
+                        >
+                          Engel koy ({board.walls[activeSide]})
+                        </button>
+                      </div>
+                    )}
+                    <div className="grid aspect-square w-full max-w-[500px] grid-cols-7 grid-rows-7 gap-1 rounded-2xl bg-gradient-to-br from-[#76284f] to-sky-700 p-2 shadow-sm" data-club-board={game} aria-label={boardTitles[game] + ' tahtası'}>
+                      {(side === 0 ? board.cells : board.cells.slice().reverse()).map((cell, index) => {
+                        const i = side === 0 ? index : 48 - index;
+                        const owner = game === 'orbit' ? cell - 1 : board.pawns.indexOf(i);
+                        const obstacle = game === 'path' && cell;
+                        const action = placingWall ? 49 + i : i;
+                        const enabled = canPlay && validMoves.includes(action);
+                        const isGoalRow = game === 'path' && Math.floor(index / 7) === 0;
+                        return (
+                          <button
+                            type="button"
+                            key={i}
+                            disabled={!enabled}
+                            onClick={() => play(action)}
+                            data-club-cell={obstacle ? 'wall' : isGoalRow ? 'goal' : index % 2 ? 'shade' : 'light'}
+                            aria-label={`${Math.floor(i / 7) + 1}. sıra, ${i % 7 + 1}. sütun${owner === 0 ? ', Mavi' : owner === 1 ? ', Bordo' : obstacle ? ', engel' : ''}${isGoalRow ? ', hedef sıranız' : ''}`}
+                            className={`grid aspect-square place-items-center rounded-md ${
+                              obstacle
+                                ? 'bg-fuchsia-800'
+                                : isGoalRow
+                                  ? (index % 2 ? 'bg-amber-100/90' : 'bg-amber-50/90')
+                                  : (index % 2 ? 'bg-sky-100' : 'bg-sky-50')
+                            } ${enabled ? 'hover:bg-blue-100 ring-1 ring-inset ring-blue-300 cursor-pointer' : ''}`}
+                          >
+                            {owner >= 0 && (
+                              <span
+                                className={`aspect-square w-3/5 rounded-full ${
+                                  owner === 0
+                                    ? 'bg-gradient-to-br from-cyan-300 to-blue-700 ring-1 ring-blue-800 shadow-sm'
+                                    : 'bg-gradient-to-br from-rose-300 to-[#80254d] ring-1 ring-[#6a1c3b] shadow-sm'
+                                }`}
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
+          </FullScreenPlay>}
         </>
       )}
     </div>

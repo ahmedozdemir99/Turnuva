@@ -16,11 +16,12 @@ export function PublicTournamentPage(){
         <ArrowLeft aria-hidden="true" size={17}/> Oyun Kulübü
       </a>
       <header className="rounded-2xl border border-[#8f75a1] bg-[#342448] p-4 sm:p-6">
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#efd091]"><LockKeyhole aria-hidden="true" size={16}/> Salt okunur öğrenci görünümü</p>
-        <h1 className="mt-1 text-3xl font-bold">{snapshot ? (snapshot.game==='diger'?'Oyun':GAMES[snapshot.game].label)+' Turnuvası':'Turnuva fikstürü'}</h1>
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#efd091]"><LockKeyhole aria-hidden="true" size={16}/> Salt okunur turnuva bilgileri</p>
+        <h1 className="mt-1 text-3xl font-bold">{snapshot ? (snapshot.game==='diger'?'Oyun':GAMES[snapshot.game].label)+' Turnuvası':'Fikstür ve Sonuçlar'}</h1>
         <p className="mt-2 text-sm leading-relaxed text-[#e9dced]">{snapshot
           ? 'Öğretmeninin paylaştığı bu kopyada fikstürü, sonuçları ve puan tablosunu görebilirsin. Yeni sonuçlar için güncel bağlantıyı iste.'
-          : 'Fikstürü görmek için öğretmeninin paylaştığı öğrenci bağlantısını aç.'}</p>
+          : 'Fikstürü, maç sonuçlarını ve puan durumunu görmek için düzenleyenin paylaştığı izleyici bağlantısını aç.'}</p>
+        {!snapshot&&<a href="/?turnuva=canli" className="mt-3 inline-flex min-h-10 items-center rounded-lg border border-[#997eaa] px-3 text-sm font-bold text-[#efd091]">Davet kodun varsa Öğrenci Odalarına git</a>}
         {snapshot&&<p className="mt-2 text-sm text-[#efd091]">{snapshot.format==='swiss'?'İsviçre sistemi':'Eleme'} · {snapshot.playerCount} oyuncu · {snapshot.status==='active'?'Devam ediyor':'Tamamlandı'} · {new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(snapshot.date))}</p>}
       </header>
       {!snapshot&&location.hash&&<p role="status" className="rounded-xl bg-[#fff8ee] p-3 text-sm font-semibold text-[#542f24]">Bağlantı geçersiz ya da eksik. Öğretmeninden yeni bir bağlantı iste.</p>}
