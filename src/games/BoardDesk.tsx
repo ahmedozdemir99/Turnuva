@@ -1,4 +1,4 @@
-import { isClubBuild } from '../clubMode';
+import { isClubBuild, supportsQuickOnlineRooms } from '../clubMode';
 import { saveGameArchive } from './gameArchive';
 import { archiveChessPgn } from './chess/archiveNotation';
 import { FullScreenPlay } from './FullScreenPlay';
@@ -204,7 +204,7 @@ export function BoardDesk({
   onRoomGameChange,
   chessSettings,
   initialMode = 'solo', initialControl = 'untimed',
-  onlineAllowed = !isClubBuild, onChessAnalyze, tournamentMatch,
+  onlineAllowed = supportsQuickOnlineRooms, onChessAnalyze, tournamentMatch,
 }: {
   selectedGame: BoardGame;
   difficulty: Difficulty;
@@ -212,7 +212,7 @@ export function BoardDesk({
   onResult?: (result: GameResult) => void;
   onRoomGameChange?: (game: BoardGame) => void;
   chessSettings: ChessSettingsState;
-  initialMode?: 'solo' | 'local';
+  initialMode?: 'solo' | 'local' | 'online';
   initialControl?: TimeControl;
   onlineAllowed?: boolean;
   onChessAnalyze?: (pgn: string) => void;
@@ -539,7 +539,7 @@ export function BoardDesk({
             <button type="button" aria-pressed={mode === 'solo'} className={`${mode === 'solo' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('solo')}>
               Bilgisayara karşı
             </button>
-            {(chess || !onlineAllowed) && <button type="button" aria-pressed={mode === 'local'} className={`${mode === 'local' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('local')}>Aynı cihazda iki kişi</button>}
+            {(chess || isClubBuild || !onlineAllowed) && <button type="button" aria-pressed={mode === 'local'} className={`${mode === 'local' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('local')}>Aynı cihazda iki kişi</button>}
             {onlineAllowed && <button type="button" aria-pressed={mode === 'online'} className={`${mode === 'online' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('online')}>Çevrimiçi</button>}
             {mode !== 'online' && !chess && (
               <button type="button" className={`${secondaryButton} col-span-2 w-full sm:col-span-1 sm:w-auto`} onClick={() => reset()}>

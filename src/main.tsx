@@ -1,5 +1,5 @@
 import {createRoot} from 'react-dom/client';
-import { isClubBuild } from './clubMode';
+import { isClubBuild, supportsQuickOnlineRooms } from './clubMode';
 import { ClassroomApp } from './classroom/ClassroomApp';
 import './index.css';
 import { lazy, Suspense, useCallback, useState } from 'react';
@@ -31,7 +31,7 @@ function page(){
     if(params.get('gelisim')==='1')return <ClubProgressPage />;
     if(params.has('rehber'))return <ClubGuidePage />;
   }
-  if(showChess)return <ChessClub invitation={params.get('room')??''} onlineAllowed={!isClubBuild}/>;
+  if(showChess)return <ChessClub invitation={params.get('room')??''} onlineAllowed={supportsQuickOnlineRooms}/>;
   return isClubBuild?<PlayClub />:<ClassroomApp />;
 }
 

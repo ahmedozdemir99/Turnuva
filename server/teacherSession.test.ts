@@ -39,3 +39,19 @@ test('only the organizer of a teacher room additionally needs a teacher session'
   assert.equal(requiresTeacherSession(player.state),false);
   assert.equal(requiresTeacherSession(student.state,student.token),false);
 });
+
+test('scrypt teacher setup secrets verify passwords and support partitioned iframe cookies',async()=>{
+  const {hashTeacherPassword}=await import('./teacherSession.ts');
+  const stored=hashTeacherPassword(password);
+  assert.ok(stored.startsWith('scrypt$'));
+  assert.equal(matchesTeacherSecret(password,stored),true);
+  assert.equal(matchesTeacherSecret(password+'x',stored),false);
+  const partitionedCookie=createTeacherCookie(stored,Date.now(),{partitioned:true,secure:true});
+  assert.match(partitionedCookie,/; HttpOnly; Secure; SameSite=None; Partitioned$/);
+  const pair=partitionedCookie.split(';')[0];
+  assert.equal(hasTeacherSession(pair,stored),true);
+  const localHttpCookie=createTeacherCookie(stored,Date.now(),{secure:false});
+  assert.match(localHttpCookie,/^oyun-ogretmen=.*; Path=\/; Max-Age=\d+; HttpOnly; SameSite=Lax$/);
+  assert.equal(hasTeacherSession(localHttpCookie.split(';')[0],stored,Date.now(),false),false);
+  assert.equal(hasTeacherSession(localHttpCookie.split(';')[0],stored,Date.now(),true),true);
+});

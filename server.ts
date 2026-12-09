@@ -56,16 +56,24 @@ function writeStore(data: StoreShape): void {
   fs.renameSync(tmpPath, STORE_PATH);
 }
 
-function mountLegacyWorkspace(app:express.Express) {
-  app.use(express.json({ limit: '5mb' }));
-  const projectId = process.env.ZEKALIG_FIRESTORE_PROJECT;
-  const remote = projectId ? firestoreStores(projectId, process.env.ZEKALIG_FIRESTORE_DATABASE) : undefined;
-  ensureStore();
-  const classroomDb = remote ? undefined : new DatabaseSync(path.join(DATA_DIR, 'classroom.sqlite'));
-  const classroom = remote?.classroom ?? sqliteClassroom({
-    query: <T,>(statement: string, ...bindings: SQLInputValue[]) =>
-      classroomDb!.prepare(statement).all(...bindings) as T[],
+function toWebRequest(req: express.Request) {
+  const host = req.get('x-forwarded-host')?.split(',')[0].trim() || req.get('host');
+  const protocol = req.get('x-forwarded-proto')?.split(',')[0].trim() === 'https' ? 'https' : req.protocol;
+  const headers = new Headers();
+  for (const name of ['cookie', 'origin', 'sec-fetch-site', 'content-type', 'authorization', 'content-length', 'x-zekalig-classroom-authorization']) {
+    const value = req.get(name);
+    if (value) headers.set(name, value);
+  }
+  return new Request(`${protocol}://${host}${req.originalUrl}`, {
+    method: req.method, headers,
+    body: req.method === 'POST' || req.method === 'PUT' ? JSON.stringify(req.body ?? {}) : undefined,
   });
+}
+
+function mountGameRooms(app: express.Express, remote?: ReturnType<typeof firestoreStores>, identify?: (auth: Request) => Promise<string | null>) {
+  if (!remote && !fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
   const roomsDb = remote ? undefined : new DatabaseSync(path.join(DATA_DIR, 'rooms.sqlite'));
   roomsDb?.exec('CREATE TABLE IF NOT EXISTS game_rooms (code TEXT PRIMARY KEY, state TEXT NOT NULL, expires INTEGER NOT NULL)');
   const roomLocks = new Map<string, Promise<unknown>>();
@@ -102,37 +110,36 @@ function mountLegacyWorkspace(app:express.Express) {
           roomsDb!.prepare('DELETE FROM game_rooms WHERE code = ?').run(code);
         },
       };
-      return new GameRoom({ storage, track: classroom.recordRoom });
+      return new GameRoom({ storage, track: remote?.classroom.recordRoom });
     },
   };
   const roomStore = remote?.rooms ?? localRooms;
-  const password = process.env.ZEKALIG_TEACHER_PASSWORD;
-  const toRequest = (req: express.Request) => {
-    const host = req.get('x-forwarded-host')?.split(',')[0].trim() || req.get('host');
-    const protocol = req.get('x-forwarded-proto')?.split(',')[0].trim() === 'https' ? 'https' : req.protocol;
-    const headers = new Headers();
-    for (const name of ['cookie', 'origin', 'sec-fetch-site', 'content-type', 'authorization', 'content-length', 'x-zekalig-classroom-authorization']) {
-      const value = req.get(name);
-      if (value) headers.set(name, value);
-    }
-    return new Request(`${protocol}://${host}${req.originalUrl}`, {
-      method: req.method, headers,
-      body: req.method === 'POST' || req.method === 'PUT' ? JSON.stringify(req.body ?? {}) : undefined,
-    });
-  };
+  app.use(['/api/game-rooms', '/api/game-rooms/*'], express.json({ limit: '64kb' }));
   app.all(['/api/game-rooms', '/api/game-rooms/*'], async (req, res, next) => {
     try {
-      const response = await gameRoomRequest(toRequest(req), roomStore, async (auth) => {
-        const session = await readSession(auth, classroom, password);
-        return session?.role === 'student' ? session.id : null;
-      });
+      const response = await gameRoomRequest(toWebRequest(req), roomStore, identify);
       for (const [key, value] of response.headers) res.setHeader(key, value);
       res.status(response.status).send(await response.text());
     } catch (error) { next(error); }
   });
+}
+
+function mountLegacyWorkspace(app: express.Express, remote?: ReturnType<typeof firestoreStores>) {
+  app.use(express.json({ limit: '5mb' }));
+  ensureStore();
+  const classroomDb = remote ? undefined : new DatabaseSync(path.join(DATA_DIR, 'classroom.sqlite'));
+  const classroom = remote?.classroom ?? sqliteClassroom({
+    query: <T,>(statement: string, ...bindings: SQLInputValue[]) =>
+      classroomDb!.prepare(statement).all(...bindings) as T[],
+  });
+  const password = process.env.ZEKALIG_TEACHER_PASSWORD;
+  mountGameRooms(app, remote, async (auth) => {
+    const session = await readSession(auth, classroom, password);
+    return session?.role === 'student' ? session.id : null;
+  });
   app.all('/api/classroom/*', async (req, res, next) => {
     try {
-      const response = await classroomApi(toRequest(req), classroom, password, req.ip);
+      const response = await classroomApi(toWebRequest(req), classroom, password, req.ip);
       for (const [key, value] of response.headers) res.setHeader(key, value);
       res.status(response.status).send(await response.text());
     } catch (error) { next(error); }
@@ -140,7 +147,7 @@ function mountLegacyWorkspace(app:express.Express) {
   app.use(['/api/tournaments', '/api/players'], async (req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     try {
-      const request = toRequest(req);
+      const request = toWebRequest(req);
       if ((req.method !== 'GET' && !classroomWriteAllowed(request)) ||
           (await readSession(request, classroom, password))?.role !== 'teacher') {
         res.status(403).json({ error: 'Öğretmen girişi gerekli.' });
@@ -210,9 +217,14 @@ function mountLegacyWorkspace(app:express.Express) {
 
 async function startServer(){
   const app=express();
+  const projectId = process.env.ZEKALIG_FIRESTORE_PROJECT;
+  const remote = projectId ? firestoreStores(projectId, process.env.ZEKALIG_FIRESTORE_DATABASE) : undefined;
   const legacy=process.env.ZEKALIG_LEGACY_WORKSPACE==='true';
-  if(legacy)mountLegacyWorkspace(app);
-  else app.all('/api/live-tournament',(req,res)=>liveTournament(req,res));
+  if(legacy)mountLegacyWorkspace(app, remote);
+  else {
+    mountGameRooms(app, remote);
+    app.all('/api/live-tournament',(req,res)=>liveTournament(req,res));
+  }
   // Retired classroom endpoints must not serve a cached or redirected HTML page.
   app.all('/api/*',(_req,res)=>res.setHeader('Cache-Control','no-store').status(404).json({error:'Bu adres kullanılmıyor.'}));
 

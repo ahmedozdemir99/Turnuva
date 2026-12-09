@@ -6,8 +6,9 @@ import { Archive, ArrowDown, ArrowLeft, ArrowRight, BookOpen, CirclePlay, Gamepa
 import { GAMES } from '../constants/games';
 import { GameThumbnail } from '../components/GameThumbnail';
 import { InstallButton } from '../components/InstallButton';
+import { supportsQuickOnlineRooms } from '../clubMode';
 import { BoardDesk } from './BoardDesk';
-import { isBoardGame, type Difficulty } from './boardGames';
+import { isBoardGame, type BoardGame, type Difficulty } from './boardGames';
 import { clubGameUrl, clubGuideUrl, findClubGame, gameCatalog } from './gameCatalog';
 import { guideVideos } from './guideVideos';
 import { PuzzleDesk, RebusDesk } from './PuzzleDesk';
@@ -25,7 +26,9 @@ function savePuzzleResult(result:GameResult){
 
 export function PlayClub(){
   const params=new URLSearchParams(location.search);
-  const entry=findClubGame(params.get('oyun'));
+  const invitation=params.get('room')??'';
+  const [roomGame,setRoomGame]=useState<BoardGame|null>(null);
+  const entry=findClubGame(roomGame)??findClubGame(params.get('oyun'))??(invitation&&supportsQuickOnlineRooms?findClubGame('mangala'):undefined);
   const [filter,setFilter]=useState<Filter>('all');
   const [difficulty,setDifficulty]=useState<Difficulty>(entry?.id==='rebus'?'normal':'easy');
   const settings=useChessPreferences();
@@ -103,7 +106,7 @@ export function PlayClub(){
           </div>
           <label><span>Zorluk</span><select value={difficulty} onChange={e=>setDifficulty(e.target.value as Difficulty)} aria-label="Zorluk"><option value="easy">Kolay</option><option value="normal">Orta</option><option value="hard">Zor</option></select></label>
         </div>
-        {isBoardGame(entry.id)? <BoardDesk key={entry.id} selectedGame={entry.id} invitation="" difficulty={difficulty} onlineAllowed={false} chessSettings={settings} onResult={recordClubProgress}/>
+        {isBoardGame(entry.id)? <BoardDesk key={invitation?'invite':entry.id} selectedGame={entry.id} invitation={invitation} difficulty={difficulty} onlineAllowed={supportsQuickOnlineRooms} onRoomGameChange={setRoomGame} chessSettings={settings} onResult={recordClubProgress}/>
             : entry.id==='rebus'?<RebusDesk key={difficulty} difficulty={difficulty} onResult={savePuzzleResult}/>
               : <PuzzleDesk key={entry.id+difficulty} kind={entry.id} difficulty={difficulty} onResult={savePuzzleResult}/>}
       </section>

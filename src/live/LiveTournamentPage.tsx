@@ -234,7 +234,7 @@ export function LiveTournamentPage({onTeacherRequired,teacherAuthorized=false}:{
               <input maxLength={60} placeholder="Örn. Aralık Satranç Kupası" value={roomTitle} onChange={e=>setRoomTitle(e.currentTarget.value)}/>
             </label>:<StudentFields identity={identity} onChange={setIdentity}/>}
             <button className="play-primary" type="submit" disabled={busy}><Play size={16} aria-hidden="true"/>{busy?'Hazırlanıyor…':teacherMode?'Turnuva oluştur':'Oda oluştur'}</button>
-          </form>:<><p>Öğrenci odaları şu anda hazır değil.</p><a className="play-quiet" href="/">Oyunlara dön</a></>}
+          </form>:<><p>{teacherMode?'Çevrimiçi turnuvalar şu anda hazır değil.':'Öğrenci odaları şu anda hazır değil.'}</p><a className="play-quiet" href="/">Oyunlara dön</a></>}
         </section>
         {!teacherMode&&<section className="play-studio-card live-card" aria-labelledby="live-join-heading">
           <h2 id="live-join-heading">Odaya katıl</h2>

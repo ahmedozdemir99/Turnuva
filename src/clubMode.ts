@@ -2,3 +2,4 @@
 export const isVercelClub = import.meta.env?.MODE === 'vercel';
 export const isAiStudioClub = import.meta.env?.MODE === 'aistudio';
 export const isClubBuild = isVercelClub || isAiStudioClub;
+export const supportsQuickOnlineRooms = !isVercelClub;

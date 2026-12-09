@@ -1,4 +1,4 @@
-import { isClubBuild } from '../../clubMode';
+import { isClubBuild, supportsQuickOnlineRooms } from '../../clubMode';
 import { lazy, Suspense, useState } from 'react';
 import {
   Archive, ArrowRight, ArrowLeft, BookOpen, CirclePlay, Clock3, Crosshair, Download, Gamepad2, History,
@@ -44,18 +44,18 @@ function firstPage():Page {
   return pageIds[new URLSearchParams(location.search).get('satranc')??'']??'play';
 }
 
-export function ChessClub({ invitation='', onlineAllowed=!isClubBuild, onResult, compact=false }: {
+export function ChessClub({ invitation='', onlineAllowed=supportsQuickOnlineRooms, onResult, compact=false }: {
   invitation?: string; onlineAllowed?: boolean; onResult?: (result:GameResult)=>void;compact?:boolean;
 }) {
   const settings=useChessPreferences();
   const [page,setPage]=useState<Page>(firstPage);
   const [analysis,setAnalysis]=useState({pgn:'',key:0});
   const [games,setGames]=useState(readClubGames);
-  const [opponent,setOpponent]=useState<'solo'|'local'>('solo');
+  const [opponent,setOpponent]=useState<'solo'|'local'|'online'>(invitation&&onlineAllowed?'online':'solo');
   const [difficulty,setDifficulty]=useState<Difficulty>('easy');
   const [timing,setTiming]=useState<TimeControl>('untimed');
-  const [session,setSession]=useState<{id:number;opponent:'solo'|'local';difficulty:Difficulty;timing:TimeControl}|null>(
-    invitation&&onlineAllowed?{id:1,opponent:'solo',difficulty:'easy',timing:'untimed'}:null
+  const [session,setSession]=useState<{id:number;opponent:'solo'|'local'|'online';difficulty:Difficulty;timing:TimeControl}|null>(
+    invitation&&onlineAllowed?{id:1,opponent:'online',difficulty:'easy',timing:'untimed'}:null
   );
   const [onlineHint,setOnlineHint]=useState(false);
   function choose(next:Page,scroll=true){
@@ -120,7 +120,9 @@ export function ChessClub({ invitation='', onlineAllowed=!isClubBuild, onResult,
             <div className="club-mode-grid">
               <button type="button" className="club-action" aria-pressed={opponent==='solo'} onClick={()=>setOpponent('solo')}><MonitorPlay size={17} aria-hidden="true"/>Bilgisayara Karşı</button>
               <button type="button" className="club-action" aria-pressed={opponent==='local'} onClick={()=>setOpponent('local')}><Users size={17} aria-hidden="true"/>İki Kişi · Aynı Cihaz</button>
-              {!onlineAllowed&&<button type="button" className="club-action" aria-expanded={onlineHint} onClick={()=>setOnlineHint(x=>!x)}><Gamepad2 size={17} aria-hidden="true"/>Çevrimiçi Durumu</button>}
+              {onlineAllowed
+                ? <button type="button" className="club-action" aria-pressed={opponent==='online'} onClick={()=>setOpponent('online')}><Gamepad2 size={17} aria-hidden="true"/>Çevrimiçi · Oda</button>
+                : <button type="button" className="club-action" aria-expanded={onlineHint} onClick={()=>setOnlineHint(x=>!x)}><Gamepad2 size={17} aria-hidden="true"/>Çevrimiçi Durumu</button>}
             </div>
             {onlineHint&&!onlineAllowed&&<p className="club-feedback">{isClubBuild
               ?<>Çevrimiçi maçlar ve okul turnuvaları için <a href="/?turnuva=canli">Turnuva Merkezi · Oyun Odaları</a> bölümünü kullanabilirsin.</>
