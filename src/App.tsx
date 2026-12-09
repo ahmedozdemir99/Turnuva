@@ -1,3 +1,4 @@
+import { exportFixtureCsv } from './utils/fixtureSheet';
 import { GameNotice } from './games/GameNotice';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -230,9 +231,9 @@ export default function App() {
     setIsCreateOpen(true);
   }, []);
 
-  const handleExportCsv = useCallback(() => {
+  const handleExportCsv = useCallback((fixture=false) => {
     if (!activeTournament) return;
-    const csv = exportStandingsCsv(activeTournament);
+    const csv = fixture?exportFixtureCsv(activeTournament):exportStandingsCsv(activeTournament);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -241,7 +242,7 @@ export default function App() {
       .toLocaleLowerCase('tr-TR')
       .replace(/[^a-z0-9ğüşıöç]+/gi, '-')
       .replace(/^-|-$/g, '');
-    link.download = `${safeName || 'turnuva'}-puan-tablosu.csv`;
+    link.download = `${safeName || 'turnuva'}-${fixture?'fikstur':'puan-tablosu'}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -305,7 +306,7 @@ export default function App() {
           className="tournament-brand flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-indigo-950 font-display whitespace-nowrap cursor-pointer"
         >
           <img src={STATIC_CLUB ? "/icons/turnuva-chess.svg?v=3" : "/icons/matris-favicon.png"} width="36" height="36" className="rounded-lg" alt="" />
-          <span>{STATIC_CLUB ? "Oyun Kulübü" : "Yap Hamleni"}{STATIC_CLUB && <small>Turnuva Merkezi</small>}</span>
+          <span>{STATIC_CLUB ? "Oyun Kulübü" : "Yap Hamleni"}{STATIC_CLUB && <small>Fiziksel Turnuvalar</small>}</span>
         </button>
       </div>
 
@@ -464,9 +465,9 @@ export default function App() {
 
         {activeTab !== 'games' && (
           <div className="tournament-device-note no-print flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 bg-indigo-50/80 px-4 py-2 sm:px-6">
-            {DEVICE_STORAGE && <p className="text-xs text-slate-600">Turnuva yönetimi ve isimler bu tarayıcıda saklanır; ortak hesap veya otomatik eşitleme yoktur.</p>}
+            {DEVICE_STORAGE && <p className="text-xs text-slate-600">Fiziksel turnuvalar ve maç sonuçları bu tarayıcıda saklanır.</p>}
             {STATIC_CLUB ? <div className="flex min-w-0 flex-wrap gap-2">
-              <a href="/?turnuva=canli&kip=ogretmen" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-indigo-200 bg-white px-3 text-sm font-bold text-indigo-950"><Trophy aria-hidden="true" size={16}/> Öğretmen Çevrimiçi Turnuvası</a>
+              <a href="/?turnuva=ogrenci" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-indigo-200 bg-white px-3 text-sm font-bold text-indigo-950"><Trophy aria-hidden="true" size={16}/> Turnuvalara dön</a>
               <a href="/" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-indigo-200 bg-white px-3 text-sm font-bold text-indigo-950"><Gamepad2 aria-hidden="true" size={16}/> Oyun Kulübüne Dön</a>
             </div> : <button type="button" onClick={() => setActiveTab('games')}
               className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-sky-300 bg-sky-100 px-3.5 py-2 text-sm font-semibold leading-none text-sky-950 hover:bg-sky-200 cursor-pointer transition-colors">
@@ -524,7 +525,8 @@ export default function App() {
                     onResetResult={handleResetResult}
                     onAdvanceSwissRound={handleAdvanceSwissRound}
                     onUpdateTournament={persistUpdate}
-                    onExportCsv={handleExportCsv}
+                    onDownloadFixture={()=>handleExportCsv(true)}
+                    onExportCsv={()=>handleExportCsv()}
                     onPrint={handlePrint}
                   />
                 ) : (
@@ -539,7 +541,7 @@ export default function App() {
                 (activeTournament ? (
                   <StandingsView
                     tournament={activeTournament}
-                    onExportCsv={handleExportCsv}
+                    onExportCsv={()=>handleExportCsv()}
                     onPrint={handlePrint}
                   />
                 ) : (

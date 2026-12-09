@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, CalendarDays, ChevronRight, Gamepad2, LockKeyhole, LogOut, Plus, Trophy } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChevronRight, Gamepad2, LockKeyhole, LogOut, Plus, Printer, Trophy } from 'lucide-react';
 import { GAMES } from '../constants/games';
 import { decodePublicTournament, publicPlayerCode } from '../utils/publicTournamentView';
 import { boardTitles } from '../games/boardGames';
@@ -111,7 +111,8 @@ export function PublicTournamentPage(){
           : teacher?'Turnuva oluştur veya listeden bir turnuva seçip fikstürü ve sonuçları yönet.':'Bir turnuva seçip fikstürü, maç sonuçlarını ve puan durumunu izle. İzlemek için kod veya şifre gerekmez.'}</p>
         {!snapshot&&<div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <a href="/?turnuva=canli" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#997eaa] px-2 text-center text-sm font-bold text-[#efd091]"><Gamepad2 className="shrink-0" size={16} aria-hidden="true"/> Oyun Odaları</a>
-          {teacher?<><a href={teacherCreate} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#efd091] px-2 text-center text-sm font-bold text-[#342448]"><Plus className="shrink-0" size={16} aria-hidden="true"/> Turnuva oluştur</a>
+          {teacher?<><a href={teacherCreate} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#efd091] px-2 text-center text-sm font-bold text-[#342448]"><Plus className="shrink-0" size={16} aria-hidden="true"/> Çevrimiçi turnuva</a>
+            <a href="/?turnuva=yonetim" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#997eaa] px-2 text-center text-sm font-bold text-[#efd091]"><Printer className="shrink-0" size={16} aria-hidden="true"/> Fiziksel turnuva</a>
             <button type="button" disabled={logoutBusy} onClick={()=>void logout()} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#997eaa] px-2 text-center text-sm font-bold"><LogOut className="shrink-0" size={16} aria-hidden="true"/> Öğretmen oturumunu kapat</button></>:
             <a href={teacherLogin} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#997eaa] px-2 text-center text-sm font-bold"><LockKeyhole className="shrink-0" size={16} aria-hidden="true"/> Öğretmen Girişi</a>}
         </div>}

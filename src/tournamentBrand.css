@@ -54,3 +54,15 @@
 .tournament-brand-shell main .brand-action:hover,.tournament-brand-shell details .brand-action:hover,.tournament-brand-shell [role=dialog] .brand-action:hover,
 .tournament-brand-shell main button.bg-blue-600:hover,.tournament-brand-shell [role=dialog] button.bg-blue-600:hover{background:#614781}
 @media print{.tournament-brand-shell{background:#fff;color:black}}
+
+.physical-fixture-sheet{display:none}
+@media print{
+  body:has(.physical-fixture-sheet) main > :has(> .physical-fixture-sheet) > :not(.physical-fixture-sheet){display:none!important}
+  body:has(.physical-fixture-sheet) [role=status]{display:none}
+  .physical-fixture-sheet{display:block;color:#15151a;font:10pt/1.4 system-ui}
+  .physical-fixture-sheet h1{font-size:19pt;font-weight:750;margin:0 0 .4rem}
+  .physical-fixture-sheet p{margin:.35rem 0}
+  .physical-fixture-sheet table{width:100%;border-collapse:collapse}
+  .physical-fixture-sheet th,.physical-fixture-sheet td{border:1px solid #aaa;text-align:left;padding:.35rem;overflow-wrap:anywhere}
+  .physical-fixture-sheet tr{break-inside:avoid}
+}

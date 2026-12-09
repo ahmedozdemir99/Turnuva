@@ -142,3 +142,16 @@ test('the same fixture list exposes a manage link only for an authenticated teac
   assert.match(html,/kip=ogretmen/);
   assert.doesNotMatch(html,/token=/);
 });
+
+test('physical fixture exports actual rounds, escaped names, scores and printable results',async()=>{
+  const { exportFixtureCsv, fixtureSheet }=await import('./fixtureSheet');
+  const tournament=structuredClone(testTournament);
+  tournament.players[0].name='=Deneme "Adı";';
+  const [row]=fixtureSheet(tournament);
+  assert.match(row.first,/Deneme "Adı"/);
+  assert.match(row.result,/kazandı/);
+  const csv=exportFixtureCsv(tournament);
+  assert.match(csv,/^\uFEFF"Tur";"Masa";"Oyuncu 1"/);
+  assert.match(csv,/"'=Deneme ""Adı"";/);
+  assert.equal(csv.split('\r\n').length,fixtureSheet(tournament).length+1);
+});

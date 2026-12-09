@@ -1,9 +1,12 @@
+import { fixtureSheet, fixtureSheetHeaders } from '../utils/fixtureSheet';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   ChevronRight,
   Clock,
   Edit3,
+  Download,
+  Printer,
   Maximize2,
   Minimize2,
   Pause,
@@ -36,6 +39,7 @@ interface FixtureViewProps {
   onAdvanceSwissRound: () => Promise<void>;
   onUpdateTournament: (updated: Tournament) => Promise<void>;
   onExportCsv: () => void;
+  onDownloadFixture: () => void;
   onPrint: () => void;
 }
 
@@ -46,6 +50,7 @@ export function FixtureView({
   onAdvanceSwissRound,
   onUpdateTournament,
   onExportCsv,
+  onDownloadFixture,
   onPrint,
 }: FixtureViewProps) {
   const [selectedRoundNum, setSelectedRoundNum] = useState<number>(
@@ -538,6 +543,21 @@ export function FixtureView({
         onPrint={onPrint}
       />
 
+      <div className="physical-fixture-sheet">
+        <h1>{tournament.title} · Fikstür</h1>
+        <p>{gameLabel} · {tournament.players.length} oyuncu · {tournament.schoolOrClass}</p>
+        <table><thead><tr>{fixtureSheetHeaders.map(cell=><th key={cell} scope="col">{cell}</th>)}</tr></thead>
+          <tbody>{fixtureSheet(tournament).map((row,index)=><tr key={index}>{Object.values(row).map((cell,column)=><td key={column}>{cell}</td>)}</tr>)}</tbody>
+        </table>
+        {tournament.format==='swiss'&&<p>Bu belge yalnızca oluşturulmuş turları içerir.</p>}
+      </div>
+      <section className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm">
+        <p className="min-w-0 basis-full text-slate-700 sm:basis-auto">Fikstürü indir. Oynanan maçın kartından sonucu gir.</p>
+        <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
+          <button className="flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg brand-action px-2 text-center text-xs font-bold" type="button" onClick={onDownloadFixture}><Download size={16} className="shrink-0" aria-hidden="true"/> Fikstürü indir (CSV)</button>
+          <button className="flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-center text-xs font-bold text-indigo-950" type="button" onClick={onPrint}><Printer size={16} className="shrink-0" aria-hidden="true"/> Yazdır / PDF</button>
+        </div>
+      </section>
       {/* Fixture Header & Classroom Timer Toolbar */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
