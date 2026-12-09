@@ -34,10 +34,10 @@ export function PlayClub(){
       <a className="play-brand" href="/"><img src={brand} alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
       {entry ? <div className="play-top-actions"><a className="play-quiet" href="/"><Grid2X2 aria-hidden="true" size={16}/> Tüm Oyunlar</a><InstallButton/></div>
         : <>
-          <nav className="play-top-actions play-home-nav" aria-label="Oyun Kulübü ana menüsü">
-            <a className="play-quiet" href="#turnuvalar"><Trophy aria-hidden="true" size={16}/> Turnuvalar</a>
-            <a className="play-quiet" href="/?arsiv=1"><Archive aria-hidden="true" size={16}/> Oyun Arşivi</a>
-            <a className="play-primary play-teacher-entry" href="/?turnuva=canli&amp;kip=ogretmen"><LockKeyhole aria-hidden="true" size={16}/> Öğretmen Girişi</a>
+          <nav className="play-home-nav" aria-label="Oyun Kulübü ana menüsü">
+            <a className="play-quiet" href="#turnuvalar"><Trophy aria-hidden="true" size={16}/><span>Turnuvalar</span></a>
+            <a className="play-quiet" href="/?arsiv=1"><Archive aria-hidden="true" size={16}/><span>Oyun Arşivi</span></a>
+            <a className="play-primary play-teacher-entry" href="/?turnuva=canli&amp;kip=ogretmen"><LockKeyhole aria-hidden="true" size={16}/><span>Öğretmen Girişi</span></a>
           </nav>
           <div className="play-top-actions play-top-install"><InstallButton/></div>
         </>}
