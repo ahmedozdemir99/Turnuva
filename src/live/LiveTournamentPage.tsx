@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Clipboard, Gamepad2, LockKeyhole, Play, Radio, Trophy } from 'lucide-react';
+import { TeacherTournamentTools } from './TeacherTournamentTools';
 import { TournamentProgress } from './TournamentProgress';
 import { recordClubProgress } from '../games/clubProgress';
 import { rememberStudentFixture } from './publicFixtures';
@@ -41,6 +42,8 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
   const [teacherEntry]=useState(()=>new URLSearchParams(location.search).get('kip')==='ogretmen');
   const [availability,setAvailability]=useState<boolean|null>(null);
   const [games,setGames]=useState<BoardGame[]>(fallbackGames);
+  const [roomTitle,setRoomTitle]=useState('');
+  const [savedManagement,setSavedManagement]=useState('');
   const [form,setForm]=useState<CreateForm>({game:'chess',players:4});
   const [identity,setIdentity]=useState<StudentIdentity>({name:'',classroom:''});
   const [code,setCode]=useState(()=>new URLSearchParams(location.search).get('katil')??'');
@@ -67,7 +70,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
     return ()=>a.abort();
   },[id]);
 
-  const terminal=Boolean(view&&!activeTournament(view.status));
+  const terminal=Boolean(view&&(view.status==='cancelled'||(view.status==='finished'&&!view.teacherRoom)));
   const role=view?.role;
   const playing=Boolean(view?.playing);
   useEffect(()=>{
@@ -90,7 +93,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
         setView(current=>{
           const p=current?.playing, next=r.view.playing;
           if(p&&next&&p.id===next.id&&p.revision>next.revision)return current;
-          if(current&&(!activeTournament(current.status)||current.round>r.view.round))return current;
+          if(current&&(current.status==='cancelled'||current.status==='finished'&&r.view.status!=='finished'||current.round>r.view.round))return current;
           return r.view;
         });
         setAvailability(true);
@@ -125,7 +128,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
     if(busyRef.current)return;
     busyRef.current=true;
     operationVersion.current++;
-    setBusy(true);setError('');
+    setBusy(true);setError('');setSavedManagement('');
     try{await action();setConnectionNote('');}catch(e){if(e instanceof LiveRequestError&&e.status===401){setView(undefined);onTeacherRequired?.();}setError(showError(e));}
     finally{operationVersion.current++;busyRef.current=false;setBusy(false)}
   },[onTeacherRequired]);
@@ -136,7 +139,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
   }
   function create(event:FormEvent){
     event.preventDefault();
-    if(availability===true)void run(async()=>enter(await liveRequest({kind:'create',game:form.game,players:form.players,...(teacherEntry?{mode:'teacher' as const}:identity)})));
+    if(availability===true)void run(async()=>enter(await liveRequest({kind:'create',game:form.game,players:form.players,...(teacherEntry?{mode:'teacher' as const,title:roomTitle}:identity)})));
   }
   function join(event:FormEvent){
     event.preventDefault();
@@ -144,9 +147,9 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
     if(!/^\d{4}$/.test(invited)){setError('4 haneli davet kodunu gir.');return}
     void run(async()=>enter(await liveRequest({kind:'join-room',code:invited,...identity})));
   }
-  function manage(kind:'start'|'cancel'|'prepare'|'reopen'){
+  function manage(kind:'start'|'cancel'|'prepare'|'reopen'|'reshuffle'){
     if(!id||!token)return;
-    void run(async()=>{const r=await liveRequest({kind,id,token});setView(r.view);setConfirmCancel(false);});
+    void run(async()=>{const r=await liveRequest({kind,id,token});setView(r.view);setConfirmCancel(false);if(kind==='reshuffle')setSavedManagement('Fikstür yeniden eşleştirildi.');});
   }
   function removePlayer(member:string){
     if(!id||!token||!window.confirm('Bu oyuncu odadan çıkarılsın mı?'))return;
@@ -171,7 +174,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
     for(const match of view.matches){
       if(match.status!=='done'||match.winner===undefined||!match.players.includes(seat))continue;
       recordClubProgress({id:`live:${view.id}:${match.id}:${seat}`,game:view.game,mode:'online',
-        outcome:match.winner===null?'draw':match.winner===seat?'win':'loss'});
+        outcome:match.winner===null?'draw':match.winner===seat?'win':'loss'},Boolean(match.teacherDecision));
     }
   },[view]);
 
@@ -196,7 +199,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
       <section className="play-studio-intro">
         <span className="play-studio-icon"><Trophy size={25} aria-hidden="true"/></span>
         <div><p className="play-kicker"><Radio size={14} aria-hidden="true"/> {teacherMode&&(!id||isHost)?'ÖĞRETMEN YÖNETİMİ':'ÖĞRENCİ OYUN ODALARI'}</p>
-          <h1>{view?boardTitles[view.game]+' Turnuvası' :teacherMode?'Öğretmen Çevrimiçi Turnuvası':'Öğrenci Odaları'}</h1>
+          <h1 className="live-teacher-subtitle">{view?(view.teacherTitle||boardTitles[view.game]+' Turnuvası') :teacherMode?'Öğretmen Çevrimiçi Turnuvası':'Öğrenci Odaları'}</h1>
           <p>{view?statusLabels[view.status]+(view.round?' · '+view.round+'. tur':'') :teacherMode?'Oyuncu olmadan fikstürü hazırla, maçları başlat ve sınıfın sonuçlarını takip et.':'Oda aç veya arkadaşının davet koduyla katıl.'}</p></div>
       </section>
       {!id&&<div className={teacherMode?"live-teacher-form":"live-room-forms"}>
@@ -214,7 +217,9 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
               </select></label>
               <label>Oda kapasitesi<input type="number" min={2} max={16} required value={form.players||''} onChange={e=>setForm(p=>({...p,players:Number(e.target.value)}))}/></label>
             </div>
-            {!teacherMode&&<StudentFields identity={identity} onChange={setIdentity}/>}
+            {teacherMode?<label>Turnuva adı <small>(isteğe bağlı)</small>
+              <input maxLength={60} placeholder="Örn. Aralık Satranç Kupası" value={roomTitle} onChange={e=>setRoomTitle(e.currentTarget.value)}/>
+            </label>:<StudentFields identity={identity} onChange={setIdentity}/>}
             <button className="play-primary" type="submit" disabled={busy}><Play size={16} aria-hidden="true"/>{busy?'Hazırlanıyor…':teacherMode?'Turnuva oluştur':'Oda oluştur'}</button>
           </form>:<><p>Öğrenci odaları şu anda hazır değil.</p><a className="play-quiet" href="/">Oyunlara dön</a></>}
         </section>
@@ -260,6 +265,10 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
           {isHost&&<div className="live-actions">
             {waitingForStart&&teacherMode&&!view.prepared&&<button className="play-primary" type="button" disabled={busy||view.playerCount<2} onClick={()=>manage('prepare')}>Fikstürü oluştur</button>}
             {waitingForStart&&(!teacherMode||view.prepared)&&<button className="play-primary" type="button" disabled={busy||view.playerCount<2} onClick={()=>manage('start')}>{teacherMode||view.playerCount>2?'Turnuvayı başlat':'Maçı başlat'}</button>}
+            {waitingForStart&&teacherMode&&!view.prepared&&view.joinUntil!==undefined&&view.joinUntil<=Date.now()&&
+              <button className="play-quiet" type="button" disabled={busy} onClick={()=>manage('reopen')}>Davet süresini yenile</button>}
+            {waitingForStart&&teacherMode&&view.prepared&&<button className="play-quiet" type="button" disabled={busy}
+              onClick={()=>{if(window.confirm('Hazırlanmış eşleşmeler değişecek. Fikstür yeniden kurulsun mu?'))manage('reshuffle');}}>Fikstürü yeniden eşleştir</button>}
             {waitingForStart&&teacherMode&&view.prepared&&<button className="play-quiet" type="button" disabled={busy} onClick={()=>manage('reopen')}>Katılımı yeniden aç</button>}
             {activeTournament(view.status)&&!confirmCancel&&<button className="play-quiet" type="button" onClick={()=>setConfirmCancel(true)}>Odayı kapat</button>}
             {activeTournament(view.status)&&confirmCancel&&<>
@@ -268,6 +277,11 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
             </>}
           </div>}
         </section>
+        {isHost&&teacherMode&&token&&view.status!=='cancelled'&&<TeacherTournamentTools key={view.id} view={view} busy={busy} seatName={seatName}
+          onSettings={value=>void run(async()=>{const r=await liveRequest({kind:'edit-teacher-room',id,token,...value});setView(r.view);setSavedManagement('Turnuva ayarları kaydedildi.');})}
+          onLabel={value=>void run(async()=>{const r=await liveRequest({kind:'rename-player',id,token,...value});setView(r.view);setSavedManagement('Öğrenci bilgisi güncellendi.');})}
+          onDecision={value=>void run(async()=>{const r=await liveRequest({kind:'set-result',id,token,...value});setView(r.view);setSavedManagement('Sonuç ve puan durumu güncellendi.');})}/>}
+        {savedManagement&&<GameNotice compact tone="success" label="TURNUVA" title={savedManagement}/>}
         {isPlayer&&view.status==='active'&&view.playing&&<section className="play-studio-card live-card" aria-label="Canlı maç">
           <h2>Maç masası</h2>
           <LiveMatchDesk view={view} playing={view.playing} settings={settings} busy={busy||Boolean(connectionNote)} onMove={play}/>
@@ -297,7 +311,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
             <summary>{round}. Tur{round===view.round&&view.status==='active'?' · Oynanıyor':''}</summary>
             <ol className="live-bouts">{bouts.filter(m=>m.round===round).map((m,i)=><li key={m.id}>
               <span>Masa {i+1} · <strong>{seatName(m.players[0])} / {seatName(m.players[1])}</strong></span>
-              <span>{m.status==='done'?(m.winner?seatName(m.winner)+' kazandı':'Berabere'):m.status==='active'?'Oynanıyor':'Bekliyor'}</span>
+              <span>{m.status==='done'?(m.winner?seatName(m.winner)+' kazandı':'Berabere'):m.status==='active'?'Oynanıyor':'Bekliyor'}{m.teacherDecision&&<small>Öğretmen kararı</small>}</span>
             </li>)}</ol>
           </details>)}
         </section>

@@ -2,8 +2,8 @@ import type { Action, BoardGame, Player } from '../games/boardGames';
 
 export type LiveView = {
   id: string; game: BoardGame; status: 'waiting'|'active'|'finished'|'cancelled';
-  role: 'host'|'player'|'viewer'; player?: number; playerCount: number; capacity?: number; inviteCode?: string; joinUntil?: number; teacherRoom?: boolean; prepared?: boolean; roster?: {player:number;name?:string;classroom?:string;member?:string}[]; round: number;
-  matches: {id:string;round:number;players:[number,number];status:'pending'|'active'|'done';winner?:number|null}[];
+  role: 'host'|'player'|'viewer'; player?: number; playerCount: number; capacity?: number; inviteCode?: string; joinUntil?: number; teacherRoom?: boolean; teacherTitle?: string; prepared?: boolean; roster?: {player:number;name?:string;classroom?:string;member?:string}[]; round: number;
+  matches: {id:string;round:number;players:[number,number];status:'pending'|'active'|'done';winner?:number|null;teacherDecision?:number}[];
   standings: {player:number;played:number;points:number}[];
   playing?: {id:string;side:Player;moves:Action[];revision:number;turn:Player};
 };
@@ -13,9 +13,12 @@ type Availability = {enabled:boolean;games?:BoardGame[]};
 type TeacherRequest = {kind:'teacher-session'|'teacher-logout'}|{kind:'teacher-login';code:string};
 type TeacherResult = {authorized:boolean};
 type AvailabilityRequest = {kind:'availability'};
-type RoomRequest = {kind:'create';game:BoardGame;players:number;mode?:'teacher';name?:string;classroom?:string}|{kind:'join-room';code:string;name:string;classroom:string};
-type ViewRequest = {kind:'read'|'start'|'cancel'|'prepare'|'reopen';id:string;token?:string} |
+type RoomRequest = {kind:'create';game:BoardGame;players:number;mode?:'teacher';title?:string;name?:string;classroom?:string}|{kind:'join-room';code:string;name:string;classroom:string};
+type ViewRequest = {kind:'read'|'start'|'cancel'|'prepare'|'reopen'|'reshuffle';id:string;token?:string} |
   {kind:'remove-player';id:string;token:string;member:string}|
+  {kind:'edit-teacher-room';id:string;token:string;title:string;game?:BoardGame;capacity?:number}|
+  {kind:'rename-player';id:string;token:string;member:string;name:string;classroom:string}|
+  {kind:'set-result';id:string;token:string;matchId:string;winner:number|null;expectedDecision:number;expectedStatus:'active'|'done'}|
   {kind:'move';id:string;token:string;matchId:string;revision:number;move:Action};
 
 export class LiveRequestError extends Error {

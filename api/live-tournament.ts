@@ -3,7 +3,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { cookieHeader, createTeacherCookie, hasTeacherSession, matchesTeacherSecret, teacherConfigured } from '../server/teacherSession.ts';
 import { neon } from '@neondatabase/serverless';
 import { isBoardGame, type Action } from '../src/games/boardGames.ts';
-import { createStudentRoom, createTeacherRoom, joinStudentRoom, parseStudentLabel, LIVE_GAMES, LiveError, mutateLive, projectLive, projectPublicFixture, projectRememberedStudentFixture, requiresTeacherSession, type FixtureDirectoryRow, type LiveState } from '../server/liveTournamentRules.ts';
+import { createStudentRoom, createTeacherRoom, joinStudentRoom, parseStudentLabel, LIVE_GAMES, LiveError, mutateLive, projectLive, projectPublicFixture, projectRememberedStudentFixture, requiresTeacherSession, type FixtureDirectoryRow, type LiveMutation, type LiveState } from '../server/liveTournamentRules.ts';
 
 import { normalizeStudentFixtureIds, PUBLIC_FIXTURE_LIMIT } from '../src/live/publicFixtures.ts';
 
@@ -12,7 +12,8 @@ type Row = { state: LiveState; revision: number };
 const maxBody = 4096;
 const tournamentId = /^[A-Za-z0-9_-]{22}$/u;
 const capability = /^[A-Za-z0-9_-]{22,64}$/u;
-const operations = new Set(['start','move','cancel','prepare','reopen','remove-player']);
+const operations = new Set(['start','move','cancel','prepare','reopen','remove-player','edit-teacher-room','rename-player','set-result','reshuffle']);
+const teacherOperations=new Set(['edit-teacher-room','rename-player','set-result','reshuffle']);
 const url = process.env.LIVE_DATABASE_URL || process.env.LIVE_POSTGRES_URL;
 const teacherSecret=process.env.TEACHER_PANEL_SECRET;
 const rateSalt = process.env.ROOM_RATE_SALT;
@@ -111,7 +112,7 @@ export default async function handler(req: Request, res: ServerResponse) {
       try{await db`SELECT 1`;return send(res,200,{enabled:true,games:LIVE_GAMES});}
       catch{return send(res,503,{enabled:false,error:'Veritabanı bağlantısı hazır değil.'});}
     }
-    if(data.kind==='create'&&data.mode==='teacher'&&!teacher)return teacherRequired();
+    if((data.kind==='create'&&data.mode==='teacher'||typeof data.kind==='string'&&teacherOperations.has(data.kind))&&!teacher)return teacherRequired();
     if(!db)return send(res,503,{error:'Öğrenci odaları şu anda kullanılamıyor.'});
     if(data.kind==='public-fixtures'){
       await schema();
@@ -146,7 +147,7 @@ export default async function handler(req: Request, res: ServerResponse) {
       if(typeof data.game!=='string'||!isBoardGame(data.game)||typeof data.players!=='number')return send(res,400,{error:'Oyun veya oda kapasitesi geçersiz.'});
       const game=data.game, capacity=data.players;
       const label=data.mode==='teacher'?undefined:parseStudentLabel(data.name,data.classroom);
-      const factory=()=>label?createStudentRoom(game,capacity,Date.now(),label):createTeacherRoom(game,capacity);
+      const factory=()=>label?createStudentRoom(game,capacity,Date.now(),label):createTeacherRoom(game,capacity,Date.now(),data.title);
       let created=factory();
       await schema();
       if(!await canUseRoomAction(req,'create'))return send(res,429,{error:'Bu ağdan çok fazla oda açıldı. Açık bir odaya katıl veya daha sonra dene.'});
@@ -199,7 +200,12 @@ export default async function handler(req: Request, res: ServerResponse) {
       const [result]=await db`SELECT state, revision FROM oyun_kulubu_rooms_v2 WHERE id=${data.id} AND expires_at>now()` as Row[];
       if(!result)return send(res,404,{error:'Turnuva bulunamadı veya bağlantının süresi doldu.'});
       if(requiresTeacherSession(result.state,token)&&!teacher)return teacherRequired();
-      const next=mutateLive(result.state,{kind:data.kind as 'start'|'move'|'cancel'|'prepare'|'reopen'|'remove-player',token,member:data.member as string|undefined,matchId:data.matchId as string|undefined,revision:data.revision as number|undefined,move:data.move as Action|undefined});
+      const next=mutateLive(result.state,{
+        kind:data.kind as LiveMutation['kind'], token, member:data.member as string|undefined,
+        matchId:data.matchId as string|undefined, revision:data.revision as number|undefined, move:data.move as Action|undefined,
+        title:data.title, game:data.game, capacity:data.capacity, name:data.name, classroom:data.classroom,
+        winner:data.winner, expectedDecision:data.expectedDecision, expectedStatus:data.expectedStatus,
+      });
       if(next===result.state)return send(res,200,{view:projectLive(next,token)});
       const changed=await db`UPDATE oyun_kulubu_rooms_v2 SET state=${JSON.stringify(next)}::jsonb, revision=revision+1 WHERE id=${data.id} AND revision=${result.revision} AND expires_at>now() RETURNING revision`;
       if(changed.length)return send(res,200,{view:projectLive(next,token)});

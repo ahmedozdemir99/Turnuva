@@ -63,3 +63,9 @@
  .teacher-session-bar > :is(button,a){width:100%;font-size:.73rem;padding:.15rem}
  .teacher-session-bar > .game-notice-region{grid-column:1/-1}
 }
+
+.live-card summary>svg{display:inline-block;vertical-align:-2px;margin-inline-end:.2rem;color:var(--pc-board)}
+.live-tool-body{display:grid;min-width:0;gap:.65rem;padding:.8rem .72rem;border-top:1px solid #e5d8ed}
+.live-card label.live-teacher-confirm{grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.45rem}
+.live-card label.live-teacher-confirm input{width:1.1rem;min-height:1.1rem;accent-color:#624371;margin-top:.14rem}
+.live-teacher-subtitle{overflow-wrap:anywhere}

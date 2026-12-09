@@ -249,3 +249,67 @@ test('remembered student fixtures are available only for matching requested IDs,
     assert.equal(projectRememberedStudentFixture(invalid,[id],now),null);
   }
 });
+
+test('teacher can edit private event details, participant labels and fixture draw without changing seats', async()=>{
+  const {createTeacherRoom,createStudentRoom,joinStudentRoom,mutateLive,projectLive}=await import('./liveTournamentRules.ts');
+  const room=createTeacherRoom('chess',4,Date.now(),'Sınıf Kupası');
+  const a=joinStudentRoom(room.state,Date.now(),{name:'Deneme Bir',classroom:'8-A'});
+  const b=joinStudentRoom(a.state,Date.now(),{name:'Deneme İki',classroom:'8-B'});
+  const change={kind:'edit-teacher-room' as const,title:'Aralık Kupası',game:'mangala',capacity:3};
+  assert.throws(()=>mutateLive(b.state,{...change,token:a.token}),{status:403});
+  const student=createStudentRoom('chess',2);
+  assert.throws(()=>mutateLive(student.state,{...change,token:student.token}),{status:403});
+  const edited=mutateLive(b.state,{...change,token:room.token});
+  const tutor=projectLive(edited,room.token);
+  assert.equal(tutor.teacherTitle,'Aralık Kupası');
+  assert.equal(tutor.game,'mangala');
+  assert.equal(tutor.capacity,3);
+  assert.equal(projectLive(edited).teacherTitle,undefined);
+  assert.equal(projectLive(edited,a.token).teacherTitle,undefined);
+  const member=tutor.roster![0].member!;
+  const corrected=mutateLive(edited,{kind:'rename-player',token:room.token,member,name:'Deneme Yeni',classroom:'7-A'});
+  assert.equal(projectLive(corrected,a.token).roster?.[0].name,'Deneme Yeni');
+  assert.equal(projectLive(corrected).roster,undefined);
+  const prepared=mutateLive(corrected,{kind:'prepare',token:room.token});
+  assert.throws(()=>mutateLive(prepared,{...change,token:room.token}),{status:409});
+  const shuffled=mutateLive(prepared,{kind:'reshuffle',token:room.token});
+  assert.notDeepEqual(shuffled.matches.map(x=>x.players),prepared.matches.map(x=>x.players));
+  assert.deepEqual(shuffled.playerHashes,prepared.playerHashes);
+  assert.deepEqual(shuffled.studentLabels,prepared.studentLabels);
+  const expired={...shuffled,studentRoom:{...shuffled.studentRoom!,joinUntil:Date.now()-1}};
+  const reopened=mutateLive(expired,{kind:'reopen',token:room.token});
+  assert.ok(reopened.studentRoom!.joinUntil>Date.now());
+  assert.equal(reopened.studentRoom?.inviteCode,shuffled.studentRoom?.inviteCode);
+});
+
+test('teacher match decisions update rounds, visible scores and finished standings, but reject stale or unplayed changes', async()=>{
+  const {createTeacherRoom,joinStudentRoom,mutateLive,projectLive}=await import('./liveTournamentRules.ts');
+  const room=createTeacherRoom('chess',4);
+  const a=joinStudentRoom(room.state);
+  const b=joinStudentRoom(a.state);
+  const c=joinStudentRoom(b.state);
+  const waiting=mutateLive(c.state,{kind:'prepare',token:room.token});
+  const active=mutateLive(waiting,{kind:'start',token:room.token});
+  const first=active.matches.find(x=>x.status==='active')!;
+  const pending=active.matches.find(x=>x.status==='pending')!;
+  const base={kind:'set-result' as const,matchId:first.id,winner:first.players[0],expectedStatus:'active',expectedDecision:0};
+  assert.throws(()=>mutateLive(waiting,{...base,token:room.token}),{status:409});
+  assert.throws(()=>mutateLive(active,{...base,token:a.token}),{status:403});
+  assert.throws(()=>mutateLive(active,{...base,matchId:pending.id,token:room.token}),{status:409});
+  assert.throws(()=>mutateLive(active,{...base,winner:16,token:room.token}),{status:400});
+  let state=mutateLive(active,{...base,token:room.token});
+  assert.equal(state.round,2);
+  assert.equal(projectLive(state).matches[0].teacherDecision,1);
+  assert.throws(()=>mutateLive(state,{...base,token:room.token}),{status:409});
+  while(state.status==='active'){
+    const match=state.matches.find(x=>x.status==='active')!;
+    state=mutateLive(state,{...base,matchId:match.id,winner:null,token:room.token});
+  }
+  const retouched=mutateLive(state,{...base,winner:first.players[1],expectedStatus:'done',expectedDecision:1,token:room.token});
+  assert.equal(retouched.status,'finished');
+  const result=projectLive(retouched);
+  assert.equal(result.standings[0].player,first.players[1]);
+  assert.equal(result.standings[0].points,1.5);
+  assert.equal(result.matches[0].teacherDecision,2);
+  assert.equal(result.roster,undefined);
+});

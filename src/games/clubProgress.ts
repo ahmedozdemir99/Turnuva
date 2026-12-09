@@ -55,14 +55,17 @@ export function readClubProgress():ClubProgressEntry[] {
   } catch {return [];}
 }
 
-export function recordClubProgress(result:GameResult):void {
+export function recordClubProgress(result:GameResult, revise=false):void {
   if(typeof result.id!=='string'||!result.id||result.id.length>128||!Object.hasOwn(gameNames,result.game)||
     !Object.hasOwn(modeNames,result.mode)||!isOutcome(result.outcome)||!consistent(result.mode,result.outcome))return;
   const key=fingerprint(`${result.mode}:${result.game}:${result.id}`);
   const entries=readClubProgress();
-  if(entries.some(entry=>entry.fingerprint===key))return;
+  const previous=entries.find(entry=>entry.fingerprint===key);
+  if(previous&&(!revise||previous.outcome===result.outcome))return;
+  const snapshot=previous?entries.map(entry=>entry.fingerprint===key?{...entry,outcome:result.outcome}:entry):
+    [...entries,{fingerprint:key,game:result.game,mode:result.mode,outcome:result.outcome,at:Date.now()}].slice(-maxEntries);
   try {
-    localStorage.setItem(clubProgressKey,JSON.stringify([...entries,{fingerprint:key,game:result.game,mode:result.mode,outcome:result.outcome,at:Date.now()}].slice(-maxEntries)));
+    localStorage.setItem(clubProgressKey,JSON.stringify(snapshot));
     if(typeof window!=='undefined')window.dispatchEvent(new Event(clubProgressChanged));
   } catch {/* A blocked browser store should not interrupt a game. */}
 }

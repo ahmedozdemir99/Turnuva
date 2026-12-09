@@ -37,3 +37,23 @@ test('the activity chart counts completed matches separately from solved puzzles
   assert.equal(weeklyClubProgress(entries,date).length,7);
   assert.deepEqual(weeklyClubProgress(entries,date).map(({matches,solved})=>[matches,solved]),[[1,0],[0,0],[0,0],[0,0],[0,0],[0,0],[1,1]]);
 });
+
+test('teacher correction revises the same activity without double counting or moving its date',()=>{
+  const storage = new Map<string,string>();
+  const original = Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:(k:string)=>storage.get(k)??null,setItem:(k:string,v:string)=>storage.set(k,v),
+  }});
+  try{
+    const match={id:'online-match',game:'chess',mode:'online'} as const;
+    recordClubProgress({...match,outcome:'win'});
+    const date=readClubProgress()[0].at;
+    recordClubProgress({...match,outcome:'loss'},true);
+    assert.equal(readClubProgress().length,1);
+    assert.equal(readClubProgress()[0].at,date);
+    assert.equal(summarizeClubProgress(readClubProgress()).wins,0);
+  }finally{
+    if(original)Object.defineProperty(globalThis,'localStorage',original);
+    else Reflect.deleteProperty(globalThis,'localStorage');
+  }
+});
