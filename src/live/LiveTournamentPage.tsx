@@ -1,0 +1,241 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowLeft, Check, Clipboard, Gamepad2, LockKeyhole, Play, Radio, Trophy } from 'lucide-react';
+import { BoardDesk } from '../games/BoardDesk';
+import { boardTitles, isBoardGame, type Action, type BoardGame } from '../games/boardGames';
+import { FullScreenPlay } from '../games/FullScreenPlay';
+import { useChessPreferences } from '../games/chess/chessPreferences';
+import { activeTournament, liveRequest, LiveRequestError, liveUrl, seatLabel, type LiveView } from './liveClient';
+import '../games/playClub.css';
+import './liveTournament.css';
+
+type Invite = {host:string; players:string[]};
+type CreateForm = {game:BoardGame; players:number; key:string};
+const fallbackGames: BoardGame[]=Object.keys(boardTitles).filter(isBoardGame);
+const statusLabels: Record<LiveView['status'],string>={waiting:'Oyuncular bekleniyor',active:'Oynanıyor',finished:'Tamamlandı',cancelled:'Kapatıldı'};
+
+function invitations(id:string): Invite|null {
+  try {
+    const value=JSON.parse(sessionStorage.getItem('oyun.live.invites.'+id)||'null');
+    return value&&typeof value.host==='string'&&Array.isArray(value.players)&&value.players.every((item:unknown)=>typeof item==='string')?value:null;
+  } catch {return null}
+}
+
+function readTarget() {
+  const query=new URLSearchParams(location.search);
+  const id=query.get('id') || '';
+  const token=(new URLSearchParams(location.hash.slice(1))).get('token') || undefined;
+  return {id,token};
+}
+const showError=(e:unknown)=>e instanceof Error && !(e instanceof TypeError)?e.message:'Bağlantı kesildi. Tekrar dene.';
+
+export function LiveTournamentPage(){
+  const [{id,token},setTarget]=useState(readTarget);
+  const [availability,setAvailability]=useState<boolean|null>(null);
+  const [games,setGames]=useState<BoardGame[]>(fallbackGames);
+  const [form,setForm]=useState<CreateForm>({game:'chess',players:4,key:''});
+  const [view,setView]=useState<LiveView>();
+  const [invite,setInvite]=useState<Invite|null>(()=>id?invitations(id):null);
+  const [busy,setBusy]=useState(false);
+  const busyRef=useRef(false);
+  const operationVersion=useRef(0);
+  const [error,setError]=useState('');
+  const [connectionNote,setConnectionNote]=useState('');
+  const [confirmCancel,setConfirmCancel]=useState(false);
+  const [copied,setCopied]=useState('');
+  const [uncopied,setUncopied]=useState('');
+  const settings=useChessPreferences();
+
+  useEffect(()=>{
+    if(id)return;
+    const a=new AbortController();
+    liveRequest({kind:'availability'},a.signal).then(r=>{
+      if(a.signal.aborted)return;
+      setAvailability(r.enabled===true);
+      const supported=r.games?.filter(isBoardGame);
+      if(supported?.length){setGames(supported);setForm(p=>supported.includes(p.game)?p:{...p,game:supported[0]});}
+    }).catch(e=>{if(!a.signal.aborted){setAvailability(false);setError(showError(e));}});
+    return ()=>a.abort();
+  },[id]);
+
+  const terminal=Boolean(view&&!activeTournament(view.status));
+  const role=view?.role;
+  const playing=Boolean(view?.playing);
+  useEffect(()=>{
+    if(!id||terminal)return;
+    const abort=new AbortController();
+    let timer:number|undefined;
+    let failures=0;
+    let stopped=false;
+    let polling=false;
+    async function poll(){
+      if(stopped||polling||abort.signal.aborted)return;
+      if(document.hidden)return;
+      if(busyRef.current){timer=window.setTimeout(()=>void poll(),600);return}
+      polling=true;
+      const version=operationVersion.current;
+      try {
+        const r=await liveRequest({kind:'read',id,token},abort.signal);
+        if(abort.signal.aborted||busyRef.current||version!==operationVersion.current)return;
+        setView(current=>{
+          const p=current?.playing, next=r.view.playing;
+          if(p&&next&&p.id===next.id&&p.revision>next.revision)return current;
+          if(current&&(!activeTournament(current.status)||current.round>r.view.round))return current;
+          return r.view;
+        });
+        setAvailability(true);
+        setConnectionNote('');
+        failures=0;
+      }catch(e){
+        if(abort.signal.aborted||version!==operationVersion.current)return;
+        if(e instanceof LiveRequestError && [400,401,403,404,410,503].includes(e.status)){
+          stopped=true;
+          setError(showError(e));
+        }else{
+          failures++;
+          setConnectionNote('Bağlantı kesildi. Yeniden deneniyor…');
+        }
+      }finally{
+        polling=false;
+        if(!stopped&&!document.hidden&&!abort.signal.aborted){
+          const regular=role==='player'&&playing?2200:role==='host'?4200:6500;
+          timer=window.setTimeout(()=>void poll(),Math.min(30000,regular*2**Math.min(failures,4)));
+        }
+      }
+    }
+    function visibility(){window.clearTimeout(timer);if(!document.hidden)void poll();}
+    document.addEventListener('visibilitychange',visibility);
+    void poll();
+    return ()=>{abort.abort();window.clearTimeout(timer);document.removeEventListener('visibilitychange',visibility)};
+  },[id,token,terminal,role,playing]);
+
+  const run=useCallback(async (action:()=>Promise<void>)=>{
+    if(busyRef.current)return;
+    busyRef.current=true;
+    operationVersion.current++;
+    setBusy(true);setError('');
+    try{await action();setConnectionNote('');}catch(e){setError(showError(e));}
+    finally{operationVersion.current++;busyRef.current=false;setBusy(false)}
+  },[]);
+  function create(event:FormEvent){
+    event.preventDefault();
+    if(availability!==true)return;
+    void run(async()=>{
+      const r=await liveRequest({kind:'create',game:form.game,players:form.players,accessKey:form.key.trim()});
+      setForm(p=>({...p,key:''}));
+      const prepared={host:r.hostToken,players:r.playerTokens};
+      try{sessionStorage.setItem('oyun.live.invites.'+r.view.id, JSON.stringify(prepared));}catch{}
+      setInvite(prepared);
+      history.replaceState(null,'',liveUrl(location.origin,r.view.id,r.hostToken));
+      setView(r.view);
+      setTarget({id:r.view.id,token:r.hostToken});
+    });
+  }
+  function manage(kind:'start'|'join'|'cancel'){
+    if(!id||!token)return;
+    void run(async()=>{const r=await liveRequest({kind,id,token});setView(r.view);setConfirmCancel(false);});
+  }
+  function play(move:Action){
+    const match=view?.playing;
+    if(!match||!token||match.side!==match.turn)return;
+    void run(async()=>{
+      const r=await liveRequest({kind:'move',id,token,matchId:match.id,revision:match.revision,move});
+      setView(r.view);
+    });
+  }
+  async function share(label:string,href:string){
+    setUncopied('');
+    try { await navigator.clipboard.writeText(href);setCopied(label+' kopyalandı.'); }
+    catch {setCopied('Bağlantıyı aşağıdan seçip kopyalayabilirsin.');setUncopied(href);}
+  }
+  const bouts=view?.matches??[];
+  const roundNumbers=[...new Set(bouts.map(m=>m.round))].sort((a,b)=>b-a);
+  const isHost=view?.role==='host';
+  const isPlayer=view?.role==='player';
+  return <div className="play-club">
+    <header className="play-club-top"><div className="play-top-inner">
+      <a className="play-brand" href="/"><img src="/icons/oyun-kulubu.svg" alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
+      <div className="play-top-actions"><a className="play-quiet" href="/#turnuvalar"><ArrowLeft size={16} aria-hidden="true"/> Turnuvalar</a></div>
+    </div></header>
+    <main className="play-shell live-shell">
+      <section className="play-studio-intro">
+        <span className="play-studio-icon"><Trophy size={25} aria-hidden="true"/></span>
+        <div><p className="play-kicker"><Radio size={14} aria-hidden="true"/> ONLİNE TURNUVA</p>
+          <h1>{view?boardTitles[view.game]+' Turnuvası':'Canlı Turnuva'}</h1>
+          <p>{view?statusLabels[view.status]+(view.round?' · '+view.round+'. tur':''):'Eşleşmeler, maçlar ve sonuçlar aynı ekranda.'}</p></div>
+      </section>
+      {!id&&<section className="play-studio-card live-card" aria-labelledby="live-create-heading">
+        <h2 id="live-create-heading">Canlı turnuva kur</h2>
+        {availability===null?<p role="status">Sunucu kontrol ediliyor…</p>:availability?
+          <form className="live-form" onSubmit={create}>
+            <p>Öğrenciler kişiye özel bağlantıyla oynar. İzleyiciler yalnızca fikstür ve puan tablosunu görür; öğrencilerin adı veya sınıf bilgisi istenmez.</p>
+            <div className="live-fields">
+              <label>Oyun<select value={form.game} onChange={e=>{if(isBoardGame(e.target.value))setForm(p=>({...p,game:e.target.value as BoardGame}))}}>
+                {games.map(item=><option key={item} value={item}>{boardTitles[item]}</option>)}
+              </select></label>
+              <label>Oyuncu sayısı<input type="number" min={2} max={16} required value={form.players||''} onChange={e=>setForm(p=>({...p,players:Number(e.target.value)}))}/></label>
+            </div>
+            <label>Yönetim anahtarı<input type="password" autoComplete="off" maxLength={140} value={form.key} onChange={e=>setForm(p=>({...p,key:e.target.value}))} required/></label>
+            <button className="play-primary" type="submit" disabled={busy}><Play size={16} aria-hidden="true"/>{busy?'Hazırlanıyor…':'Turnuvayı oluştur'}</button>
+          </form>:<><p>Canlı maç sunucusu henüz hazır değil. Yerel turnuva yönetimini kullanabilir veya salt okunur bağlantı paylaşabilirsin.</p><a className="play-quiet" href="/?turnuva=yonetim">Yerel turnuva yönetimi</a></>}
+      </section>}
+      {id&&!view&&!error&&<p className="play-studio-card" role="status">Canlı turnuva açılıyor…</p>}
+      {error&&<p className="play-studio-card live-error" role="alert">{error}</p>}
+      {connectionNote&&<p className="play-studio-card live-error" role="status">{connectionNote}</p>}
+      {view&&<div className="live-stack">
+        <section className="play-studio-card live-card" aria-label="Turnuva özeti">
+          <div className="live-eyebrow">{isHost?<Trophy size={18} aria-hidden="true"/>:isPlayer?<Gamepad2 size={18} aria-hidden="true"/>:<LockKeyhole size={18} aria-hidden="true"/>}
+            {isHost?'Organizatör':isPlayer?('Oyuncu · '+seatLabel(view.player??0)):'Salt okunur izleyici'}</div>
+          <p>{view.playerCount} oyuncu · {statusLabels[view.status]}</p>
+          {isPlayer&&view.status==='waiting'&&view.joined===false&&<button className="play-primary" type="button" disabled={busy} onClick={()=>manage('join')}>Turnuvaya katıl</button>}
+          {isPlayer&&view.status==='waiting'&&view.joined!==false&&<p>Organizatörün turnuvayı başlatmasını bekle.</p>}
+          {isPlayer&&view.status==='active'&&!view.playing&&<p>Şu anda oynayacağın bir maç yok. Yeni eşleşme burada açılır.</p>}
+          {isHost&&<div className="live-actions">
+            {view.status==='waiting'&&<button className="play-primary" type="button" disabled={busy} onClick={()=>manage('start')}>Turnuvayı başlat</button>}
+            {activeTournament(view.status)&&!confirmCancel&&<button className="play-quiet" type="button" onClick={()=>setConfirmCancel(true)}>Turnuvayı kapat</button>}
+            {activeTournament(view.status)&&confirmCancel&&<>
+              <button className="play-quiet live-danger" type="button" disabled={busy} onClick={()=>manage('cancel')}>Kapatmayı onayla</button>
+              <button className="play-quiet" type="button" onClick={()=>setConfirmCancel(false)}>Vazgeç</button>
+            </>}
+          </div>}
+        </section>
+        {isPlayer&&view.status==='active'&&view.playing&&<section className="play-studio-card live-card" aria-label="Canlı maç">
+          <h2>Maç masası</h2>
+          <FullScreenPlay title={boardTitles[view.game]}>
+            <BoardDesk key={view.playing.id} selectedGame={view.game} difficulty="easy" invitation="" onlineAllowed={false}
+              chessSettings={settings} tournamentMatch={{id:view.playing.id,side:view.playing.side,moves:view.playing.moves,busy:busy||Boolean(connectionNote),onMove:play}}/>
+          </FullScreenPlay>
+        </section>}
+        {isHost&&<section className="play-studio-card live-card" aria-labelledby="live-invites">
+          <h2 id="live-invites">Davet bağlantıları</h2>
+          <p>İzleyici bağlantısını sınıfla paylaşabilirsin. Her oyuncunun bağlantısını yalnızca o oyuncuya gönder.</p>
+          <div className="live-actions">
+            <button type="button" className="play-primary" onClick={()=>void share('İzleyici bağlantısı',liveUrl(location.origin,view.id))}><Clipboard size={16} aria-hidden="true"/> İzleyici bağlantısını kopyala</button>
+            <a className="play-quiet" href={liveUrl(location.origin,view.id)} target="_blank" rel="noopener">İzleyici ekranını aç</a>
+          </div>
+          {invite?.host===token&&invite?.players.length?<ol className="live-invite-grid">{invite.players.map((seat,i)=><li key={i}>
+            <span>{seatLabel(i+1)}</span><button className="play-quiet" type="button" onClick={()=>void share(seatLabel(i+1)+' bağlantısı',liveUrl(location.origin,view.id,seat))}>Kopyala</button>
+          </li>)}</ol>:<p>Oyuncu davetleri turnuvayı oluşturduğun tarayıcı sekmesinde bulunur.</p>}
+          {uncopied&&<label>Paylaşılacak bağlantı<input readOnly aria-label="Paylaşılacak bağlantı" value={uncopied} onFocus={e=>e.target.select()}/></label>}
+          {copied&&<p role="status"><Check size={15} aria-hidden="true"/> {copied}</p>}
+        </section>}
+        <section className="play-studio-card live-card" aria-labelledby="live-fixtures">
+          <h2 id="live-fixtures">Fikstür ve sonuçlar</h2>
+          {!roundNumbers.length&&<p>Fikstür turnuva başladığında görünür.</p>}
+          {roundNumbers.map(round=><details key={round} open={round===roundNumbers[0]}>
+            <summary>{round}. Tur</summary>
+            <ol className="live-bouts">{bouts.filter(m=>m.round===round).map((m,i)=><li key={m.id}>
+              <span>Masa {i+1} · <strong>{seatLabel(m.players[0])} / {seatLabel(m.players[1])}</strong></span>
+              <span>{m.status==='done'?(m.winner?seatLabel(m.winner)+' kazandı':'Berabere'):m.status==='active'?'Oynanıyor':'Bekliyor'}</span>
+            </li>)}</ol>
+          </details>)}
+        </section>
+        <section className="play-studio-card live-card" aria-labelledby="live-table">
+          <h2 id="live-table">Puan durumu</h2>
+          <table className="live-table"><thead><tr><th scope="col">Sıra</th><th scope="col">Oyuncu</th><th scope="col">Maç</th><th scope="col">Puan</th></tr></thead>
+            <tbody>{view.standings.map((line,i)=><tr key={line.player}><td>{i+1}</td><th scope="row">{seatLabel(line.player)}</th><td>{line.played}</td><td>{line.points}</td></tr>)}</tbody>
+          </table>
+        </section>
+      </div>}
+    </main>
+  </div>;
+}

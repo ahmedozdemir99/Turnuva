@@ -6,6 +6,7 @@ import { lazy, Suspense } from 'react';
 const ChessClub = lazy(() => import('./games/chess/ChessClub').then(module => ({ default: module.ChessClub })));
 const ClubGuidePage = lazy(() => import('./games/ClubGuidePage').then(module => ({ default: module.ClubGuidePage })));
 const PlayClub = lazy(() => import('./games/PlayClub').then(module => ({ default: module.PlayClub })));
+const LiveTournamentPage = lazy(() => import('./live/LiveTournamentPage').then(module => ({ default: module.LiveTournamentPage })));
 const TournamentManager = lazy(() => import('./App'));
 const PublicTournamentPage = lazy(() => import('./components/PublicTournamentPage').then(module => ({ default: module.PublicTournamentPage })));
 const params = new URLSearchParams(window.location.search);
@@ -15,7 +16,7 @@ const showChess = !params.has('yonetim') && (params.has('satranc') || (localOnly
 
 createRoot(document.getElementById('root')!).render(
   <Suspense fallback={<p role="status" className="p-5">Oyun Kulübü açılıyor…</p>}>
-    {tournamentView === 'yonetim' ? <TournamentManager /> : tournamentView === 'ogrenci' ? <PublicTournamentPage /> : localOnly && params.has('rehber') && !params.has('yonetim') ? <ClubGuidePage /> : showChess ? <ChessClub invitation={params.get('room') ?? ''} /> : localOnly && !params.has('yonetim') ? <PlayClub /> : <ClassroomApp />}
+    {tournamentView === 'canli' ? <LiveTournamentPage /> : tournamentView === 'yonetim' ? <TournamentManager /> : tournamentView === 'ogrenci' ? <PublicTournamentPage /> : localOnly && params.has('rehber') && !params.has('yonetim') ? <ClubGuidePage /> : showChess ? <ChessClub invitation={params.get('room') ?? ''} /> : localOnly && !params.has('yonetim') ? <PlayClub /> : <ClassroomApp />}
   </Suspense>
 );
 

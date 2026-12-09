@@ -11,12 +11,13 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "build:cloudflare": "vite build --mode cloudflare && node scripts/build-sw.mjs",
-    "test": "node --import tsx --test src/games/games.test.ts worker/classroom.test.ts src/games/chess/chessClub.test.ts src/games/gameCatalog.test.ts src/utils/publicTournamentView.test.ts",
+    "test": "node --import tsx --test src/games/games.test.ts worker/classroom.test.ts src/games/chess/chessClub.test.ts src/games/gameCatalog.test.ts src/utils/publicTournamentView.test.ts server/liveTournamentRules.test.ts src/live/liveClient.test.ts",
     "build:vercel": "vite build --mode vercel && node scripts/build-sw.mjs"
   },
   "dependencies": {
     "@google-cloud/firestore": "^9.4.1",
     "@google/genai": "^2.4.0",
+    "@neondatabase/serverless": "^1.2.2",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
     "chess.js": "^1.4.0",

@@ -88,7 +88,7 @@ function PuzzlePosition({puzzle,settings,showHints,onWrong,onSolved,onNext,onRes
     const next=[...moves,code];
     if(puzzle.solution[next.length])next.push(puzzle.solution[next.length]);
     setMoves(next);
-    if(next.length>=puzzle.solution.length){setTone('award');setFeedback('Doğru! '+puzzle.note);onSolved()}
+    if(next.length>=puzzle.solution.length){setTone('award');setFeedback(puzzle.note);onSolved()}
     else {setTone('success');setFeedback('Doğru. Rakibin cevabından sonra sıradaki hamleyi bul.');}
   }
   function target(start:Square,end:Square){
@@ -105,14 +105,16 @@ function PuzzlePosition({puzzle,settings,showHints,onWrong,onSolved,onNext,onRes
   return <div className="club-study-layout" onPointerDownCapture={audio.unlock} onKeyDownCapture={audio.unlock}>
     <ChessBoard position={position} moveCount={moves.length} side={puzzle.fen.split(' ')[1]==='w'?0:1}
       selected={from} destinations={from?legal(from).map(m=>m.slice(2,4)):[]} canPlay={!done&&!promotion.length}
-      status={done?'Bulmaca tamamlandı':position.turn()==='w'?'Beyaz oynar':'Siyah oynar'} finished={done}
+      status={done?'Bulmaca tamamlandı':position.turn()==='w'?'Beyaz oynar':'Siyah oynar'} finished={done} resultInParent={done}
       onSquare={choose} onDropMove={(start,end)=>{if(!done&&!promotion.length)target(start,end)}} playSound={audio.play} preferences={settings.preferences}/>
     <section className="club-light-panel">
       <span className="club-overline">{puzzle.theme}</span><h3>{puzzle.title}</h3><p className="club-subtext">{puzzle.objective}</p>
       {promotion.length>0&&<div className="club-inline-actions" aria-label="Piyon terfisi">{promotion.map(m=>{
         const t=m[4] as 'q'|'r'|'n'|'b';return <button key={m} type="button" className="club-action" onClick={()=>apply(m)}><span className="club-promotion"><ChessPiece type={t} color={position.turn()} style={settings.preferences.pieces}/></span>{pieceNames[t]}</button>
       })}<button className="club-action" onClick={()=>setPromotion([])}>İptal</button></div>}
-      <GameNotice tone={tone} title={feedback || undefined}/>
+      <GameNotice tone={tone} label={done ? 'BULMACA TAMAMLANDI' : undefined}
+        title={done ? (position.isCheckmate() ? 'Şah mat!' : 'Doğru çözüm!') : feedback || undefined}
+        detail={done ? feedback : undefined}/>
       <div className="club-inline-actions">{showHints&&!done&&<button type="button" className="club-action" onClick={()=>{
         const square=puzzle.solution[moves.length]?.slice(0,2) as Square|undefined;
         if(square){setFrom(square);setTone('hint');setFeedback('Bu taşın tehdit edebileceği kareleri incele.')}

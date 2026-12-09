@@ -1,0 +1,200 @@
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { boardTitles, chessOutcome, gamePosition, isBoardGame, validTurn } from '../src/games/boardGames.ts';
+import type { Action, BoardGame, Outcome, Player } from '../src/games/boardGames.ts';
+
+export const LIVE_GAMES = Object.freeze(Object.keys(boardTitles) as BoardGame[]);
+export const LIVE_MIN_PLAYERS = 2;
+export const LIVE_MAX_PLAYERS = 16;
+export const LIVE_TTL_MS = 24 * 60 * 60 * 1000;
+export const LIVE_MAX_MATCH_ACTIONS = 400;
+
+type TournamentStatus = 'waiting' | 'active' | 'finished' | 'cancelled';
+type MatchStatus = 'pending' | 'active' | 'done';
+type MatchSummary = {
+  id: string;
+  round: number;
+  players: [number, number];
+  status: MatchStatus;
+  /** Omitted until final; null is a draw. */
+  winner?: number | null;
+};
+type StoredMatch = MatchSummary & { moves: Action[]; turn: Player };
+export type LiveState = {
+  id: string;
+  game: BoardGame;
+  expiresAt: number;
+  hostHash: string;
+  playerHashes: string[];
+  status: TournamentStatus;
+  round: number;
+  matches: StoredMatch[];
+};
+export type LiveView = {
+  id: string;
+  game: BoardGame;
+  status: TournamentStatus;
+  role: 'host' | 'player' | 'viewer';
+  player?: number;
+  playerCount: number;
+  round: number;
+  matches: MatchSummary[];
+  standings: { player: number; played: number; points: number }[];
+  playing?: { id: string; side: Player; moves: Action[]; revision: number; turn: Player };
+};
+type LiveMutation = {
+  kind: 'start' | 'move' | 'join' | 'cancel';
+  token: string;
+  matchId?: string;
+  revision?: number;
+  move?: Action;
+};
+
+export class LiveError extends Error {
+  readonly statusCode: number;
+  constructor(readonly status: number, message: string) {
+    super(message);
+    this.name = 'LiveError';
+    this.statusCode = status;
+  }
+}
+
+const secret = () => randomBytes(32).toString('base64url');
+const hash = (token: string) => createHash('sha256').update(token).digest('hex');
+const matchesToken = (candidate: Buffer, digest: string) => timingSafeEqual(candidate, Buffer.from(digest, 'hex'));
+const sameSeat = (m: StoredMatch, n: number) => m.players[0] === n ? 0 : m.players[1] === n ? 1 : undefined;
+
+/** A Berger rotation. Seat 0 is a bye; no synthetic game is created for it. */
+function schedule(count: number): StoredMatch[] {
+  const ring = Array.from({ length: count }, (_, n) => n + 1);
+  if (count % 2) ring.push(0);
+  const fixtures: StoredMatch[] = [];
+  for (let i = 0; i < ring.length - 1; i++) {
+    let board = 0;
+    for (let j = 0; j < ring.length / 2; j++) {
+      const a = ring[j], b = ring[ring.length - 1 - j];
+      if (!a || !b) continue;
+      const swap = j === 0 && i % 2 === 1;
+      fixtures.push({ id: 'r' + (i + 1) + 'm' + (++board), round: i + 1, players: swap ? [b, a] : [a, b], status: 'pending', moves: [], turn: 0 });
+    }
+    ring.splice(1, 0, ring.pop()!);
+  }
+  return fixtures;
+}
+
+export function createLiveTournament(game: BoardGame, players: number, now = Date.now()) {
+  if (!isBoardGame(game)) throw new LiveError(400, 'Bu oyun canlı turnuvaya uygun değil.');
+  if (!Number.isInteger(players) || players < LIVE_MIN_PLAYERS || players > LIVE_MAX_PLAYERS)
+    throw new LiveError(400, 'Oyuncu sayısı 2 ile 16 arasında olmalı.');
+  const hostToken = secret();
+  const playerTokens = Array.from({ length: players }, secret);
+  const state: LiveState = {
+    id: randomBytes(16).toString('base64url'),
+    game,
+    expiresAt: now + LIVE_TTL_MS,
+    hostHash: hash(hostToken),
+    playerHashes: playerTokens.map(hash),
+    status: 'waiting',
+    round: 0,
+    matches: schedule(players),
+  };
+  return { state, hostToken, playerTokens };
+}
+
+function identify(state: LiveState, token?: string): Pick<LiveView, 'role' | 'player'> {
+  if (!token) return { role: 'viewer' };
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new LiveError(403, 'Turnuva anahtarı geçersiz.');
+  const candidate = Buffer.from(hash(token), 'hex');
+  const isHost = matchesToken(candidate, state.hostHash);
+  let player = 0;
+  for (let i = 0; i < state.playerHashes.length; i++)
+    if (matchesToken(candidate, state.playerHashes[i])) player = i + 1;
+  if (isHost) return { role: 'host' };
+  if (player) return { role: 'player', player };
+  throw new LiveError(403, 'Turnuva anahtarı geçersiz.');
+}
+
+export function projectLive(state: LiveState, token?: string): LiveView {
+  const identity = identify(state, token);
+  const standings = state.playerHashes.map((_, i) => ({ player: i + 1, played: 0, points: 0 }));
+  for (const m of state.matches) {
+    if (m.status !== 'done') continue;
+    for (const p of m.players) {
+      const row = standings[p - 1];
+      row.played++;
+      row.points += m.winner === null ? 0.5 : m.winner === p ? 1 : 0;
+    }
+  }
+  standings.sort((a, b) => b.points - a.points || a.player - b.player);
+  const next = identity.player === undefined ? undefined : state.matches.find(m => m.status === 'active' && m.players.includes(identity.player!));
+  return {
+    id: state.id, game: state.game, status: state.status, ...identity,
+    playerCount: state.playerHashes.length,
+    round: state.round,
+    matches: state.matches.map(m => ({
+      id: m.id, round: m.round, players: [...m.players], status: m.status,
+      ...(m.winner !== undefined && { winner: m.winner }),
+    })),
+    standings,
+    ...(next && { playing: { id: next.id, side: sameSeat(next, identity.player!)!, moves: [...next.moves], revision: next.moves.length, turn: next.turn } }),
+  };
+}
+
+function beginRound(state: LiveState, round: number) {
+  const matches = state.matches.filter(m => m.round === round);
+  if (!matches.length) { state.status = 'finished'; return; }
+  state.status = 'active';
+  state.round = round;
+  for (const m of matches) m.status = 'active';
+}
+
+function appendAction(state: LiveState, match: StoredMatch, move: Action) {
+  match.moves.push(move);
+  const position = gamePosition(state.game, match.moves);
+  const result: Outcome = 'outcome' in position ? position.outcome : chessOutcome(position);
+  match.turn = 'outcome' in position ? position.turn : position.turn() === 'w' ? 0 : 1;
+  if (result === null && match.moves.length < LIVE_MAX_MATCH_ACTIONS) return;
+  match.status = 'done';
+  match.winner = result === null || result === 'draw' ? null : match.players[result];
+  if (!state.matches.some(m => m.round === state.round && m.status !== 'done'))
+    beginRound(state, state.round + 1);
+}
+
+export function mutateLive(state: LiveState, input: LiveMutation): LiveState {
+  const identity = identify(state, input.token);
+  if (identity.role === 'viewer') throw new LiveError(403, 'Bu bağlantı salt okunurdur.');
+  if (input.kind === 'join') {
+    if (identity.role !== 'player') throw new LiveError(403, 'Yalnızca oyuncu bağlantısı kullanılabilir.');
+    if (state.status === 'cancelled') throw new LiveError(409, 'Turnuva iptal edildi.');
+    return state;
+  }
+  if (input.kind === 'start' || input.kind === 'cancel') {
+    if (identity.role !== 'host') throw new LiveError(403, 'Bu işlem yalnızca düzenleyiciye açık.');
+    if (input.kind === 'start' && state.status !== 'waiting') throw new LiveError(409, 'Turnuva zaten başlatıldı veya kapatıldı.');
+    if (input.kind === 'cancel' && state.status !== 'waiting' && state.status !== 'active')
+      throw new LiveError(409, 'Turnuva zaten kapatıldı.');
+    const next = structuredClone(state);
+    if (input.kind === 'start') beginRound(next, 1);
+    else {
+      next.status = 'cancelled';
+      for (const m of next.matches) if (m.status === 'active') m.status = 'pending';
+    }
+    return next;
+  }
+  if (input.kind !== 'move') throw new LiveError(400, 'Bilinmeyen işlem.');
+  if (identity.role !== 'player' || identity.player === undefined)
+    throw new LiveError(403, 'Hamle için kendi oyuncu bağlantınla gel.');
+  const match = state.matches.find(m => m.id === input.matchId);
+  const side = match && sameSeat(match, identity.player);
+  if (!match || side === undefined) throw new LiveError(403, 'Bu maça atanmadın.');
+  if (state.status !== 'active' || match.status !== 'active')
+    throw new LiveError(409, 'Bu maç şu anda açık değil.');
+  if (input.revision !== match.moves.length) throw new LiveError(409, 'Maç güncellendi. Hamleyi yeniden dene.');
+  const action = input.move;
+  if (typeof action !== 'number' && typeof action !== 'string')
+    throw new LiveError(400, 'Hamle bilgisi eksik.');
+  if (side !== match.turn || !validTurn(state.game, match.moves, side, action))
+    throw new LiveError(422, 'Bu hamle geçerli değil.');
+  const next = structuredClone(state);
+  appendAction(next, next.matches.find(m => m.id === match.id)!, action);
+  return next;
+}

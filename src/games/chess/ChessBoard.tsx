@@ -63,6 +63,7 @@ export function ChessBoard({
   canPlay,
   status,
   finished,
+  resultInParent = false,
   onSquare,
   onDropMove,
   playSound,
@@ -76,6 +77,7 @@ export function ChessBoard({
   canPlay: boolean;
   status: string;
   finished: boolean;
+  resultInParent?: boolean;
   onSquare: (square: Square) => void;
   onDropMove?: (from: Square, to: Square) => void;
   playSound: (sound: ChessSound, delay: number, captured: boolean) => void;
@@ -106,6 +108,8 @@ export function ChessBoard({
   const captured = lastMove && capturedSquare(lastMove);
   const moments = useMemo(() => chessMoments(position, lastMove), [position, lastMove]);
   const terminal = moments.find(({ kind }) => kind === 'mate' || kind === 'draw');
+  // Puzzle feedback owns the outcome announcement; keep special-move cues and audio.
+  const visibleMoments = resultInParent ? moments.filter(moment => moment !== terminal) : moments;
 
   useEffect(() => {
     if (!drag) return;
@@ -212,10 +216,10 @@ export function ChessBoard({
 
   return (
     <div className="chess-frame" data-result={terminal?.kind} data-check-state={checked && !finished} data-board-theme={preferences.board} data-effect-style={preferences.effectStyle}>
-      <div className="chess-status">
-        <p role="status">{status}{checked && !finished && <> <span className="chess-check-note"><Shield size={12} aria-hidden="true"/> Şah tehdidi</span></>}</p>
+      {(!resultInParent || lastMove) && <div className="chess-status">
+        {!resultInParent && <p role="status">{status}{checked && !finished && <> <span className="chess-check-note"><Shield size={12} aria-hidden="true"/> Şah tehdidi</span></>}</p>}
         {lastMove && <span aria-label={'Son hamle ' + turkishNotation(lastMove.san)} className="chess-notation">{turkishNotation(lastMove.san)}</span>}
-      </div>
+      </div>}
       <div className="chess-board" ref={frame} role="group" aria-label="Satranç tahtası">
         {pieces.map((piece, index) => {
           const squareIndex = side === 0 ? index : 63 - index;
@@ -240,7 +244,8 @@ export function ChessBoard({
               data-animated={arrived || rookTo === square}
               data-dark={dark}
               data-last={last}
-              data-check={kingInCheck}
+              data-check={kingInCheck && terminal?.kind !== 'mate'}
+              data-mated={kingInCheck && terminal?.kind === 'mate'}
               data-draggable={draggable}
               data-drop-hover={hoveredDrop}
               title={square}
@@ -312,9 +317,9 @@ export function ChessBoard({
           <ChessPiece style={preferences.pieces} type={drag.piece.type} color={drag.piece.color} />
         </div>
       )}
-      {moments.length > 0 && (
+      {visibleMoments.length > 0 && (
         <div className="chess-moments" role="status">
-          {moments.map(({ kind, title, detail }) => {
+          {visibleMoments.map(({ kind, title, detail }) => {
             const Icon = momentIcons[kind];
             return (
               <div key={kind} data-moment={kind} className="chess-moment">

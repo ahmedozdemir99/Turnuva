@@ -13,6 +13,7 @@ import { isClassic } from './classicGames';
 import { isTraditional } from './traditionalGames';
 import { TraditionalBoard } from './TraditionalBoard';
 import { useGameRoom } from './useGameRoom';
+import type { RoomSnapshot } from './roomProtocol';
 import { putClubGame } from './chess/chessClubData';
 import { ChessBoard } from './chess/ChessBoard';
 import { ChessNotation } from './chess/ChessNotation';
@@ -181,6 +182,15 @@ function PlayerStrip({
   );
 }
 
+/** Read/write access for a server-assigned tournament match; the normal room client stays disabled. */
+type TournamentMatch = {
+  id: string;
+  side: Player;
+  moves: Action[];
+  busy: boolean;
+  onMove: (move: Action) => void;
+};
+
 export function BoardDesk({
   selectedGame,
   difficulty,
@@ -189,7 +199,7 @@ export function BoardDesk({
   onRoomGameChange,
   chessSettings,
   initialMode = 'solo', initialControl = 'untimed',
-  onlineAllowed = import.meta.env.MODE !== 'vercel', onChessAnalyze,
+  onlineAllowed = import.meta.env.MODE !== 'vercel', onChessAnalyze, tournamentMatch,
 }: {
   selectedGame: BoardGame;
   difficulty: Difficulty;
@@ -201,11 +211,15 @@ export function BoardDesk({
   initialControl?: TimeControl;
   onlineAllowed?: boolean;
   onChessAnalyze?: (pgn: string) => void;
+  tournamentMatch?: TournamentMatch;
 }) {
-  const online = useGameRoom(onlineAllowed);
+  const online = useGameRoom(onlineAllowed && !tournamentMatch);
+  const assignedRoom = useMemo<RoomSnapshot & {receivedAt:number} | null>(()=>tournamentMatch ? {
+    code:tournamentMatch.id, game:selectedGame, ready:true, moves:tournamentMatch.moves, receivedAt:0,
+  } : null,[tournamentMatch?.id,tournamentMatch?.moves,selectedGame]);
   const audio = useChessAudio(chessSettings.preferences);
   const [soloId, setSoloId] = useState(newResultId);
-  const [mode, setMode] = useState<'solo' | 'local' | 'online'>(() => onlineAllowed && (invitation || online.session) ? 'online' : initialMode);
+  const [mode, setMode] = useState<'solo' | 'local' | 'online'>(() => tournamentMatch || onlineAllowed && (invitation || online.session) ? 'online' : initialMode);
   const [control, setControl] = useState<TimeControl>(initialControl);
   const [roomControl, setRoomControl] = useState<TimeControl>('untimed');
   const [local, setLocal] = useState<{ moves: Action[]; clock: ChessClockState | null }>(() => ({ moves: [], clock: createChessClock(initialControl) }));
@@ -220,9 +234,9 @@ export function BoardDesk({
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
 
-  const room = mode === 'online' ? online.room : null;
+  const room = mode === 'online' ? assignedRoom ?? online.room : null;
   const game = mode === 'online' ? online.session?.game ?? selectedGame : selectedGame;
-  const side = room ? online.session?.side ?? 0 : 0;
+  const side = room ? tournamentMatch?.side ?? online.session?.side ?? 0 : 0;
   const displaySide: Player = flipped ? (side === 0 ? 1 : 0) : side;
   const moves = room?.moves ?? local.moves;
   const mangalaStones = room?.mangalaStones;
@@ -248,7 +262,7 @@ export function BoardDesk({
     return 'board' in preview ? preview : chess;
   }, [chess, viewPly, moves]);
   const canPlay = !reviewing && result === null && !clockWaiting && expired?.flagged == null && (mode === 'local' || turn === side) &&
-    (mode !== 'online' || Boolean(room?.ready && !online.busy && !online.connectionError));
+    (mode !== 'online' || Boolean(room?.ready && !tournamentMatch?.busy && !online.busy && !online.connectionError));
   const material = useMemo(() => displayedChess ? computeMaterial(displayedChess) : null, [displayedChess]);
 
   useEffect(() => {
@@ -287,7 +301,7 @@ export function BoardDesk({
     }catch{if(!finished)setSavedStatus('Tarayıcıya kaydedilemedi. PGN dosyasını indirebilirsin.');}
   }
   useEffect(()=>{
-    if(chess&&moves.length&&result!==null&&(mode!=='online'||room?.ready))saveChess(chess.pgn(),true);
+    if(!tournamentMatch&&chess&&moves.length&&result!==null&&(mode!=='online'||room?.ready))saveChess(chess.pgn(),true);
   },[chess,result,mode,room?.ready,soloId]);
 
   function applyLocalMove(action: Action, expected: Action[], player: Player) {
@@ -329,7 +343,8 @@ export function BoardDesk({
     setFrom(null);
     setPromotion([]);
     setViewPly(null);
-    if (mode === 'online') void online.play(action);
+    if (tournamentMatch) tournamentMatch.onMove(action);
+    else if (mode === 'online') void online.play(action);
     else applyLocalMove(action, moves, turn);
   }
 
@@ -502,7 +517,7 @@ export function BoardDesk({
     >
       <div className="space-y-2.5">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <div className={`grid gap-2 sm:flex sm:flex-wrap sm:items-center ${mode === 'solo' && !chess ? 'grid-cols-2' : 'grid-cols-2'}`}>
+          {!tournamentMatch && <div className={`grid gap-2 sm:flex sm:flex-wrap sm:items-center ${mode === 'solo' && !chess ? 'grid-cols-2' : 'grid-cols-2'}`}>
             <button type="button" aria-pressed={mode === 'solo'} className={`${mode === 'solo' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('solo')}>
               Bilgisayara karşı
             </button>
@@ -513,7 +528,7 @@ export function BoardDesk({
                 <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Yeniden başlat
               </button>
             )}
-          </div>
+          </div>}
 
           {chess && (
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
@@ -597,7 +612,7 @@ export function BoardDesk({
         </ChessDialog>
       )}
 
-      {mode === 'online' && !room && (
+      {!tournamentMatch && mode === 'online' && !room && (
         <div className="max-w-xl space-y-3 rounded-xl border border-indigo-200 bg-white p-4 shadow-xs">
           <p className="text-sm text-slate-700">
             Yeni bir oda açıp oluşan 10 haneli kodu arkadaşına ver veya arkadaşının gönderdiği oda kodunu/linkini yapıştırıp hemen bağlan.
@@ -627,7 +642,7 @@ export function BoardDesk({
         </div>
       )}
 
-      {mode === 'online' && room && (
+      {!tournamentMatch && mode === 'online' && room && (
         <div className="flex flex-col gap-3 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 text-sm md:flex-row md:items-center md:justify-between">
           <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-start">
             <span className="font-semibold text-slate-900">{boardTitles[room.game]} · {playerName(game, side)}</span>
@@ -713,7 +728,7 @@ export function BoardDesk({
                 <GameNotice tone={result === 'draw' ? 'info' : 'award'} label="MAÇ SONU" announce={false}
                   title={result === null ? undefined : result === 'draw' ? 'Berabere!' : `${playerName('chess', result)} kazandı!`}
                   detail={flagged != null ? 'Süre doldu.' : chess.isCheckmate() ? 'Şah mat ile oyun tamamlandı.' : 'Oyun sona erdi.'}
-                  actions={mode !== 'online'
+                  actions={tournamentMatch ? undefined : mode !== 'online'
                     ? <button type="button" className={primaryButton} onClick={()=>reset()}>Yeni maç başlat</button>
                     : <button type="button" className={primaryButton} onClick={rematchOnline} disabled={online.busy}>Yeni oda ile rövanş</button>}
                 />
@@ -736,7 +751,7 @@ export function BoardDesk({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <GameNotice tone={result === 'draw' ? 'info' : result !== null ? 'award' : canPlay ? 'turn' : 'info'}
                   label={result === null ? 'OYUN DURUMU' : 'MAÇ SONU'} title={status}/>
-                {result !== null && mode === 'online' && room && (
+                {!tournamentMatch && result !== null && mode === 'online' && room && (
                   <button type="button" className={primaryButton} onClick={rematchOnline} disabled={online.busy}>
                     Yeni oda ile rövanş
                   </button>

@@ -41,3 +41,6 @@ Firestore etkin olduğunda öğrenci sonuçları, turnuvalar ve çevrimiçi odal
 
 
 **Turnuva Merkezi:** Vercel sürümünde yönetim verileri ve oyuncu adları kullanılan tarayıcıda kalır. Bir turnuvayı açıp **Öğrenci görünümünü paylaş** ile oyuncu kodları, fikstür, skor ve sıra bilgisi içeren bir bağlantı oluşturun. Öğrencinin ekranı salt okunurdur; yönetim kayıtlarını okumaz veya değiştirmez. Paylaşılan bağlantı güncellenmez; sonuç değiştiğinde yeni bağlantı oluşturup paylaşın. Bu yerel yönetim hesabı değildir: ortak cihazlarda veya hassas kayıtlar için kurumun yetkili kurulumunu tercih edin.
+
+
+**Canlı turnuva:** Vercel üretiminde, yalnız bu uygulamaya ayrılmış Neon veritabanının `LIVE_DATABASE_URL` (veya `LIVE_POSTGRES_URL`) değişkeni ile sunucu tarafındaki `LIVE_TOURNAMENT_KEY` gerekir. Kurucu anahtarı maç davetlerinden ayrıdır. Öğrenciler bireysel davetle oynar; izleyici bağlantısı sonuç ve puan durumunu sadece gösterir. Katılımcı adları alınmaz; 2–16 oyuncu kod üzerinden eşleşir. Maç sonucu ve sonraki tur sunucuda hesaplanır. Turnuva bağlantıları 24 saat açık kalır. Süre veya gelmeyen oyuncu için otomatik hüküm henüz yoktur. İlk yetkili turnuva oluşturulduğunda uygulama kendi tablosunu kurar; farklı uygulamaların veritabanlarına bağlamayın.
