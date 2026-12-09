@@ -95,8 +95,8 @@
 .play-guide-entry{display:inline-flex;align-items:center;gap:.35rem;min-height:37px;color:#efd091;font-size:.79rem;font-weight:750}
 .play-guide-entry:hover,.guide-watch-link:hover{text-decoration:underline}
 .play-cover{display:block}
-.play-card-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;margin-top:auto;padding-top:.38rem}
-.play-card-tools a{min-height:var(--pc-action-height);display:flex;align-items:center;justify-content:center;gap:.27rem;padding:.28rem .13rem;text-align:center;border-radius:.5rem;border:1px solid #977dab7d;background:#38294f;color:#f5e9fb;font-size:clamp(.61rem,2.4vw,.75rem);font-weight:750;min-width:0}
+.play-card-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin-top:auto;padding-top:.4rem}
+.play-card-tools a{min-height:var(--pc-action-height);display:flex;align-items:center;justify-content:center;gap:.3rem;padding:.38rem .48rem;text-align:center;border-radius:.5rem;border:1px solid #977dab7d;background:#38294f;color:#f5e9fb;font-size:clamp(.62rem,2.4vw,.75rem);font-weight:750;line-height:1.25;min-width:0}
 .play-card-tools a:last-child:nth-child(2){grid-column:1/-1}
 .play-card-tools a:first-child{grid-column:1/-1;background:#ecd091;color:#302440;border-color:#ecd091}
 .play-card-tools a:hover{border-color:#f4d797}
@@ -132,7 +132,7 @@
 .play-home-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:.55rem}
 .play-top-install:empty{display:none}
 .play-home-nav{width:min(100%,26rem)}
-.play-home-nav > a{display:flex;min-width:0;width:100%;align-items:center;justify-content:center;gap:.35rem;border:1px solid transparent;white-space:normal;padding:.3rem .45rem}
+.play-home-nav > a{display:flex;min-width:0;width:100%;align-items:center;justify-content:center;gap:.35rem;border:1px solid transparent;white-space:normal;padding:.4rem .55rem;line-height:1.22}
 .play-home-nav > a > span{min-width:0;text-wrap:balance}
 .play-home-nav > .play-quiet{background:transparent;color:#f8efff}
 .play-home-nav > .play-quiet:hover{background:#392a4b}
@@ -141,7 +141,7 @@
 @media(max-width:760px){
   .play-home-top{grid-template-columns:minmax(0,1fr) auto;row-gap:.55rem}
   .play-home-nav{grid-column:1/-1;grid-row:2;width:100%}
-  .play-home-nav > a{font-size:clamp(.68rem,2.85vw,.78rem);padding-inline:.18rem;gap:.23rem}
+  .play-home-nav > a{font-size:clamp(.68rem,2.85vw,.78rem);padding-inline:.28rem;gap:.25rem}
   .play-home-nav svg{width:14px;height:14px}
   .play-top-install{grid-row:1;grid-column:2}
 }

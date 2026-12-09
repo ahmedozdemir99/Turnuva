@@ -151,7 +151,7 @@ export function TournamentSettingsModal({
                 <button
                   type="button"
                   onClick={() => setTotalRounds((r) => Math.max(minAllowedRounds, r - 1))}
-                  className="w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-bold cursor-pointer"
+                  className="inline-flex size-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-bold cursor-pointer"
                 >
                   -
                 </button>
@@ -161,7 +161,7 @@ export function TournamentSettingsModal({
                 <button
                   type="button"
                   onClick={() => setTotalRounds((r) => Math.min(maxAllowedRounds, r + 1))}
-                  className="w-8 h-8 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-bold cursor-pointer"
+                  className="inline-flex size-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-bold cursor-pointer"
                 >
                   +
                 </button>
@@ -181,19 +181,19 @@ export function TournamentSettingsModal({
                   value={newStudentName}
                   onChange={(e) => setNewStudentName(e.target.value)}
                   placeholder="Sonradan katılan öğrenci adı"
-                  className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="min-h-10 flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
                 <input
                   type="text"
                   value={newStudentClass}
                   onChange={(e) => setNewStudentClass(e.target.value)}
                   placeholder="Sınıf (örn: 6-B)"
-                  className="w-full sm:w-28 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="min-h-10 w-full sm:w-28 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
                 <button
                   type="button"
                   onClick={handleAddLatePlayer}
-                  className="inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 whitespace-nowrap cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Ekle</span>
@@ -219,7 +219,7 @@ export function TournamentSettingsModal({
                       <button
                         type="button"
                         onClick={() => toggleWithdraw(p.id)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+                        className={`inline-flex min-h-9 items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           isWithdrawn
                             ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                             : 'border-slate-200 bg-white text-slate-600 hover:text-red-700 hover:border-red-200'
@@ -253,18 +253,18 @@ export function TournamentSettingsModal({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+          <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 pt-3 border-t border-slate-200">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+              className="inline-flex min-h-11 items-center justify-center px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
             >
               İptal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 cursor-pointer"
+              className="inline-flex min-h-11 items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 cursor-pointer"
             >
               {saving ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
             </button>

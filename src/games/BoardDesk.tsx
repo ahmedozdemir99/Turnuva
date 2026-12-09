@@ -29,9 +29,9 @@ import { useChessAudio } from './chess/useChessAudio';
 import { PlayerClockBadge, TableClock, TimeControlPicker, useClockTick } from './chess/ChessClock';
 import { chessTimeControls, createChessClock, flagChessClock, switchChessClock, timeoutOutcome, type ChessClockState, type TimeControl } from './chess/chessClock';
 
-export const primaryButton = 'inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg brand-action px-2.5 py-2 text-[13px] font-semibold leading-none sm:px-3.5 sm:text-sm disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors';
-export const secondaryButton = 'game-secondary inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-white px-2.5 py-2 text-[13px] font-semibold leading-none text-indigo-950 hover:bg-indigo-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors';
-export const guideButton = 'inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-300 bg-sky-100 px-2.5 py-2 text-[13px] font-semibold leading-none text-sky-950 hover:bg-sky-200 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors';
+export const primaryButton = 'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg brand-action px-3 py-2 text-[13px] font-semibold leading-tight sm:px-4 sm:text-sm disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors';
+export const secondaryButton = 'game-secondary inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-white px-3 py-2 text-[13px] font-semibold leading-tight text-indigo-950 hover:bg-indigo-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors';
+export const guideButton = 'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-300 bg-sky-100 px-3 py-2 text-[13px] font-semibold leading-tight text-sky-950 hover:bg-sky-200 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors';
 
 const instructions: Record<BoardGame, string> = {
   chess: 'Taşa tıklayarak veya sürükleyerek hamle yapın. Piyon son sıraya ulaşınca terfi edeceği taşı seçin.',
@@ -611,7 +611,7 @@ export function BoardDesk({
                 />
               </div>
             ) : (
-              <p className="inline-flex min-h-10 items-center rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 text-xs font-semibold text-indigo-950">
+              <p className="inline-flex min-h-11 items-center rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 text-xs font-semibold text-indigo-950">
                 Süre: {chessTimeControls[room.clock?.control ?? 'untimed'].label}
               </p>
             )}
@@ -647,7 +647,7 @@ export function BoardDesk({
               onChange={(e) => setCode(e.target.value)}
               maxLength={120}
               placeholder="10 haneli oda kodu veya davet linki"
-              className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm uppercase"
             />
             <button disabled={online.busy || Boolean(online.session)} className={`${secondaryButton} w-full sm:w-auto`}>Odaya katıl</button>
           </form>
@@ -659,7 +659,7 @@ export function BoardDesk({
         <div className="flex flex-col gap-3 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 text-sm md:flex-row md:items-center md:justify-between">
           <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-start">
             <span className="font-semibold text-slate-900">{boardTitles[room.game]} · {playerName(game, side)}</span>
-            <span className="inline-flex min-h-10 items-center rounded-lg border border-sky-300 bg-white px-3 font-mono font-bold tracking-wider text-sky-950 select-all">
+            <span className="inline-flex min-h-11 items-center rounded-lg border border-sky-300 bg-white px-3 font-mono font-bold tracking-wider text-sky-950 select-all">
               {room.code}
             </span>
           </div>

@@ -384,19 +384,19 @@ export function CreateTournamentModal({
               <label className="block text-sm font-medium text-slate-700 mb-2">
                 Turnuva Sistemi
               </label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5 items-stretch">
                 <button
                   type="button"
                   aria-pressed={format==='swiss'}
                   onClick={() => handleSelectFormat('swiss')}
-                  className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                  className={`flex h-full flex-col justify-start p-3 rounded-lg border text-left transition-colors cursor-pointer ${
                     format === 'swiss'
                       ? 'border-blue-600 bg-blue-50/50 text-slate-900'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                   }`}
                 >
                   <div className="text-sm font-semibold">İsviçre Usulü</div>
-                  <div className="text-xs text-slate-500 mt-0.5">
+                  <div className="text-xs text-slate-500 mt-1">
                     Herkes elenmeden eşit tur oynar, Buchholz puanlı
                   </div>
                 </button>
@@ -404,14 +404,14 @@ export function CreateTournamentModal({
                   type="button"
                   aria-pressed={format==='elimination'}
                   onClick={() => handleSelectFormat('elimination')}
-                  className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                  className={`flex h-full flex-col justify-start p-3 rounded-lg border text-left transition-colors cursor-pointer ${
                     format === 'elimination'
                       ? 'border-blue-600 bg-blue-50/50 text-slate-900'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                   }`}
                 >
                   <div className="text-sm font-semibold">Tek Eleme Usulü</div>
-                  <div className="text-xs text-slate-500 mt-0.5">
+                  <div className="text-xs text-slate-500 mt-1">
                     Klasik eleme ağacı, 3.lük maçı ve hızlı final
                   </div>
                 </button>
@@ -505,9 +505,9 @@ export function CreateTournamentModal({
 
           {/* 4. Participants */}
           <div className="pt-2 border-t border-slate-100">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-slate-600" />
+            <div className="tm-participant-header flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <Users className="w-4 h-4 shrink-0 text-slate-600" />
                 <span className="text-sm font-semibold text-slate-900">
                   Katılımcı Öğrenciler ({validPlayers.length})
                 </span>
@@ -517,21 +517,21 @@ export function CreateTournamentModal({
                 <button
                   type="button"
                   onClick={() => handleLoadSample(SAMPLE_8_STUDENTS)}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                  className="inline-flex min-h-10 items-center justify-center px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                 >
                   8 Öğrenci Örneği
                 </button>
                 <button
                   type="button"
                   onClick={() => handleLoadSample(SAMPLE_10_STUDENTS)}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                  className="inline-flex min-h-10 items-center justify-center px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                 >
                   10 Öğrenci (BAY&apos;lı)
                 </button></>}
                 <button
                   type="button"
                   onClick={() => setShowBulkInput((v) => !v)}
-                  className="px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                  className="inline-flex min-h-10 items-center justify-center px-3.5 py-2 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                 >
                   {showBulkInput ? 'Tekli giriş' : 'Toplu liste'}
                 </button>
@@ -539,9 +539,9 @@ export function CreateTournamentModal({
                   <button
                     type="button"
                     onClick={handleShufflePlayers}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                   >
-                    <Shuffle className="w-3.5 h-3.5" />
+                    <Shuffle className="w-3.5 h-3.5 shrink-0" />
                     <span>Kura Karıştır</span>
                   </button>
                 )}
@@ -561,7 +561,7 @@ export function CreateTournamentModal({
                   <button
                     type="button"
                     onClick={handleApplyBulk}
-                    className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 cursor-pointer"
+                    className="inline-flex min-h-11 items-center justify-center px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 cursor-pointer"
                   >
                     Listeye Ekle
                   </button>

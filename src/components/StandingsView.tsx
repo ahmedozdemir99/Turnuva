@@ -71,8 +71,8 @@ export function StandingsView({
           <h2 className="text-xl font-bold text-slate-900 mt-0.5">{tournament.title}</h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 no-print">
-          <div className="relative w-full sm:w-56">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto no-print">
+          <div className="relative col-span-2 w-full sm:w-56">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"

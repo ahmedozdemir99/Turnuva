@@ -181,7 +181,7 @@ export function MatchScoreModal({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200">
             {match.status === 'completed' ? (
               <button
                 type="button"
@@ -189,24 +189,24 @@ export function MatchScoreModal({
                   onReset();
                   onClose();
                 }}
-                className="px-3 py-2 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors cursor-pointer"
+                className="inline-flex min-h-10 items-center justify-center px-3.5 py-2 text-xs sm:text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors cursor-pointer"
               >
                 Sonucu Geri Al
               </button>
             ) : (
               <div />
             )}
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 ml-auto w-full sm:w-auto">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+                className="inline-flex min-h-10 items-center justify-center px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
               >
                 İptal
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 cursor-pointer"
+                className="inline-flex min-h-10 items-center justify-center px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 cursor-pointer"
               >
                 Sonucu Kaydet
               </button>

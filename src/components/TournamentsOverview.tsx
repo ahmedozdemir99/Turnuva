@@ -287,11 +287,11 @@ export function TournamentsOverview({
                       </button>
                     </div>
 
-                    <div className="tm-manage-links flex items-center gap-1">
+                    <div className="tm-manage-links flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => onCloneRoster(t)}
-                        className="grid size-9 place-items-center text-slate-400 hover:text-blue-600 rounded-lg transition-colors cursor-pointer"
+                        className="inline-flex size-10 items-center justify-center text-slate-400 hover:text-blue-600 rounded-lg transition-colors cursor-pointer"
                         title="Bu öğrenci kadrosuyla yeni turnuva aç"
                         aria-label="Kadroyla yeni turnuva oluştur"
                       >
@@ -299,21 +299,21 @@ export function TournamentsOverview({
                       </button>
 
                       {confirmDeleteId === t.id ? (
-                        <div className="tm-delete-choice flex items-center gap-1">
+                        <div className="tm-delete-choice flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => {
                               onDeleteTournament(t.id);
                               setConfirmDeleteId(null);
                             }}
-                            className="inline-flex min-h-9 items-center justify-center px-2.5 py-1.5 text-xs font-semibold leading-none text-white bg-red-600 rounded-lg hover:bg-red-700 cursor-pointer whitespace-nowrap"
+                            className="inline-flex min-h-10 items-center justify-center px-3 py-2 text-xs font-semibold leading-none text-white bg-red-600 rounded-lg hover:bg-red-700 cursor-pointer whitespace-nowrap"
                           >
                             Sil
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="inline-flex min-h-9 items-center justify-center px-2.5 py-1.5 text-xs font-medium leading-none text-slate-600 hover:text-slate-900 rounded-lg cursor-pointer whitespace-nowrap"
+                            className="inline-flex min-h-10 items-center justify-center px-3 py-2 text-xs font-medium leading-none text-slate-600 border border-slate-200 hover:text-slate-900 rounded-lg cursor-pointer whitespace-nowrap"
                           >
                             Vazgeç
                           </button>
@@ -322,7 +322,7 @@ export function TournamentsOverview({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(t.id)}
-                          className="grid size-9 place-items-center text-slate-400 hover:text-red-600 rounded-lg transition-colors cursor-pointer"
+                          className="inline-flex size-10 items-center justify-center text-slate-400 hover:text-red-600 rounded-lg transition-colors cursor-pointer"
                           aria-label="Turnuvayı sil"
                         >
                           <Trash2 className="w-4 h-4" />

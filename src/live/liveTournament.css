@@ -44,7 +44,7 @@
 .live-podium ul li { display: flex; flex-wrap: wrap; gap: .1rem .5rem; justify-content: space-between; overflow-wrap: anywhere; }
 .live-podium ul li span:last-child { white-space: nowrap; }
 
-.live-actions > :is(button,a),.live-form > button{min-height:44px;min-width:0;white-space:normal;text-align:center;justify-content:center}
+.live-actions > :is(button,a),.live-form > button{min-height:44px;min-width:0;padding:.5rem .85rem;line-height:1.25;white-space:normal;text-align:center;justify-content:center}
 @media(max-width:560px){
  .live-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
  .live-actions > :is(button,a){width:100%;overflow-wrap:anywhere}

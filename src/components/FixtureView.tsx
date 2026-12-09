@@ -244,7 +244,7 @@ export function FixtureView({
               <button
                 type="button"
                 onClick={() => setEditingMatch(match)}
-                className="p-1 text-slate-400 hover:text-slate-800 rounded transition-colors cursor-pointer no-print"
+                className="inline-flex size-8 items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-800 rounded-md transition-colors cursor-pointer no-print"
                 title="Detaylı Skor Gir / Düzenle"
                 aria-label="Detaylı Skor Gir"
               >
@@ -351,7 +351,13 @@ export function FixtureView({
         </div>
 
         {isReady && p1 && p2 && (
-          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center gap-1.5 no-print">
+          <div
+            className={`mt-3 pt-3 border-t border-slate-100 grid gap-2 no-print ${
+              tournament.scoring.allowDraw && tournament.format === 'swiss'
+                ? 'grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]'
+                : 'grid-cols-2'
+            }`}
+          >
             <button
               type="button"
               onClick={() =>
@@ -362,7 +368,7 @@ export function FixtureView({
                   scoreP2: match.result?.scoreP2,
                 })
               }
-              className={`flex-1 py-1.5 px-2 text-xs font-medium rounded-md border transition-colors truncate cursor-pointer ${
+              className={`inline-flex min-h-10 min-w-0 items-center justify-center px-3 py-2 text-xs font-semibold rounded-lg border transition-colors truncate cursor-pointer ${
                 p1Won
                   ? 'bg-blue-600 border-blue-600 text-white'
                   : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -383,7 +389,7 @@ export function FixtureView({
                     scoreP2: match.result?.scoreP2,
                   })
                 }
-                className={`py-1.5 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex min-h-10 items-center justify-center px-3 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   isDraw
                     ? 'bg-amber-600 border-amber-600 text-white'
                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -403,7 +409,7 @@ export function FixtureView({
                   scoreP2: match.result?.scoreP2,
                 })
               }
-              className={`flex-1 py-1.5 px-2 text-xs font-medium rounded-md border transition-colors truncate cursor-pointer ${
+              className={`inline-flex min-h-10 min-w-0 items-center justify-center px-3 py-2 text-xs font-semibold rounded-lg border transition-colors truncate cursor-pointer ${
                 p2Won
                   ? 'bg-blue-600 border-blue-600 text-white'
                   : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -448,7 +454,7 @@ export function FixtureView({
               <button
                 type="button"
                 onClick={() => setTimerRunning((r) => !r)}
-                className="p-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white cursor-pointer"
+                className="inline-flex size-10 items-center justify-center rounded-lg bg-blue-600 hover:bg-blue-500 text-white cursor-pointer"
                 aria-label={timerRunning ? 'Duraklat' : 'Başlat'}
               >
                 {timerRunning ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
@@ -456,7 +462,7 @@ export function FixtureView({
               <button
                 type="button"
                 onClick={() => handleSetTimerPreset(timerDurationMin)}
-                className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+                className="inline-flex size-10 items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
                 aria-label="Sıfırla"
               >
                 <RotateCcw className="w-5 h-5" />
@@ -466,7 +472,7 @@ export function FixtureView({
             <button
               type="button"
               onClick={() => setIsBoardMode(false)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-xl cursor-pointer"
+              className="inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-xl cursor-pointer"
             >
               <Minimize2 className="w-4 h-4" />
               <span>Tahta Modundan Çık</span>
@@ -551,11 +557,11 @@ export function FixtureView({
         </table>
         {tournament.format==='swiss'&&<p>Bu belge yalnızca oluşturulmuş turları içerir.</p>}
       </div>
-      <section className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm">
+      <section className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-sm">
         <p className="min-w-0 basis-full text-slate-700 sm:basis-auto">Fikstürü indir. Oynanan maçın kartından sonucu gir.</p>
-        <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
-          <button className="flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg brand-action px-2 text-center text-xs font-bold" type="button" onClick={onDownloadFixture}><Download size={16} className="shrink-0" aria-hidden="true"/> Fikstürü indir (CSV)</button>
-          <button className="flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-center text-xs font-bold text-indigo-950" type="button" onClick={onPrint}><Printer size={16} className="shrink-0" aria-hidden="true"/> Yazdır / PDF</button>
+        <div className="grid w-full grid-cols-2 gap-2.5 sm:w-auto">
+          <button className="flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg brand-action px-3 py-2 text-center text-xs font-bold leading-tight" type="button" onClick={onDownloadFixture}><Download size={16} className="shrink-0" aria-hidden="true"/> Fikstürü indir (CSV)</button>
+          <button className="flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-xs font-bold leading-tight text-indigo-950" type="button" onClick={onPrint}><Printer size={16} className="shrink-0" aria-hidden="true"/> Yazdır / PDF</button>
         </div>
       </section>
       {/* Fixture Header & Classroom Timer Toolbar */}
@@ -579,7 +585,7 @@ export function FixtureView({
 
         <div className="flex flex-wrap items-center gap-2.5 no-print">
           {/* Classroom Match Timer */}
-          <div className="flex flex-wrap items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+          <div className="flex min-h-11 flex-wrap items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-slate-600" />
               <span
@@ -601,7 +607,7 @@ export function FixtureView({
                   key={min}
                   type="button"
                   onClick={() => handleSetTimerPreset(min)}
-                  className={`px-2 py-1 text-xs font-mono tabular-nums rounded transition-colors cursor-pointer ${
+                  className={`inline-flex min-h-8 items-center justify-center px-2.5 py-1 text-xs font-mono tabular-nums rounded-md transition-colors cursor-pointer ${
                     timerDurationMin === min
                       ? 'bg-slate-900 text-white'
                       : 'text-slate-600 hover:bg-slate-200'
@@ -616,7 +622,7 @@ export function FixtureView({
               <button
                 type="button"
                 onClick={() => setTimerRunning((r) => !r)}
-                className="p-1.5 rounded bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer"
+                className="inline-flex size-8 items-center justify-center rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors cursor-pointer"
                 aria-label={timerRunning ? 'Duraklat' : 'Başlat'}
               >
                 {timerRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -624,7 +630,7 @@ export function FixtureView({
               <button
                 type="button"
                 onClick={() => handleSetTimerPreset(timerDurationMin)}
-                className="p-1.5 rounded bg-white border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                className="inline-flex size-8 items-center justify-center rounded-md bg-white border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
                 aria-label="Sıfırla"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -632,7 +638,7 @@ export function FixtureView({
               <button
                 type="button"
                 onClick={() => setSoundEnabled((s) => !s)}
-                className="p-1.5 rounded bg-white border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                className="inline-flex size-8 items-center justify-center rounded-md bg-white border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
                 title={soundEnabled ? 'Süre bitim zilini kapat' : 'Süre bitim zilini aç'}
                 aria-label={soundEnabled ? 'Sesi kapat' : 'Sesi aç'}
               >
@@ -648,7 +654,7 @@ export function FixtureView({
           <button
             type="button"
             onClick={() => setIsBoardMode(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Maximize2 className="w-3.5 h-3.5" />
             <span>Tahta Modu</span>
@@ -657,7 +663,7 @@ export function FixtureView({
           <button
             type="button"
             onClick={() => setIsSettingsOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Settings className="w-3.5 h-3.5" />
             <span>Ayarlar</span>
@@ -677,7 +683,7 @@ export function FixtureView({
                     key={r.roundNumber}
                     type="button"
                     onClick={() => setSelectedRoundNum(r.roundNumber)}
-                    className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`inline-flex min-h-9 items-center justify-center px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       selectedRoundNum === r.roundNumber
                         ? 'bg-white text-slate-900 shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -690,21 +696,21 @@ export function FixtureView({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 no-print">
-              <div className="relative w-48">
+              <div className="relative w-full sm:w-48">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={matchSearch}
                   onChange={(e) => setMatchSearch(e.target.value)}
                   placeholder="Masa veya öğrenci ara..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="min-h-10 w-full pl-8 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={() => setPendingFirst((v) => !v)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                className={`inline-flex min-h-10 items-center justify-center px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                   pendingFirst
                     ? 'bg-slate-900 text-white border-slate-900'
                     : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -717,7 +723,7 @@ export function FixtureView({
                 <button
                   type="button"
                   onClick={onAdvanceSwissRound}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex min-h-10 items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>
                     {tournament.rounds.length + 1}. Tur Eşleşmelerini Oluştur
@@ -736,12 +742,12 @@ export function FixtureView({
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg">
               <button
                 type="button"
                 onClick={() => setEliminationDisplayMode('bracket')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                className={`inline-flex min-h-9 items-center justify-center px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   eliminationDisplayMode === 'bracket'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -752,7 +758,7 @@ export function FixtureView({
               <button
                 type="button"
                 onClick={() => setEliminationDisplayMode('list')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                className={`inline-flex min-h-9 items-center justify-center px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   eliminationDisplayMode === 'list'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'

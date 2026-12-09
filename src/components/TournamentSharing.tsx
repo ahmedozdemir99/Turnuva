@@ -23,19 +23,19 @@ export function TournamentSharing({tournament}: {tournament: Tournament}){
     </summary>
     <div className="grid min-w-0 gap-3 border-t border-indigo-100 p-3">
       <p className="text-sm">Öğrenci bağlantısı salt okunurdur; adlar, sınıflar ve kurum bilgisi paylaşılmaz. Sonuçlar değiştiğinde yeni bağlantı hazırlayıp tekrar paylaş.</p>
-      <button className="brand-action w-fit rounded-lg px-3 py-2 text-sm font-bold" type="button" onClick={prepare}>
+      <button className="brand-action inline-flex min-h-11 w-full sm:w-fit items-center justify-center rounded-lg px-4 py-2 text-sm font-bold" type="button" onClick={prepare}>
         {url?'Güncel öğrenci bağlantısı hazırla':'Öğrenci bağlantısı hazırla'}
       </button>
       {stale&&<GameNotice compact tone="warning" title="Turnuva değişti. Paylaşmak için güncel bağlantıyı hazırla."/>}
-      {url&&!stale&&<div className="grid min-w-0 gap-2">
-        <input aria-label="Öğrenci fikstür bağlantısı" className="w-full min-w-0 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm"
+      {url&&!stale&&<div className="grid min-w-0 gap-2.5">
+        <input aria-label="Öğrenci fikstür bağlantısı" className="min-h-11 w-full min-w-0 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm"
           readOnly value={url} onFocus={event=>event.target.select()}/>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 px-3 py-2 text-sm font-bold"
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2">
+          <button type="button" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-indigo-200 px-4 py-2 text-sm font-bold"
             onClick={async()=>{try{await navigator.clipboard.writeText(url);setStatus('Bağlantı kopyalandı.')}catch{setStatus('Kopyalama izni yok. Yukarıdaki bağlantıyı seçip elle kopyala.')}}}>
             <Copy aria-hidden="true" size={16}/> Bağlantıyı kopyala
           </button>
-          <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 px-3 py-2 text-sm font-bold">
+          <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-indigo-200 px-4 py-2 text-sm font-bold">
             Öğrenci görünümünü aç <ArrowUpRight aria-hidden="true" size={16}/>
           </a>
         </div>
