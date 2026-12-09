@@ -505,9 +505,9 @@ export function BoardDesk({
             <button type="button" aria-pressed={mode === 'solo'} className={`${mode === 'solo' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('solo')}>
               Bilgisayara karşı
             </button>
-            {chess && <button type="button" aria-pressed={mode === 'local'} className={`${mode === 'local' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('local')}>Aynı cihazda iki kişi</button>}
+            {(chess || !onlineAllowed) && <button type="button" aria-pressed={mode === 'local'} className={`${mode === 'local' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('local')}>Aynı cihazda iki kişi</button>}
             {onlineAllowed && <button type="button" aria-pressed={mode === 'online'} className={`${mode === 'online' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('online')}>Çevrimiçi</button>}
-            {mode === 'solo' && !chess && (
+            {mode !== 'online' && !chess && (
               <button type="button" className={`${secondaryButton} col-span-2 w-full sm:col-span-1 sm:w-auto`} onClick={() => reset()}>
                 <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Yeniden başlat
               </button>
@@ -776,6 +776,7 @@ export function BoardDesk({
               const count = board.cells[player === 0 ? 6 : 13];
               return (
                 <div
+                  data-club-treasury={player}
                   role="group"
                   aria-label={`${playerName(game, player)} hazine kuyusu, ${count} taş`}
                   className={`flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border py-2 text-white shadow-inner sm:rounded-xl sm:px-2 ${colors[player]}`}
@@ -787,7 +788,7 @@ export function BoardDesk({
               );
             };
             const renderRow = (player: Player, pitsList: number[]) => (
-              <div className={`min-w-0 rounded-xl border px-1 pb-1.5 pt-1 text-white sm:px-2.5 sm:pb-2.5 ${colors[player]}`}>
+              <div data-club-pit-row={player} className={`min-w-0 rounded-xl border px-1 pb-1.5 pt-1 text-white sm:px-2.5 sm:pb-2.5 ${colors[player]}`}>
                 <p className="mb-1 px-0.5 text-xs font-bold">{playerName(game, player)} kuyuları</p>
                 <div className="grid grid-cols-6 gap-0.5 sm:gap-2">
                   {pitsList.map(pit => {
@@ -797,6 +798,7 @@ export function BoardDesk({
                       <button
                         key={pit}
                         type="button"
+                        data-club-pit={player}
                         aria-label={`${playerName(game, player)} kuyu ${pit % 7 + 1}, ${count} taş`}
                         disabled={!playable}
                         onClick={() => play(pit)}
@@ -817,6 +819,7 @@ export function BoardDesk({
               <div
                 className="-mx-1.5 grid max-w-2xl grid-cols-[clamp(1.55rem,8vw,2.5rem)_minmax(0,1fr)_clamp(1.55rem,8vw,2.5rem)] gap-1 rounded-2xl border border-[#a16699] bg-gradient-to-br from-[#621439] via-[#34234d] to-[#164d81] p-1.5 shadow-inner sm:mx-0 sm:grid-cols-[5rem_minmax(0,1fr)_5rem] sm:gap-3 sm:p-4"
                 role="group"
+                data-club-board="mangala"
                 aria-label="Mangala tahtası"
               >
                 {renderTreasury(topPlayer)}
@@ -829,7 +832,8 @@ export function BoardDesk({
             );
           })()}
           {board && (game === 'orbit' || game === 'path') && (() => {
-            const hasWalls = board.walls[side] > 0;
+            const activeSide = mode === 'local' ? turn : side;
+            const hasWalls = board.walls[activeSide] > 0;
             const placingWall = game === 'path' && barrier && hasWalls;
             return (
               <>
@@ -842,11 +846,11 @@ export function BoardDesk({
                       className={placingWall ? primaryButton : secondaryButton}
                       onClick={() => setBarrier(true)}
                     >
-                      Engel koy ({board.walls[side]})
+                      Engel koy ({board.walls[activeSide]})
                     </button>
                   </div>
                 )}
-                <div className="grid aspect-square w-full max-w-[500px] grid-cols-7 grid-rows-7 gap-1 rounded-2xl bg-gradient-to-br from-[#76284f] to-sky-700 p-2 shadow-sm" aria-label={boardTitles[game] + ' tahtası'}>
+                <div className="grid aspect-square w-full max-w-[500px] grid-cols-7 grid-rows-7 gap-1 rounded-2xl bg-gradient-to-br from-[#76284f] to-sky-700 p-2 shadow-sm" data-club-board={game} aria-label={boardTitles[game] + ' tahtası'}>
                   {(side === 0 ? board.cells : board.cells.slice().reverse()).map((cell, index) => {
                     const i = side === 0 ? index : 48 - index;
                     const owner = game === 'orbit' ? cell - 1 : board.pawns.indexOf(i);
@@ -860,6 +864,7 @@ export function BoardDesk({
                         key={i}
                         disabled={!enabled}
                         onClick={() => play(action)}
+                        data-club-cell={obstacle ? 'wall' : isGoalRow ? 'goal' : index % 2 ? 'shade' : 'light'}
                         aria-label={`${Math.floor(i / 7) + 1}. sıra, ${i % 7 + 1}. sütun${owner === 0 ? ', Mavi' : owner === 1 ? ', Bordo' : obstacle ? ', engel' : ''}${isGoalRow ? ', hedef sıranız' : ''}`}
                         className={`grid aspect-square place-items-center rounded-md ${
                           obstacle

@@ -21,7 +21,7 @@ export function ClassicBoard({ position, canPlay, onPlay }: {
       ? 'bg-sky-700 hover:bg-sky-800 text-white'
       : 'bg-[#781e48] hover:bg-[#601539] text-white';
 
-    return <div className="max-w-xl space-y-2.5" role="group" aria-label="Nim yığınları">
+    return <div className="max-w-xl space-y-2.5" data-club-board="nim" role="group" aria-label="Nim yığınları">
       <p className="text-sm font-medium text-slate-700">
         Bir yığından almak istediğiniz taşlara dokunun, ardından <strong className="text-slate-900">Taş Al</strong> butonuna basın. Son taşı alan kazanır.
       </p>
@@ -90,12 +90,12 @@ export function ClassicBoard({ position, canPlay, onPlay }: {
     return <div className="max-w-lg space-y-2">
       <p className="text-sm font-semibold">Mavi {position.discs.filter(disc => disc === 1).length} · Bordo {position.discs.filter(disc => disc === 2).length}
         {position.passed !== null && <span> · {name(position.passed + 1)} hamle yapamadı.</span>}</p>
-      <div className="grid aspect-square grid-cols-8 overflow-hidden rounded-2xl border-4 border-sky-900" role="group" aria-label="Reversi tahtası">
+      <div className="grid aspect-square grid-cols-8 overflow-hidden rounded-2xl border-4 border-sky-900" data-club-board="reversi" role="group" aria-label="Reversi tahtası">
         {position.discs.map((disc, index) => <button type="button" key={index}
           aria-label={`${Math.floor(index / 8) + 1}. satır ${index % 8 + 1}. sütun · ${name(disc)}`}
           disabled={!allowed.has(index)} onClick={() => onPlay(index)}
           className="grid aspect-square min-w-0 place-items-center border border-sky-300 bg-sky-100 enabled:bg-sky-200 enabled:hover:bg-sky-300">
-          {disc ? <span className={`aspect-square w-[76%] rounded-full border-2 border-white/70 shadow-sm ${colors[disc]}`} /> :
+          {disc ? <span data-club-stone={disc} className={`aspect-square w-[76%] rounded-full border-2 border-white/70 shadow-sm ${colors[disc]}`} /> :
             allowed.has(index) && <span aria-hidden="true" className="size-2 rounded-full bg-sky-900" />}
         </button>)}
       </div>
@@ -106,7 +106,7 @@ export function ClassicBoard({ position, canPlay, onPlay }: {
     const origins = new Set(moves.filter(move => typeof move === 'string').map(move => Number(move.split(':')[0])));
     return <div className="max-w-[340px] space-y-2">
       <p className="text-sm font-semibold">{position.placed < 6 ? 'Taşları sırayla yerleştirin.' : 'Taşınızı komşu boş noktaya kaydırın.'}</p>
-      <div className="grid aspect-square grid-cols-3 gap-1 rounded-2xl bg-[#781e48] p-1.5" role="group" aria-label="Üç Taş tahtası">
+      <div className="grid aspect-square grid-cols-3 gap-1 rounded-2xl bg-[#781e48] p-1.5" data-club-board="three" role="group" aria-label="Üç Taş tahtası">
         {position.stones.map((stone, i) => {
           const move = position.placed < 6 ? i : `${from}:${i}`;
           const available = allowed.has(move);
@@ -115,7 +115,7 @@ export function ClassicBoard({ position, canPlay, onPlay }: {
               if (available) { onPlay(move); select(null); }
               else select(from === i ? null : i);
             }} className={`grid aspect-square place-items-center rounded-lg bg-sky-50 enabled:hover:bg-sky-200 ${i === from ? 'ring-4 ring-inset ring-amber-400' : ''}`}>
-            {stone ? <span className={`aspect-square w-[60%] rounded-full shadow-md ${colors[stone]}`} /> :
+            {stone ? <span data-club-stone={stone} className={`aspect-square w-[60%] rounded-full shadow-md ${colors[stone]}`} /> :
               available && <span aria-hidden="true" className="size-2.5 rounded-full bg-sky-800" />}
           </button>;
         })}
@@ -133,7 +133,7 @@ export function ClassicBoard({ position, canPlay, onPlay }: {
         gridTemplateRows: '0.85rem minmax(0, 1fr) 0.85rem minmax(0, 1fr) 0.85rem minmax(0, 1fr) 0.85rem',
       }}
       role="group"
-      aria-label="Nokta ve Kutu tahtası"
+      data-club-board="boxes" aria-label="Nokta ve Kutu tahtası"
     >
       {Array.from({ length: 49 }, (_, index) => {
         const r = Math.floor(index / 7), c = index % 7;

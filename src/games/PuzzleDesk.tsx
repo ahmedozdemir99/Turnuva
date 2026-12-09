@@ -60,7 +60,7 @@ export function PuzzleDesk({ kind, difficulty, onResult }: { kind: PuzzleKind; d
 
   return <section className="max-w-2xl space-y-4">
     <p className="text-sm leading-relaxed text-slate-700">{rules[kind]}</p>
-    <div className="grid w-full max-w-[540px] rounded-md bg-white" style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` }} aria-label="Bulmaca tahtası">
+    <div className="grid w-full max-w-[540px] rounded-md bg-white" style={{ gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))` }} data-club-board="puzzle" aria-label="Bulmaca tahtası">
       {Array.from({ length: gridSize * gridSize }, (_, i) => {
         let r = Math.floor(i / gridSize);
         let c = i % gridSize;

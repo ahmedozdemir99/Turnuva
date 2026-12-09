@@ -4,12 +4,15 @@ import './index.css';
 import { lazy, Suspense } from 'react';
 
 const ChessClub = lazy(() => import('./games/chess/ChessClub').then(module => ({ default: module.ChessClub })));
+const PlayClub = lazy(() => import('./games/PlayClub').then(module => ({ default: module.PlayClub })));
 const params = new URLSearchParams(window.location.search);
 const localOnly = import.meta.env.MODE === 'vercel';
-const showClub = params.has('satranc') || (localOnly && !params.has('salon') && !params.has('yonetim') && !params.has('oyun'));
+const showChess = !params.has('yonetim') && (params.has('satranc') || (localOnly && ['chess','satranc'].includes(params.get('oyun') ?? '')));
 
 createRoot(document.getElementById('root')!).render(
-  showClub ? <Suspense fallback={<p role="status" className="p-5">Satranç kulübü açılıyor…</p>}><ChessClub invitation={params.get('room') ?? ''} /></Suspense> : <ClassroomApp />
+  <Suspense fallback={<p role="status" className="p-5">Oyun Kulübü açılıyor…</p>}>
+    {showChess ? <ChessClub invitation={params.get('room') ?? ''} /> : localOnly && !params.has('yonetim') ? <PlayClub /> : <ClassroomApp />}
+  </Suspense>
 );
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

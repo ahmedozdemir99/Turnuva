@@ -5,7 +5,7 @@ import type { Action, Player } from './boardGames';
 
 function stone(piece: number) {
   if (!piece) return null;
-  return <span className={`grid aspect-square w-[70%] place-items-center rounded-full border-2 border-white/60 text-white shadow-sm ${piece % 2 === 1
+  return <span data-club-stone={piece%2===1?1:2} className={`grid aspect-square w-[70%] place-items-center rounded-full border-2 border-white/60 text-white shadow-sm ${piece % 2 === 1
     ? 'bg-gradient-to-br from-sky-400 to-blue-800' : 'bg-gradient-to-br from-rose-400 to-[#711a41]'}`}>
     {piece >= 3 && <Crown aria-hidden="true" className="w-1/2" />}
   </span>;
@@ -36,12 +36,12 @@ export function TraditionalBoard({ game, position, canPlay, side, onPlay }: {
     const cells = side === 0 ? position.cells : position.cells.slice().reverse();
     return <div className="max-w-[540px] space-y-2">
       {position.forced !== null && <p className="text-sm font-semibold text-[#721e45]" role="status">Aynı taşla almaya devam edin.</p>}
-      <div className="grid aspect-square grid-cols-8 grid-rows-8 overflow-hidden rounded-2xl border-[5px] border-[#612142]" role="group" aria-label="Türk daması tahtası">
+      <div className="grid aspect-square grid-cols-8 grid-rows-8 overflow-hidden rounded-2xl border-[5px] border-[#612142]" data-club-board="dama" role="group" aria-label="Türk daması tahtası">
         {cells.map((piece, offset) => {
           const index = side === 0 ? offset : 63 - offset;
           const square = String.fromCharCode(97 + index % 8) + (8 - Math.floor(index / 8));
           const target = targets.has(index);
-          return <button type="button" key={index} aria-label={`${square}, ${label(piece)}`}
+          return <button type="button" key={index} data-club-cell={(offset+Math.floor(offset/8))%2?'shade':'light'} aria-label={`${square}, ${label(piece)}`}
             disabled={!target && !starts.has(index)}
             aria-pressed={selected === index} onClick={() => select(index)}
             className={`grid min-h-0 min-w-0 place-items-center ${(offset + Math.floor(offset / 8)) % 2 ? 'bg-[#f0c5d5]' : 'bg-[#b9ddf6]'}
@@ -62,7 +62,7 @@ export function TraditionalBoard({ game, position, canPlay, side, onPlay }: {
         : `Tahtadaki taşlar · Mavi ${onBoard(1)} · Bordo ${onBoard(2)}`}
       {position.removal && <strong className="ml-2 text-[#781e48]">Rakip taşını seçin.</strong>}
     </p>
-    <div className="relative aspect-square rounded-2xl border-[5px] border-[#612142] bg-sky-100" role="group" aria-label="Dokuz Taş tahtası">
+    <div className="relative aspect-square rounded-2xl border-[5px] border-[#612142] bg-sky-100" data-club-board="morris" role="group" aria-label="Dokuz Taş tahtası">
       <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" aria-hidden="true">
         <path d="M8 8H92V92H8Z M22 22H78V78H22Z M36 36H64V64H36Z M50 8V36 M50 64V92 M8 50H36 M64 50H92"
           fill="none" stroke="#71324f" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" />

@@ -224,7 +224,7 @@ export function ClassroomApp() {
       </a>
       <nav aria-label="Erişim menüsü" className="flex flex-wrap items-center gap-2">
         <InstallButton />
-        {localOnly ? <a className={secondaryButton} href="/">Satranç Kulübü</a> : teacher ? <>
+        {localOnly ? <a className={secondaryButton} href="/">Oyun Kulübü</a> : teacher ? <>
           {status?.session?.role === 'teacher' && <>
             <a
               href={teacherUrl}

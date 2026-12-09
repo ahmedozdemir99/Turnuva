@@ -1,35 +1,17 @@
 import type { GameResult } from '../classroom/protocol';
 import { lazy, Suspense, useRef, useState } from 'react';
-import { BrickWall, Calculator, Dices, Gamepad2, Grid2X2, Layers2, BookOpen, Coins, Square, Shapes, CircleDot, LayoutGrid, PlayCircle, Puzzle, Route, Swords, Type } from 'lucide-react';
+import { Gamepad2, BookOpen, PlayCircle } from 'lucide-react';
 import { GameGuide, type GuideGame } from './GameGuide';
 import { useChessPreferences } from './chess/chessPreferences';
 import { BoardDesk, guideButton } from './BoardDesk';
 import { GameThumbnail } from '../components/GameThumbnail';
-import type { GameType } from '../types/tournament';
+import { gameCatalog as catalog, type ClubGameId as Game } from './gameCatalog';
+import { FullScreenPlay } from './FullScreenPlay';
 import { PuzzleDesk, RebusDesk } from './PuzzleDesk';
 import { MatrisRobot } from '../components/MatrisRobot';
-import { isBoardGame, type BoardGame, type Difficulty } from './boardGames';
-import type { PuzzleKind } from './puzzles';
+import { isBoardGame, type Difficulty } from './boardGames';
 
 const ChessAcademy = lazy(() => import('./chess/ChessAcademy').then(module => ({ default: module.ChessAcademy })));
-
-const catalog = [
-  { id: 'chess', photo: 'satranc', name: 'Satranç', icon: Swords, tone: 'violet' },
-  { id: 'mangala', photo: 'mangala', name: 'Mangala', icon: Dices, tone: 'amber' },
-  { id: 'dama', photo: 'dama', name: 'Türk Daması', icon: Layers2, tone: 'sky' },
-  { id: 'dokuz-tas', photo: 'dokuz-tas', name: 'Dokuz Taş', icon: CircleDot, tone: 'pink' },
-  { id: 'nim', photo: 'nim', name: 'Nim', icon: Coins, tone: 'amber' },
-  { id: 'reversi', photo: 'reversi', name: 'Reversi', icon: CircleDot, tone: 'teal' },
-  { id: 'uc-tas', photo: 'uc-tas', name: 'Üç Taş', icon: Shapes, tone: 'pink' },
-  { id: 'nokta-kutu', photo: 'nokta-kutu', name: 'Nokta ve Kutu', icon: Square, tone: 'indigo' },
-  { id: 'orbit', photo: 'doner-sira', name: 'Döner Sıra', icon: Grid2X2, tone: 'rose' },
-  { id: 'path', photo: 'yol-yarisi', name: 'Yol Yarışı', icon: Route, tone: 'sky' },
-  { id: 'sudoku', photo: 'sudoku', name: 'Sudoku', icon: LayoutGrid, tone: 'teal' },
-  { id: 'kendoku', photo: 'kendoku', name: 'Kendoku', icon: Calculator, tone: 'indigo' },
-  { id: 'apartman', photo: 'apartman', name: 'Apartmanlar', icon: BrickWall, tone: 'orange' },
-  { id: 'rebus', photo: 'resfebe', name: 'Resfebe', icon: Type, tone: 'pink' },
-] satisfies { id: BoardGame | PuzzleKind | 'rebus'; name: string; icon: typeof Puzzle; tone: string; photo: Exclude<GameType, 'diger'> }[];
-type Game = typeof catalog[number]['id'];
 
 const chessLevels: Record<Difficulty, string> = {
   easy: 'Yeni başlayanlar için. Rakip temel hamleler yapar ve hata yapabilir.',
@@ -200,6 +182,7 @@ export function GameHall({ invitation, onResult }: { invitation: string; onResul
             </label>
           </div>
           {game === 'chess' && <p id="chess-level-description" className="text-sm text-slate-700">{chessLevels[difficulty]}</p>}
+          <FullScreenPlay title={active.name}>
           {isBoardGame(game) ? (
             <BoardDesk
               key={game}
@@ -217,6 +200,7 @@ export function GameHall({ invitation, onResult }: { invitation: string; onResul
           ) : (
             <PuzzleDesk key={`${game}-${difficulty}`} kind={game} difficulty={difficulty} onResult={onResult} />
           )}
+          </FullScreenPlay>
         </div>
       </div>
       <MatrisRobot currentGame={active.photo} />

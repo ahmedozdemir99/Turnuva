@@ -1,11 +1,13 @@
 import { lazy, Suspense, useState } from 'react';
 import {
-  ArrowRight, ArrowUpRight, BookOpen, Clock3, Crosshair, Download, Gamepad2, History,
+  ArrowRight, ArrowLeft, BookOpen, Clock3, Crosshair, Download, Gamepad2, History,
   Medal, MonitorPlay, Puzzle, Settings2, ShieldCheck, Swords, Trophy, Users,
 } from 'lucide-react';
 import type { GameResult } from '../../classroom/protocol';
 import { InstallButton } from '../../components/InstallButton';
 import { BoardDesk } from '../BoardDesk';
+import { FullScreenPlay } from '../FullScreenPlay';
+import '../playClub.css';
 import type { Difficulty } from '../boardGames';
 import { ChessSettings } from './ChessSettings';
 import { chessTimeControls, type TimeControl } from './chessClock';
@@ -70,14 +72,14 @@ export function ChessClub({ invitation='', onlineAllowed=import.meta.env.MODE!==
     requestAnimationFrame(()=>document.getElementById('club-board')?.scrollIntoView({block:'start'}));
   }
 
-  return <div className={`chess-club ${compact?'club-compact':''}`}>
+  return <div className={`chess-club play-theme ${compact?'club-compact':''}`}>
     {!compact&&<header className="club-topbar">
       <div className="club-top-inner">
-        <button className="club-brand" type="button" onClick={()=>choose('play',false)}>
-          <img src="/icons/turnuva-chess.svg" width="47" height="47" alt=""/>
-          <span><strong>Turnuva</strong><small>SATRANÇ KULÜBÜ</small></span>
-        </button>
-        <div className="club-top-actions"><a className="club-other" href="/?salon=1&oyun=mangala">Diğer oyunlar <ArrowUpRight size={14} aria-hidden="true"/></a><div className="club-install"><InstallButton/></div></div>
+        <a className="club-brand" href="/">
+          <img src="/icons/oyun-kulubu.svg" width="47" height="47" alt=""/>
+          <span><strong>Oyun Kulübü</strong><small>SATRANÇ</small></span>
+        </a>
+        <div className="club-top-actions"><a className="club-other" href="/"><ArrowLeft size={15} aria-hidden="true"/> Tüm Oyunlar</a><div className="club-install"><InstallButton/></div></div>
       </div>
     </header>}
     <div className="club-layout">
@@ -124,14 +126,14 @@ export function ChessClub({ invitation='', onlineAllowed=import.meta.env.MODE!==
           </section>
           {session&&<section id="club-board" className="club-light-panel club-board">
             <div className="club-panel-title"><div><span className="club-overline">MAÇ MASASI</span><h2>Oyun tahtası</h2></div><Trophy aria-hidden="true"/></div>
-            <BoardDesk key={session.id} selectedGame="chess" difficulty={session.difficulty} invitation={invitation} onResult={onResult}
-              chessSettings={settings} initialControl={session.timing} initialMode={session.opponent} onlineAllowed={onlineAllowed} onChessAnalyze={analyze}/>
+            <FullScreenPlay title="Satranç masası" active={page==='play'}><BoardDesk key={session.id} selectedGame="chess" difficulty={session.difficulty} invitation={invitation} onResult={onResult}
+              chessSettings={settings} initialControl={session.timing} initialMode={session.opponent} onlineAllowed={onlineAllowed} onChessAnalyze={analyze}/></FullScreenPlay>
           </section>}
         </div>
         <Suspense fallback={<p className="club-light-panel" role="status">Satranç alanı açılıyor…</p>}>
-          {page==='learn'&&<div className="club-academy"><Academy settings={settings} onBack={()=>choose('play')}/></div>}
-          {page==='puzzles'&&<Tactics settings={settings}/>}
-          {page==='analysis'&&<Study key={analysis.key} initialPgn={analysis.pgn} settings={settings}/>}
+          {page==='learn'&&<div className="club-light-panel club-academy"><FullScreenPlay title="Satranç Akademisi"><Academy settings={settings} onBack={()=>choose('play')}/></FullScreenPlay></div>}
+          {page==='puzzles'&&<div className="club-light-panel"><FullScreenPlay title="Satranç Bulmacaları"><Tactics settings={settings}/></FullScreenPlay></div>}
+          {page==='analysis'&&<div className="club-light-panel"><FullScreenPlay title="Satranç Analizi"><Study key={analysis.key} initialPgn={analysis.pgn} settings={settings}/></FullScreenPlay></div>}
         </Suspense>
         {page==='history'&&<section className="club-light-panel">
           <div className="club-panel-title"><div><span className="club-overline">OYUN GEÇMİŞİ</span><h2>Maçlarım</h2></div><History aria-hidden="true"/></div>
@@ -146,7 +148,7 @@ export function ChessClub({ invitation='', onlineAllowed=import.meta.env.MODE!==
           <ChessSettings {...settings} />
           <div className="club-inline-actions"><div className="club-install club-install-invert"><InstallButton/></div><a className="club-action" href="/icons/turnuva-chess-512.png" download="Turnuva-Satranc-Ikonu.png"><Download aria-hidden="true" size={16}/>İkonu İndir</a></div>
         </section>}
-        <footer className="club-footer"><span>Turnuva Satranç Kulübü</span><span>Bağımsız satranç deneyimi</span></footer>
+        <footer className="club-footer"><span>Oyun Kulübü</span><span>Satranç</span></footer>
       </main>
     </div>
   </div>;

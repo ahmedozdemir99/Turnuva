@@ -12,13 +12,13 @@ export default defineConfig(({mode}) => {
       ...(mode === 'vercel' ? [{
         name: 'turnuva-vercel-branding',
         transformIndexHtml(html: string) {
-          return html.replaceAll('Yap Hamleni — Zekâ Oyunları ve Okul Turnuvaları', 'Turnuva — Satranç Kulübü')
-            .replaceAll('content="Yap Hamleni"', 'content="Turnuva"')
-            .replaceAll('#781e48', '#152b25')
-            .replaceAll('Satranç, Mangala ve bulmacalar oyna. Arkadaşlarınla oda kur, okul turnuvalarını ve oyun sonuçlarını takip et.', 'Satranç oyna, günlük bulmaca çöz, akademide öğren ve maçlarını analiz et.')
+          return html.replaceAll('Yap Hamleni — Zekâ Oyunları ve Okul Turnuvaları', 'Oyun Kulübü — Masa Oyunları ve Bulmacalar')
+            .replaceAll('content="Yap Hamleni"', 'content="Oyun Kulübü"')
+            .replaceAll('#781e48', '#21182f')
+            .replaceAll('Satranç, Mangala ve bulmacalar oyna. Arkadaşlarınla oda kur, okul turnuvalarını ve oyun sonuçlarını takip et.', 'Satranç, Mangala, Türk Daması, Sudoku ve daha fazlası: 14 oyun ve bulmaca.')
             .replace('/manifest.webmanifest', '/manifest-turnuva.webmanifest')
-            .replace('type="image/png" sizes="48x48" href="/icons/matris-favicon.png"', 'type="image/svg+xml" href="/icons/turnuva-chess.svg"')
-            .replace('/icons/matris-apple-180.png', '/icons/turnuva-chess-180.png');
+            .replace('type="image/png" sizes="48x48" href="/icons/matris-favicon.png"', 'type="image/svg+xml" href="/icons/oyun-kulubu.svg"')
+            .replace('/icons/matris-apple-180.png', '/icons/oyun-kulubu-180.png');
         },
       }] : []),
       // Copies src/assets into dist/ so root-relative URLs like

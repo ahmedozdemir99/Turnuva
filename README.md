@@ -35,6 +35,6 @@ Firestore etkin olduğunda öğrenci sonuçları, turnuvalar ve çevrimiçi odal
 - Çevrimiçi oyun odalarını Cloudflare Workers bir Durable Object içinde, Firestore ile yapılandırılmış Node.js sürümü ise Firestore içinde tutar. Odalara hesap açmadan kodla katılınır. Oyunlar en son katılım veya hamleden 48 saat sonra silinir. Turnuva kayıtları odalarla paylaşılmaz.
 - Oyun salonunu çevrimiçi odalarla geliştirmek için `npx wrangler dev` kullanın. `npm test` oyun ve bulmaca kontrollerini çalıştırır.
 
-### Vercel: Turnuva Satranç Kulübü
+### Vercel: Oyun Kulübü
 
-`npm run build:vercel` satranç ana ekranını ve Android Chrome kurulumunu içeren statik sürümü `dist/` dizinine hazırlar. Bilgisayara karşı veya aynı cihazda iki kişilik oyun, günlük ve temalı bulmacalar, akademi, PGN/FEN analizi ve maç geçmişi açıktır. Maçlar ve tercihler kullanılan tarayıcıda saklanır. Öğrenci girişi, öğretmen paneli ve çevrimiçi odalar sınıf sunucusu gerektirir; bu özellikler için mevcut Cloudflare/Node kurulumunu kullanın. Diğer yerel oyunlar ana menüdeki “Diğer oyunlar” bağlantısıyla açılır.
+`npm run build:vercel` kurulabilir kulüp lobisini `dist/` dizinine hazırlar. Oyunu veya bulmacayı lobiden seçin; oyun alanındaki **Tam Ekran** düğmesi ayarları ve oyunu sıfırlamadan ekranı genişletir. Tam Ekran API'si kullanılamıyorsa uygulama içi odak görünümü açılır. Satranç, İmza tahtası, günlük taktik, akademi, PGN/FEN analizi ve maç geçmişiyle diğer oyunların yanında bir seçenektir. Arşiv ve tercihler tarayıcıda kalır. Öğrenci girişi, öğretmen paneli ve çevrimiçi odalar için mevcut Cloudflare/Node sınıf sunucusunu kullanın.
