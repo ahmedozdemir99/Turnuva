@@ -10,10 +10,11 @@ export default defineConfig(({mode}) => {
       react(),
       tailwindcss(),
       ...(mode === 'vercel' ? [{
-        name: 'turnuva-vercel-branding',
+        name: 'oyun-kulubu-vercel-branding',
         transformIndexHtml(html: string) {
-          return html.replaceAll('Yap Hamleni — Zekâ Oyunları ve Okul Turnuvaları', 'Oyun Kulübü — Masa Oyunları ve Bulmacalar')
+          return html.replaceAll('Yap Hamleni — Zekâ Oyunları ve Okul Turnuvaları', 'Oyun Kulübü')
             .replaceAll('content="Yap Hamleni"', 'content="Oyun Kulübü"')
+            .replace('<meta property="og:type" content="website" />', '<meta property="og:type" content="website" />\n    <meta property="og:site_name" content="Oyun Kulübü" />\n    <meta name="twitter:title" content="Oyun Kulübü" />')
             .replaceAll('#781e48', '#21182f')
             .replaceAll('Satranç, Mangala ve bulmacalar oyna. Arkadaşlarınla oda kur, okul turnuvalarını ve oyun sonuçlarını takip et.', 'Satranç, Mangala, Türk Daması, Sudoku ve daha fazlası: 14 oyun ve bulmaca.')
             .replace('/manifest.webmanifest', '/manifest-turnuva.webmanifest')
