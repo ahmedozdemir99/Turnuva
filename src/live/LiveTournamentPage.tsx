@@ -1,3 +1,4 @@
+import { TeacherCompletedArchive } from './TeacherCompletedArchive';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Clipboard, Gamepad2, LockKeyhole, Play, Radio, Trash2, Trophy } from 'lucide-react';
 import { useLiveMatchArchive } from './useLiveMatchArchive';
@@ -215,6 +216,7 @@ export function LiveTournamentPage({onTeacherRequired,teacherAuthorized=false}:{
           <h1 className="live-teacher-subtitle">{view?(view.teacherTitle||boardTitles[view.game]+' Turnuvası') :'Oyun Odaları'}</h1>
           <p>{view?statusLabels[view.status]+(view.round?' · '+view.round+'. tur':'') :teacherMode?'Oyuncu olmadan fikstürü hazırla, maçları başlat ve sınıfın sonuçlarını takip et.':'Oda aç veya arkadaşının davet koduyla katıl.'}</p></div>
       </section>
+      {!id && teacherEntry && <TeacherCompletedArchive />}
       {!id&&<div className={teacherMode?"live-teacher-form":"live-room-forms"}>
         <section className="play-studio-card live-card" aria-labelledby="live-create-heading">
           <h2 id="live-create-heading">{teacherMode?'Çevrimiçi turnuva oluştur':'Oda oluştur'}</h2>

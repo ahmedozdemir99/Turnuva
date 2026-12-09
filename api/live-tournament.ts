@@ -10,7 +10,7 @@ import {
   validTeacherPasswordFormat,
   type CookieOptions,
 } from '../server/teacherSession.ts';
-import { getLiveStore, type RateAction } from '../server/liveStore.ts';
+import { ARCHIVE_PAGE_SIZE, getLiveStore, type RateAction } from '../server/liveStore.ts';
 import { isBoardGame, type Action } from '../src/games/boardGames.ts';
 import {
   createStudentRoom,
@@ -37,7 +37,7 @@ const maxBody = 4096;
 const tournamentId = /^[A-Za-z0-9_-]{22}$/u;
 const capability = /^[A-Za-z0-9_-]{22,64}$/u;
 const operations = new Set(['start','move','cancel','prepare','reopen','remove-player','edit-teacher-room','rename-player','set-result','reshuffle']);
-const teacherOperations = new Set(['edit-teacher-room','rename-player','set-result','reshuffle','publication-list','publication-set']);
+const teacherOperations = new Set(['edit-teacher-room','rename-player','set-result','reshuffle','publication-list','publication-set','teacher-archive-list']);
 
 const inviteHash = (code: string) => createHash('sha256').update(code).digest('hex');
 
@@ -165,6 +165,19 @@ export default async function handler(req: Request, res: ServerResponse) {
     if ((data.kind === 'create' && data.mode === 'teacher' || typeof data.kind === 'string' && teacherOperations.has(data.kind)) && !teacher) return teacherRequired();
     if ((managing || data.kind === 'delete-teacher-room') && !teacher) return teacherRequired();
     if (!store) return send(res, 503, { error: 'Öğrenci odaları şu anda kullanılamıyor.' });
+
+    if (data.kind === 'teacher-archive-list') {
+      const before = data.before;
+      if (before !== undefined && (!before || typeof before !== 'object' || Array.isArray(before) ||
+        !('id' in before) || typeof before.id !== 'string' || !tournamentId.test(before.id) ||
+        !('finishedAt' in before) || typeof before.finishedAt !== 'number' ||
+        !Number.isSafeInteger(before.finishedAt) || before.finishedAt < 1)) {
+        return send(res, 400, { error: 'Arşiv sayfası geçersiz.' });
+      }
+      const archives = await store.listArchivedTournaments(before as {id:string;finishedAt:number} | undefined);
+      const last = archives.length === ARCHIVE_PAGE_SIZE ? archives.at(-1) : undefined;
+      return send(res, 200, { archives, nextBefore:last ? {id:last.id,finishedAt:last.finishedAt} : null });
+    }
 
     if (data.kind === 'publication-list') {
       const rows = await store.listPublications();

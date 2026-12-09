@@ -61,6 +61,17 @@ test('SQLite live store handles room CRUD, CAS updates, publications, rate limit
   assert.equal(finished.status, 'finished');
   assert.equal(await store.updateRoomStateCAS(teacher.state.id, finished, latest.revision), true);
 
+  const firstArchive = await store.listArchivedTournaments();
+  assert.equal(firstArchive.length, 1);
+  assert.equal(firstArchive[0].id, teacher.state.id);
+  assert.equal(firstArchive[0].matches[0].winner, m.players[0]);
+  assert.equal((await store.listArchivedTournaments(firstArchive[0])).length, 0);
+  for (const privateField of ['inviteCode','hostHash','playerHashes','moves','studentLabels','teacherTitle','Deniz','8-A']) {
+    assert.equal(JSON.stringify(firstArchive[0]).includes(privateField), false);
+  }
+  assert.equal(await store.updateRoomStateCAS(teacher.state.id, finished, latest.revision), false);
+  assert.equal((await store.listArchivedTournaments())[0].finishedAt, firstArchive[0].finishedAt);
+
   const dir = await store.listDirectory({ includeManaged: true, ownIds: [] });
   assert.equal(dir.managed?.length, 1);
   assert.equal(dir.fixtures.length, 1);
@@ -68,7 +79,13 @@ test('SQLite live store handles room CRUD, CAS updates, publications, rate limit
   const hiddenDir = await store.listDirectory({ includeManaged: true, ownIds: [] });
   assert.equal(hiddenDir.fixtures.length, 0);
   assert.equal((await store.listPublications()).length, 1);
+  const later = teacher.state.expiresAt + 1;
+  const nextRoom = createStudentRoom('mangala',2,later);
+  assert.equal(await store.createRoom(nextRoom.state, inviteHash(nextRoom.state.studentRoom!.inviteCode), later),true);
+  assert.equal(await store.findRoomById(teacher.state.id,later),undefined);
+  assert.equal((await store.listArchivedTournaments()).length,1);
   assert.equal(await store.deleteTeacherRoom(teacher.state.id), true);
+  assert.equal((await store.listArchivedTournaments()).length,0);
   assert.equal(await store.findRoomById(teacher.state.id), undefined);
 });
 
@@ -142,6 +159,12 @@ test('live-tournament API works end-to-end with local SQLite and iframe partitio
 
     const unauthTeacherRoom = await invoke({ kind: 'create', game: 'chess', players: 4, mode: 'teacher', title: 'Test' });
     assert.equal(unauthTeacherRoom.status, 401);
+
+    assert.equal((await invoke({kind:'teacher-archive-list'})).status,401);
+    const emptyArchive=await invoke({kind:'teacher-archive-list'},{cookie:cookiePair});
+    assert.equal(emptyArchive.status,200);
+    assert.deepEqual(emptyArchive.json,{archives:[],nextBefore:null});
+    assert.equal((await invoke({kind:'teacher-archive-list',before:{id:'invalid',finishedAt:6}},{cookie:cookiePair})).status,400);
 
     const createdRoom = await invoke({ kind: 'create', game: 'chess', players: 4, mode: 'teacher', title: 'Sınıf Kupası' }, { cookie: cookiePair });
     assert.equal(createdRoom.status, 201);

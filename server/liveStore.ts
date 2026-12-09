@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { neon } from '@neondatabase/serverless';
-import type { FixtureDirectoryRow, LiveState } from './liveTournamentRules.ts';
+import { projectLive, type FixtureDirectoryRow, type LiveState } from './liveTournamentRules.ts';
+import type { ArchivedTournament, ArchivedTournamentCursor, ArchivedTournamentEntry } from '../src/live/archivedTournament.ts';
 import { PUBLIC_FIXTURE_LIMIT } from '../src/live/publicFixtures.ts';
 
 export type RateAction = 'create' | 'join' | 'teacher-login';
@@ -31,6 +32,19 @@ export interface LiveStore {
   findRoomById(id: string, now?: number): Promise<{ state: LiveState; revision: number } | undefined>;
   updateRoomStateCAS(id: string, nextState: LiveState, expectedRevision: number, now?: number): Promise<boolean>;
   deleteTeacherRoom(id: string): Promise<boolean>;
+  listArchivedTournaments(before?: ArchivedTournamentCursor): Promise<ArchivedTournamentEntry[]>;
+}
+
+export const ARCHIVE_PAGE_SIZE = 25;
+export function makeArchivedTournament(state: LiveState): ArchivedTournament | null {
+  if (state.studentRoom?.teacher !== true || state.status !== 'finished') return null;
+  const view = projectLive(state, undefined, true);
+  return {
+    id: state.id, game: state.game, playerCount: view.playerCount, round: view.round,
+    matches: view.matches.filter(m => m.status === 'done')
+      .map(m => ({ id:m.id, round:m.round, players:m.players, winner:m.winner ?? null })),
+    standings: view.standings.map(x => ({player:x.player, played:x.played, points:x.points})),
+  };
 }
 
 function rateLimitSpec(action: RateAction) {
@@ -51,6 +65,10 @@ function createNeonStore(databaseUrl: string, rateSalt: string, teacherSecret?: 
           id text PRIMARY KEY, invitation text UNIQUE NOT NULL, state jsonb NOT NULL,
           revision integer NOT NULL DEFAULT 0, expires_at timestamptz NOT NULL
         )`,
+        db`CREATE TABLE IF NOT EXISTS oyun_kulubu_archives_v1 (
+          id text PRIMARY KEY, archive jsonb NOT NULL, finished_at bigint NOT NULL
+        )`,
+        db`CREATE INDEX IF NOT EXISTS oyun_kulubu_archives_order_v1 ON oyun_kulubu_archives_v1 (finished_at DESC,id DESC)`,
         db`CREATE TABLE IF NOT EXISTS oyun_kulubu_room_limits_v2 (
           bucket text PRIMARY KEY, hits integer NOT NULL, expires_at timestamptz NOT NULL
         )`,
@@ -158,16 +176,40 @@ function createNeonStore(databaseUrl: string, rateSalt: string, teacherSecret?: 
       const rows = await db`SELECT state,revision FROM oyun_kulubu_rooms_v2 WHERE id=${id} AND expires_at>now()` as { state: LiveState; revision: number }[];
       return rows[0];
     },
-    async updateRoomStateCAS(id, nextState, expectedRevision) {
+    async updateRoomStateCAS(id, nextState, expectedRevision, now = Date.now()) {
       await schema();
-      const rows = await db`UPDATE oyun_kulubu_rooms_v2 SET state=${JSON.stringify(nextState)}::jsonb,revision=revision+1
-        WHERE id=${id} AND revision=${expectedRevision} AND expires_at>now() RETURNING revision`;
+      const archive = makeArchivedTournament(nextState);
+      if (!archive) {
+        const rows = await db`UPDATE oyun_kulubu_rooms_v2 SET state=${JSON.stringify(nextState)}::jsonb,revision=revision+1
+          WHERE id=${id} AND revision=${expectedRevision} AND expires_at>now() RETURNING revision`;
+        return rows.length > 0;
+      }
+      const rows = await db`WITH changed AS (
+        UPDATE oyun_kulubu_rooms_v2 SET state=${JSON.stringify(nextState)}::jsonb,revision=revision+1
+        WHERE id=${id} AND revision=${expectedRevision} AND expires_at>now() RETURNING id
+      ), archived AS (
+        INSERT INTO oyun_kulubu_archives_v1 (id,archive,finished_at)
+        SELECT id,${JSON.stringify(archive)}::jsonb,${now}::bigint FROM changed
+        ON CONFLICT(id) DO UPDATE SET archive=EXCLUDED.archive RETURNING id
+      ) SELECT id FROM archived`;
       return rows.length > 0;
+    },
+    async listArchivedTournaments(before) {
+      await schema();
+      const rows = await db`SELECT archive,finished_at FROM oyun_kulubu_archives_v1
+        WHERE (${before?.finishedAt??null}::bigint IS NULL OR
+          (finished_at,id)<(${before?.finishedAt??null}::bigint,${before?.id??''}::text))
+        ORDER BY finished_at DESC,id DESC LIMIT ${ARCHIVE_PAGE_SIZE}` as {archive:ArchivedTournament;finished_at:number|string}[];
+      return rows.map(row => ({...row.archive, finishedAt:Number(row.finished_at)}));
     },
     async deleteTeacherRoom(id) {
       await schema();
-      const deleted = await db`DELETE FROM oyun_kulubu_rooms_v2
-        WHERE id=${id} AND state->'studentRoom'->'teacher'='true'::jsonb RETURNING id`;
+      const deleted = await db`WITH live_deleted AS (
+        DELETE FROM oyun_kulubu_rooms_v2 WHERE id=${id}
+        AND state->'studentRoom'->'teacher'='true'::jsonb RETURNING id
+      ), archive_deleted AS (
+        DELETE FROM oyun_kulubu_archives_v1 WHERE id=${id} RETURNING id
+      ) SELECT id FROM live_deleted UNION SELECT id FROM archive_deleted`;
       return deleted.length > 0;
     },
   };
@@ -204,6 +246,10 @@ export function createSqliteLiveStore(dbPath: string, envTeacherSecret?: string,
       revision INTEGER NOT NULL DEFAULT 0,
       expires_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS live_archives (
+      id TEXT PRIMARY KEY, archive TEXT NOT NULL, finished_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS live_archives_order ON live_archives (finished_at DESC,id DESC);
     CREATE TABLE IF NOT EXISTS live_room_limits (
       bucket TEXT PRIMARY KEY,
       hits INTEGER NOT NULL,
@@ -357,17 +403,32 @@ export function createSqliteLiveStore(dbPath: string, envTeacherSecret?: string,
       return row ? { state: JSON.parse(row.state) as LiveState, revision: row.revision } : undefined;
     },
     async updateRoomStateCAS(id, nextState, expectedRevision, now = Date.now()) {
-      const res = sqlite.prepare('UPDATE live_rooms SET state = ?, revision = revision + 1 WHERE id = ? AND revision = ? AND expires_at > ?')
-        .run(JSON.stringify(nextState), id, expectedRevision, now);
-      return Number(res.changes) > 0;
+      const update = () => Number(sqlite.prepare('UPDATE live_rooms SET state = ?, revision = revision + 1 WHERE id = ? AND revision = ? AND expires_at > ?')
+        .run(JSON.stringify(nextState), id, expectedRevision, now).changes) > 0;
+      const archive = makeArchivedTournament(nextState);
+      if (!archive) return update();
+      sqlite.exec('BEGIN IMMEDIATE');
+      try {
+        const changed = update();
+        if (changed) sqlite.prepare('INSERT INTO live_archives(id,archive,finished_at) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET archive=excluded.archive')
+          .run(id,JSON.stringify(archive),now);
+        sqlite.exec('COMMIT');
+        return changed;
+      } catch(error) { sqlite.exec('ROLLBACK'); throw error; }
+    },
+    async listArchivedTournaments(before) {
+      const rows = sqlite.prepare('SELECT archive, finished_at FROM live_archives WHERE (? IS NULL OR (finished_at,id)<(?,?)) ORDER BY finished_at DESC,id DESC LIMIT ?')
+        .all(before?.finishedAt??null,before?.finishedAt??null,before?.id??'',ARCHIVE_PAGE_SIZE) as {archive:string;finished_at:number}[];
+      return rows.map(row => ({...JSON.parse(row.archive) as ArchivedTournament, finishedAt:row.finished_at}));
     },
     async deleteTeacherRoom(id) {
-      const row = sqlite.prepare('SELECT state FROM live_rooms WHERE id = ?').get(id) as { state: string } | undefined;
-      if (!row) return false;
-      const state = JSON.parse(row.state) as LiveState;
-      if (state.studentRoom?.teacher !== true) return false;
-      const res = sqlite.prepare('DELETE FROM live_rooms WHERE id = ?').run(id);
-      return Number(res.changes) > 0;
+      sqlite.exec('BEGIN IMMEDIATE');
+      try {
+        const live = sqlite.prepare("DELETE FROM live_rooms WHERE id=? AND json_extract(state,'$.studentRoom.teacher')=1").run(id);
+        const archive = sqlite.prepare('DELETE FROM live_archives WHERE id=?').run(id);
+        sqlite.exec('COMMIT');
+        return Number(live.changes) + Number(archive.changes) > 0;
+      } catch(error) { sqlite.exec('ROLLBACK'); throw error; }
     },
   };
 }
