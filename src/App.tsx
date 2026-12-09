@@ -16,6 +16,7 @@ import {
   type TournamentRosterPreset,
 } from './components/CreateTournamentModal';
 import { FixtureView } from './components/FixtureView';
+import { TournamentSharing } from './components/TournamentSharing';
 import { PlayerArchiveView } from './components/PlayerArchiveView';
 import { StandingsView } from './components/StandingsView';
 import { TournamentsOverview } from './components/TournamentsOverview';
@@ -34,7 +35,8 @@ import { GameHall } from './games/GameHall';
 
 type WorkspaceTab = 'overview' | 'fixture' | 'standings' | 'archive' | 'games';
 
-const DEVICE_STORAGE = import.meta.env.MODE === 'cloudflare';
+const STATIC_CLUB = import.meta.env.MODE === 'vercel';
+const DEVICE_STORAGE = import.meta.env.MODE === 'cloudflare' || STATIC_CLUB;
 const STORAGE_FALLBACK_KEY = 'zekalig_tournaments_v1';
 
 function readStoredTournaments(): Tournament[] {
@@ -420,13 +422,14 @@ export default function App() {
 
         {activeTab !== 'games' && (
           <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 bg-indigo-50/80 px-4 py-2 sm:px-6">
-            {DEVICE_STORAGE && <p className="text-xs text-slate-600">Turnuva kayıtları bu cihazdaki tarayıcıda saklanır.</p>}
-            <button type="button" onClick={() => setActiveTab('games')}
+            {DEVICE_STORAGE && <p className="text-xs text-slate-600">Turnuva yönetimi ve isimler bu tarayıcıda saklanır; ortak hesap veya otomatik eşitleme yoktur.</p>}
+            {STATIC_CLUB ? <a href="/" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-indigo-200 bg-white px-3 text-sm font-bold text-indigo-950"><Gamepad2 aria-hidden="true" size={16}/> Oyun Kulübüne Dön</a> : <button type="button" onClick={() => setActiveTab('games')}
               className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-sky-300 bg-sky-100 px-3.5 py-2 text-sm font-semibold leading-none text-sky-950 hover:bg-sky-200 cursor-pointer transition-colors">
               <Gamepad2 className="size-4 shrink-0" aria-hidden="true" /> Oyun Salonu
-            </button>
+            </button>}
           </div>
         )}
+        {STATIC_CLUB && activeTournament && activeTab !== 'games' && <TournamentSharing key={activeTournament.id} tournament={activeTournament}/>}
         {storageWarning && (
           <p role="alert" className="no-print bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-6">
             Tarayıcı kayıtları saklayamadı. Sayfayı kapatırsanız son değişiklikler kaybolabilir.

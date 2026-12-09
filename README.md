@@ -38,3 +38,6 @@ Firestore etkin olduğunda öğrenci sonuçları, turnuvalar ve çevrimiçi odal
 ### Vercel: Oyun Kulübü
 
 `npm run build:vercel` kurulabilir kulüp lobisini `dist/` dizinine hazırlar. Oyunu veya bulmacayı lobiden seçin; oyun alanındaki **Tam Ekran** düğmesi ayarları ve oyunu sıfırlamadan ekranı genişletir. Tam Ekran API'si kullanılamıyorsa uygulama içi odak görünümü açılır. Satranç, İmza tahtası, günlük taktik, akademi, PGN/FEN analizi ve maç geçmişiyle diğer oyunların yanında bir seçenektir. Arşiv ve tercihler tarayıcıda kalır. Öğrenci girişi, öğretmen paneli ve çevrimiçi odalar için mevcut Cloudflare/Node sınıf sunucusunu kullanın.
+
+
+**Turnuva Merkezi:** Vercel sürümünde yönetim verileri ve oyuncu adları kullanılan tarayıcıda kalır. Bir turnuvayı açıp **Öğrenci görünümünü paylaş** ile oyuncu kodları, fikstür, skor ve sıra bilgisi içeren bir bağlantı oluşturun. Öğrencinin ekranı salt okunurdur; yönetim kayıtlarını okumaz veya değiştirmez. Paylaşılan bağlantı güncellenmez; sonuç değiştiğinde yeni bağlantı oluşturup paylaşın. Bu yerel yönetim hesabı değildir: ortak cihazlarda veya hassas kayıtlar için kurumun yetkili kurulumunu tercih edin.

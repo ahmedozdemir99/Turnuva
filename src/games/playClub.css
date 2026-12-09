@@ -114,3 +114,12 @@
 .guide-content[data-guide-video-first=true]>.guide-video{order:-1;width:100%;max-width:46rem;margin-inline:auto}
 .guide-video{scroll-margin-top:.75rem;min-width:0}
 .guide-watch-link{display:inline-flex;align-items:center;gap:.3rem;font-size:.8rem;font-weight:750;color:#52366e}
+
+.play-tournaments{display:flex;flex-wrap:wrap;align-items:center;gap:.66rem;min-width:0;margin-top:clamp(.7rem,2.5vw,1.15rem);padding:clamp(.75rem,2.5vw,1.15rem);scroll-margin-top:.7rem;border:1px solid #ad8dc171;background:linear-gradient(115deg,#38294d,#291f3c);border-radius:1rem}
+.play-tournament-mark{display:grid;place-items:center;width:46px;height:46px;flex:none;border:1px solid #f2cd8180;border-radius:.72rem;background:#432d55;color:#f2cd81}
+.play-tournament-copy{min-width:0;flex:1 1 14rem}
+.play-tournament-copy h2{font:700 clamp(1.35rem,4.8vw,1.85rem)/1 var(--font-display,system-ui);color:#fff7e6;margin:.17rem 0}
+.play-tournament-copy p:not(.play-kicker){color:#e5d7ea;font-size:.81rem}
+.play-tournament-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;min-width:0;flex:1 1 15rem;max-width:27rem}
+.play-tournament-actions .play-quiet{background:#4c365f;color:#f7e9fb;border-color:#826d96}
+.play-tournament-actions a{line-height:1.22}

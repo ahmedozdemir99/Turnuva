@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CirclePlay, Gamepad2, Grid2X2, Puzzle, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CirclePlay, Gamepad2, Grid2X2, Puzzle, Sparkles, Trophy, UsersRound } from 'lucide-react';
 import { GAMES } from '../constants/games';
 import { GameThumbnail } from '../components/GameThumbnail';
 import { InstallButton } from '../components/InstallButton';
@@ -25,7 +25,7 @@ export function PlayClub(){
   return <div className="play-club">
     <header className="play-club-top"><div className="play-top-inner">
       <a className="play-brand" href="/"><img src={brand} alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
-      <div className="play-top-actions">{entry&&<a className="play-quiet" href="/"><Grid2X2 aria-hidden="true" size={16}/> Tüm Oyunlar</a>}<InstallButton/></div>
+      <div className="play-top-actions">{entry?<a className="play-quiet" href="/"><Grid2X2 aria-hidden="true" size={16}/> Tüm Oyunlar</a>:<a className="play-quiet" href="#turnuvalar"><Trophy aria-hidden="true" size={16}/> Turnuvalar</a>}<InstallButton/></div>
     </div></header>
     {!entry ? <main className="play-shell">
       <section className="play-hero">
@@ -36,6 +36,17 @@ export function PlayClub(){
           <a className="play-primary" href="#oyunlar">Oyunları Keşfet <ArrowDown size={16} aria-hidden="true"/></a>
         </div>
         <div className="play-hero-art" aria-hidden="true"><div className="play-mosaic"><Grid2X2/><Puzzle/><Gamepad2/><Sparkles/></div></div>
+      </section>
+      <section id="turnuvalar" className="play-tournaments" aria-labelledby="tournament-home-title">
+        <span className="play-tournament-mark"><Trophy size={25} aria-hidden="true"/></span>
+        <div className="play-tournament-copy"><p className="play-kicker">OKUL VE SINIF TURNUVALARI</p>
+          <h2 id="tournament-home-title">Turnuva Merkezi</h2>
+          <p>Turnuvayı düzenle ve takip et. Fikstürü öğrencilerle oyuncu kodlarıyla paylaş.</p>
+        </div>
+        <div className="play-tournament-actions">
+          <a className="play-primary" href="/?turnuva=yonetim"><Trophy size={16} aria-hidden="true"/> Turnuvayı Yönet</a>
+          <a className="play-quiet" href="/?turnuva=ogrenci"><UsersRound size={16} aria-hidden="true"/> Öğrenci Görünümü</a>
+        </div>
       </section>
       <section className="play-library" id="oyunlar" aria-labelledby="library-title">
         <div className="play-section-title">
