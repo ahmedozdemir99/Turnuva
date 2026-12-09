@@ -1,0 +1,22 @@
+.game-archive-shell{max-width:64rem}
+.game-archive-private{display:flex;gap:.45rem;align-items:center;font-size:.82rem;color:#e7d4e9;margin:.9rem 0}
+.game-archive-private svg,.game-archive-notation svg{flex:none}
+.game-archive-body{display:grid;gap:.68rem}
+.game-archive-body h2{font-family:var(--font-display,system-ui);font-size:1.4rem;font-weight:750}
+.game-archive-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.52rem;max-width:31rem}
+.game-archive-filters label{display:grid;gap:.23rem;min-width:0;font-weight:700;font-size:.83rem}
+.game-archive-filters select{width:100%;min-width:0;min-height:44px;border:1px solid #ccb9d7;border-radius:.6rem;padding:.42rem .55rem;background:#fffcf7;color:#342447}
+.game-archive-count{font-size:.82rem;color:#5f516d}
+.game-archive-items{list-style:none;display:grid;gap:.55rem;margin:0;padding:0}
+.game-archive-items>li,.game-archive-empty{border:1px solid #dfd0e7;background:#faf4f8;border-radius:.75rem;padding:.62rem;min-width:0}
+.game-archive-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.38rem .58rem}
+.game-archive-line h3{font-weight:780;font-size:1rem}
+.game-archive-line p{font-size:.79rem;color:#5f516d;overflow-wrap:anywhere}
+.game-archive-outcome{border-radius:.5rem;background:#eadeef;color:#46294c;padding:.28rem .45rem;font-size:.74rem;font-weight:750}
+.game-archive-outcome:is([data-outcome=solved],[data-outcome=win],[data-outcome=white],[data-outcome=black],[data-outcome=blue],[data-outcome=burgundy]){background:#efdbb1;color:#573e29}
+.game-archive-empty{display:grid;justify-items:start;gap:.5rem;color:#4c355e}
+.game-archive-body>.play-quiet,.game-archive-notation .play-quiet{background:#f1e7f4;color:#422a54;border-color:#cbb5d8;width:fit-content;max-width:100%}
+.game-archive-notation{border-top:1px solid #e4d6e9;margin-top:.52rem;padding-top:.36rem}
+.game-archive-notation summary{font-size:.83rem;font-weight:750;cursor:pointer;padding:.32rem .08rem;min-height:38px;color:#54336a}
+.game-archive-notation summary svg{display:inline-block;vertical-align:-3px}
+.game-archive-notation pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #e0cde5;border-radius:.56rem;background:#fffaf2;color:#342447;font-size:.77rem;padding:.5rem;max-height:16rem;overflow:auto;margin:.18rem 0 .55rem}

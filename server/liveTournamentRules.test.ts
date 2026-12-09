@@ -313,3 +313,45 @@ test('teacher match decisions update rounds, visible scores and finished standin
   assert.equal(result.matches[0].teacherDecision,2);
   assert.equal(result.roster,undefined);
 });
+
+test('chess archive is private to the two players and their teacher organizer, and exports corrected PGN',async()=>{
+  const {createTeacherRoom,joinStudentRoom,mutateLive,projectChessArchive,projectLive}=await import('./liveTournamentRules.ts');
+  const room=createTeacherRoom('chess',3);
+  const a=joinStudentRoom(room.state,Date.now(),{name:'Özel Ad',classroom:'8-A'});
+  const b=joinStudentRoom(a.state);
+  const c=joinStudentRoom(b.state);
+  const tokens=[a.token,b.token,c.token];
+  let state=mutateLive(mutateLive(c.state,{kind:'prepare',token:room.token}),{kind:'start',token:room.token});
+  const match=state.matches.find(x=>x.status==='active')!;
+  const first=tokens[match.players[0]-1], second=tokens[match.players[1]-1];
+  assert.throws(()=>projectChessArchive(state,match.id,first),{status:404});
+  for(const [revision,move] of ['f2f3','e7e5','g2g4','d8h4'].entries()){
+    state=mutateLive(state,{kind:'move',token:revision%2?second:first,matchId:match.id,revision,move});
+  }
+  assert.throws(()=>projectChessArchive(state,match.id),{status:403});
+  assert.throws(()=>projectChessArchive(state,match.id,tokens.find(t=>t!==first&&t!==second)),{status:403});
+  const score=projectChessArchive(state,match.id,room.token);
+  assert.deepEqual(score,projectChessArchive(state,match.id,first));
+  assert.match(score.pgn,/\[Result "0-1"\]/);
+  assert.match(score.pgn,/Qh4#/);
+  assert.doesNotMatch(score.pgn,/Özel Ad|8-A/);
+  assert.equal(score.plies,4);
+  assert.ok(!JSON.stringify(projectLive(state)).includes('Qh4'));
+  const corrected=mutateLive(state,{kind:'set-result',token:room.token,matchId:match.id,winner:null,expectedStatus:'done',expectedDecision:0});
+  assert.match(projectChessArchive(corrected,match.id,second).pgn,/\[Result "1\/2-1\/2"\]/);
+});
+
+test('a student room organizer cannot retrieve another pair’s notation',async()=>{
+  const {createStudentRoom,joinStudentRoom,mutateLive,projectChessArchive}=await import('./liveTournamentRules.ts');
+  const room=createStudentRoom('chess',3);
+  const a=joinStudentRoom(room.state);
+  const b=joinStudentRoom(a.state);
+  const tokens=[room.token,a.token,b.token];
+  let state=mutateLive(b.state,{kind:'start',token:room.token});
+  const match=state.matches.find(x=>x.status==='active')!;
+  assert.ok(!match.players.includes(1));
+  for(const [revision,move] of ['f2f3','e7e5','g2g4','d8h4'].entries()){
+    state=mutateLive(state,{kind:'move',token:tokens[match.players[revision%2]-1],matchId:match.id,revision,move});
+  }
+  assert.throws(()=>projectChessArchive(state,match.id,room.token),{status:403});
+});

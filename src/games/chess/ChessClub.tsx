@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import {
-  ArrowRight, ArrowLeft, BookOpen, CirclePlay, Clock3, Crosshair, Download, Gamepad2, History,
+  Archive, ArrowRight, ArrowLeft, BookOpen, CirclePlay, Clock3, Crosshair, Download, Gamepad2, History,
   Medal, MonitorPlay, Puzzle, Settings2, ShieldCheck, Swords, Trophy, Users,
 } from 'lucide-react';
 import type { GameResult } from '../../classroom/protocol';
@@ -145,6 +145,7 @@ export function ChessClub({ invitation='', onlineAllowed=import.meta.env.MODE!==
         {page==='history'&&<section className="club-light-panel">
           <div className="club-panel-title"><div><span className="club-overline">OYUN GEÇMİŞİ</span><h2>Maçlarım</h2></div><History aria-hidden="true"/></div>
           <p className="club-subtext">Bitirdiğin veya tahtada kaydettiğin maçlar burada. Son 100 kayıt bu tarayıcıda saklanır.</p>
+          {import.meta.env.MODE==='vercel'&&<a className="club-action" href="/?arsiv=1"><Archive size={16} aria-hidden="true"/> Tüm Oyun Arşivi</a>}
           {!games.length?<div className="club-empty"><History size={25} aria-hidden="true"/><p>Henüz kayıt yok. Bir maç oyna veya açık maçını kaydet.</p><button className="club-action club-gold-action" onClick={()=>choose('play')}>Oyuna Git</button></div>:<div className="club-history">
             {games.map(g=><GameCard key={g.id} game={g} onOpen={()=>analyze(g.pgn)}/>)}
           </div>}

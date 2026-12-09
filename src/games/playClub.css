@@ -148,3 +148,6 @@
 .play-hero-actions .play-quiet:hover{background:#47345d}
 @media(max-width:360px){.play-hero-actions > a,.play-options .play-guide-actions>a,.play-tournament-actions>a{padding-inline:.32rem;gap:.28rem}
  .play-hero-actions svg,.play-options .play-guide-actions svg,.play-tournament-actions svg,.play-guide-tabs svg{width:14px;height:14px}}
+
+.play-library-links{display:flex;flex-wrap:wrap;gap:.15rem .8rem;align-items:center}
+.play-library-links > a{min-height:44px}

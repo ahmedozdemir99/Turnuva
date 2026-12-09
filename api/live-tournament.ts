@@ -3,7 +3,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { cookieHeader, createTeacherCookie, hasTeacherSession, matchesTeacherSecret, teacherConfigured } from '../server/teacherSession.ts';
 import { neon } from '@neondatabase/serverless';
 import { isBoardGame, type Action } from '../src/games/boardGames.ts';
-import { createStudentRoom, createTeacherRoom, joinStudentRoom, parseStudentLabel, LIVE_GAMES, LiveError, mutateLive, projectLive, projectPublicFixture, projectRememberedStudentFixture, requiresTeacherSession, type FixtureDirectoryRow, type LiveMutation, type LiveState } from '../server/liveTournamentRules.ts';
+import { createStudentRoom, createTeacherRoom, joinStudentRoom, parseStudentLabel, LIVE_GAMES, LiveError, mutateLive, projectChessArchive, projectLive, projectPublicFixture, projectRememberedStudentFixture, requiresTeacherSession, type FixtureDirectoryRow, type LiveMutation, type LiveState } from '../server/liveTournamentRules.ts';
 
 import { normalizeStudentFixtureIds, PUBLIC_FIXTURE_LIMIT } from '../src/live/publicFixtures.ts';
 
@@ -188,6 +188,15 @@ export default async function handler(req: Request, res: ServerResponse) {
     if(data.token!==undefined && (typeof data.token!=='string'||!capability.test(data.token)))return send(res,403,{error:'Bu bağlantının yetkisi geçersiz.'});
     const token=typeof data.token==='string'?data.token:undefined;
     await schema();
+    if(data.kind==='archive-match'){
+      if(!token)return send(res,403,{error:'Maç notasyonu için oyuncu veya öğretmen bağlantısı gerekli.'});
+      if(typeof data.matchId!=='string'||!/^r[0-9]{1,2}m[0-9]{1,2}$/.test(data.matchId))
+        return send(res,400,{error:'Maç bağlantısı geçersiz.'});
+      const [result]=await db`SELECT state FROM oyun_kulubu_rooms_v2 WHERE id=${data.id} AND expires_at>now()` as Row[];
+      if(!result)return send(res,404,{error:'Turnuva bulunamadı veya bağlantının süresi doldu.'});
+      if(requiresTeacherSession(result.state,token)&&!teacher)return teacherRequired();
+      return send(res,200,projectChessArchive(result.state,data.matchId,token));
+    }
     if(data.kind==='read'){
       const [result]=await db`SELECT state FROM oyun_kulubu_rooms_v2 WHERE id=${data.id} AND expires_at>now()` as Row[];
       if(result&&requiresTeacherSession(result.state,token)&&!teacher)return teacherRequired();

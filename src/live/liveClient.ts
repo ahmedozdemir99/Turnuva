@@ -9,6 +9,8 @@ export type LiveView = {
 };
 type RoomResult = {view:LiveView;token:string};
 type ViewResult = {view:LiveView};
+type ArchiveRequest = {kind:'archive-match';id:string;token:string;matchId:string};
+type ArchiveResult = {pgn:string;plies:number;decision:number};
 type Availability = {enabled:boolean;games?:BoardGame[]};
 type TeacherRequest = {kind:'teacher-session'|'teacher-logout'}|{kind:'teacher-login';code:string};
 type TeacherResult = {authorized:boolean};
@@ -24,11 +26,12 @@ type ViewRequest = {kind:'read'|'start'|'cancel'|'prepare'|'reopen'|'reshuffle';
 export class LiveRequestError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
 }
+export function liveRequest(input: ArchiveRequest, signal?:AbortSignal): Promise<ArchiveResult>;
 export function liveRequest(input: TeacherRequest, signal?:AbortSignal): Promise<TeacherResult>;
 export function liveRequest(input: AvailabilityRequest, signal?:AbortSignal): Promise<Availability>;
 export function liveRequest(input: RoomRequest, signal?:AbortSignal): Promise<RoomResult>;
 export function liveRequest(input: ViewRequest, signal?:AbortSignal): Promise<ViewResult>;
-export async function liveRequest(input: AvailabilityRequest|RoomRequest|ViewRequest|TeacherRequest, signal?:AbortSignal):Promise<Availability|RoomResult|ViewResult|TeacherResult>{
+export async function liveRequest(input: AvailabilityRequest|RoomRequest|ViewRequest|TeacherRequest|ArchiveRequest, signal?:AbortSignal):Promise<Availability|RoomResult|ViewResult|TeacherResult|ArchiveResult>{
   const response = await fetch('/api/live-tournament', {method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify(input), cache:'no-store', signal, credentials:'same-origin'});
   if (!response.headers.get('Content-Type')?.includes('application/json')) {

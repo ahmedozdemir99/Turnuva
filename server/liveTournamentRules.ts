@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { boardTitles, chessOutcome, gamePosition, isBoardGame, validTurn } from '../src/games/boardGames.ts';
 import type { Action, BoardGame, Outcome, Player } from '../src/games/boardGames.ts';
+import { archiveChessPgn } from '../src/games/chess/archiveNotation.ts';
 import { isPublicFixture, type PublicFixture } from '../src/live/publicFixtures.ts';
 
 export const LIVE_GAMES = Object.freeze(Object.keys(boardTitles) as BoardGame[]);
@@ -248,6 +249,19 @@ export function projectLive(state: LiveState, token?: string): LiveView {
     ...(roster && {roster}),
     ...(next && { playing: { id: next.id, side: sameSeat(next, identity.player!)!, moves: [...next.moves], revision: next.moves.length, turn: next.turn } }),
   };
+}
+
+/** Return a chess score sheet only to a participant in this match or its teacher organizer. */
+export function projectChessArchive(state:LiveState,matchId:string,token?:string){
+  const identity=identify(state,token);
+  const match=state.matches.find(m=>m.id===matchId);
+  if(!match||state.game!=='chess'||match.status!=='done'||match.winner===undefined)
+    throw new LiveError(404,'Tamamlanmış satranç maçı bulunamadı.');
+  if(!(state.studentRoom?.teacher&&identity.role==='host') &&
+    (identity.player===undefined||!match.players.includes(identity.player)))
+    throw new LiveError(403,'Notasyon yalnızca oyuncular ve düzenleyen öğretmen için açık.');
+  const side:Outcome=match.winner===null?'draw':match.winner===match.players[0]?0:1;
+  return {pgn:archiveChessPgn(match.moves,side),plies:match.moves.length,decision:match.teacherDecision??0};
 }
 
 function beginRound(state: LiveState, round: number) {

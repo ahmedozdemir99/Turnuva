@@ -1,6 +1,8 @@
+import { saveGameArchive } from './gameArchive';
+import type { GameResult } from '../classroom/protocol';
 import { recordClubProgress } from './clubProgress';
 import { useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CirclePlay, Gamepad2, Grid2X2, LockKeyhole, Puzzle, Sparkles, Trophy, CalendarDays } from 'lucide-react';
+import { Archive, ArrowDown, ArrowLeft, ArrowRight, BookOpen, CirclePlay, Gamepad2, Grid2X2, LockKeyhole, Puzzle, Sparkles, Trophy, CalendarDays } from 'lucide-react';
 import { GAMES } from '../constants/games';
 import { GameThumbnail } from '../components/GameThumbnail';
 import { InstallButton } from '../components/InstallButton';
@@ -16,6 +18,10 @@ type Filter = 'all'|'board'|'puzzle';
 const filters = [{id:'all', label:'Tümü'}, {id:'board', label:'Masa Oyunları'}, {id:'puzzle', label:'Bulmacalar'}] as const;
 const isPuzzle = (id:string) => !isBoardGame(id);
 const brand = '/icons/oyun-kulubu.svg';
+function savePuzzleResult(result:GameResult){
+  recordClubProgress(result);
+  saveGameArchive(result);
+}
 
 export function PlayClub(){
   const params=new URLSearchParams(location.search);
@@ -61,7 +67,7 @@ export function PlayClub(){
       </section>
       <section className="play-library" id="oyunlar" aria-labelledby="library-title">
         <div className="play-section-title">
-          <div><p className="play-kicker">KULÜP KOLEKSİYONU · {gameCatalog.length} OYNANABİLİR OYUN</p><h2 id="library-title">Oyunlar ve bulmacalar</h2><a className="play-guide-entry" href={clubGuideUrl('satranc')}><BookOpen size={16} aria-hidden="true"/> Tüm rehberler ve videolar</a></div>
+          <div><p className="play-kicker">KULÜP KOLEKSİYONU · {gameCatalog.length} OYNANABİLİR OYUN</p><h2 id="library-title">Oyunlar ve bulmacalar</h2><div className="play-library-links"><a className="play-guide-entry" href={clubGuideUrl('satranc')}><BookOpen size={16} aria-hidden="true"/> Tüm rehberler ve videolar</a><a className="play-guide-entry" href="/?arsiv=1"><Archive size={16} aria-hidden="true"/> Oyun Arşivi</a></div></div>
           <div className="play-filters" role="group" aria-label="Oyun kategorileri">
             {filters.map(f=><button type="button" key={f.id} onClick={()=>setFilter(f.id)} aria-pressed={filter===f.id}>{f.label}</button>)}
           </div>
@@ -97,8 +103,8 @@ export function PlayClub(){
           <label><span>Zorluk</span><select value={difficulty} onChange={e=>setDifficulty(e.target.value as Difficulty)} aria-label="Zorluk"><option value="easy">Kolay</option><option value="normal">Orta</option><option value="hard">Zor</option></select></label>
         </div>
         {isBoardGame(entry.id)? <BoardDesk key={entry.id} selectedGame={entry.id} invitation="" difficulty={difficulty} onlineAllowed={false} chessSettings={settings} onResult={recordClubProgress}/>
-            : entry.id==='rebus'?<RebusDesk key={difficulty} difficulty={difficulty} onResult={recordClubProgress}/>
-              : <PuzzleDesk key={entry.id+difficulty} kind={entry.id} difficulty={difficulty} onResult={recordClubProgress}/>}
+            : entry.id==='rebus'?<RebusDesk key={difficulty} difficulty={difficulty} onResult={savePuzzleResult}/>
+              : <PuzzleDesk key={entry.id+difficulty} kind={entry.id} difficulty={difficulty} onResult={savePuzzleResult}/>}
       </section>
     </main>}
     <footer className="play-footer">Oyun Kulübü <span>Reklamsız · Üyeliksiz</span></footer>

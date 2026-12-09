@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Clipboard, Gamepad2, LockKeyhole, Play, Radio, Trophy } from 'lucide-react';
+import { useLiveMatchArchive } from './useLiveMatchArchive';
 import { TeacherTournamentTools } from './TeacherTournamentTools';
 import { TournamentProgress } from './TournamentProgress';
 import { recordClubProgress } from '../games/clubProgress';
@@ -48,6 +49,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
   const [identity,setIdentity]=useState<StudentIdentity>({name:'',classroom:''});
   const [code,setCode]=useState(()=>new URLSearchParams(location.search).get('katil')??'');
   const [view,setView]=useState<LiveView>();
+  useLiveMatchArchive(view,token);
   const [busy,setBusy]=useState(false);
   const busyRef=useRef(false);
   const operationVersion=useRef(0);

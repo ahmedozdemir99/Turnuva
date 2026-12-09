@@ -1,3 +1,5 @@
+import { saveGameArchive } from './gameArchive';
+import { archiveChessPgn } from './chess/archiveNotation';
 import { FullScreenPlay } from './FullScreenPlay';
 import './mangalaBoard.css';
 import { GameNotice } from './GameNotice';
@@ -298,12 +300,21 @@ export function BoardDesk({
       putClubGame({id:room?'online-'+room.code:soloId,pgn,date:new Date().toISOString(),
         label:mode==='local'?'Aynı cihaz':mode==='online'?'Çevrimiçi':'Bilgisayar · '+difficultyNames[difficulty],
         result:finished?(result==='draw'?'Berabere':result===0?'Beyaz kazandı':'Siyah kazandı'):'İnceleme için kaydedildi',plies:moves.length});
-      if(!finished)setSavedStatus('Maç geçmişine kaydedildi.');
+      if(!finished){
+        if(import.meta.env.MODE==='vercel')saveGameArchive({id:room?'online-'+room.code:soloId,game:'chess',mode,outcome:'unfinished',pgn});
+        setSavedStatus('Maç geçmişine kaydedildi.');
+      }
     }catch{if(!finished)setSavedStatus('Tarayıcıya kaydedilemedi. PGN dosyasını indirebilirsin.');}
   }
   useEffect(()=>{
-    if(!tournamentMatch&&chess&&moves.length&&result!==null&&(mode!=='online'||room?.ready))saveChess(chess.pgn(),true);
-  },[chess,result,mode,room?.ready,soloId]);
+    if(tournamentMatch||result===null||(mode==='online'&&!room?.ready))return;
+    const matchId=room?'online-'+room.code:soloId;
+    const outcome=result==='draw'?'draw':mode!=='local'?(result===side?'win':'loss'):
+      game==='chess'?(result===0?'white':'black'):(result===0?'blue':'burgundy');
+    const pgn=chess?archiveChessPgn(moves,result):undefined;
+    if(import.meta.env.MODE==='vercel')saveGameArchive({id:matchId,game,mode,outcome,pgn});
+    if(pgn)saveChess(pgn,true);
+  },[chess,result,mode,room?.ready,room?.code,soloId,moves,side,game,tournamentMatch]);
 
   function applyLocalMove(action: Action, expected: Action[], player: Player) {
     const at = performance.now();
