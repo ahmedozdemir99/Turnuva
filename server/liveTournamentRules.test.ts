@@ -157,6 +157,7 @@ test('teacher organizer is not a player, controls a visible preview and starts o
   const room=createTeacherRoom('chess',4);
   assert.equal(projectLive(room.state,room.token).role,'host');
   assert.equal(projectLive(room.state,room.token).player,undefined);
+  assert.match(projectLive(room.state,room.token).inviteCode ?? '', /^[0-9]{4}$/);
   assert.equal(projectLive(room.state).playerCount,0);
   assert.equal(projectLive(room.state).inviteCode,undefined);
   const first=joinStudentRoom(room.state);
@@ -166,6 +167,7 @@ test('teacher organizer is not a player, controls a visible preview and starts o
   assert.throws(()=>mutateLive(second.state,{kind:'start',token:room.token}),/Önce fikstürü/);
   const prepared=mutateLive(second.state,{kind:'prepare',token:room.token});
   assert.equal(projectLive(prepared,first.token).prepared,true);
+  assert.equal(projectLive(prepared,room.token).inviteCode,undefined);
   assert.equal(projectLive(prepared).matches[0].status,'pending');
   assert.throws(()=>joinStudentRoom(prepared),/Katılım kapandı/);
   const reopened=mutateLive(prepared,{kind:'reopen',token:room.token});

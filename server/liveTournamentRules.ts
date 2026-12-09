@@ -181,7 +181,7 @@ export function projectLive(state: LiveState, token?: string): LiveView {
     playerCount: state.playerHashes.length,
     ...(state.studentRoom && {capacity:state.studentRoom.capacity,joinUntil:state.studentRoom.joinUntil}),
     ...(state.studentRoom?.teacher && {teacherRoom:true,prepared:!!state.studentRoom.prepared}),
-    ...(state.studentRoom && !state.studentRoom.teacher && identity.role==='host' && {inviteCode:state.studentRoom.inviteCode}),
+    ...(state.studentRoom && state.status==='waiting' && !state.studentRoom.prepared && identity.role==='host' && {inviteCode:state.studentRoom.inviteCode}),
     round: state.round,
     matches: state.matches.map(m => ({
       id: m.id, round: m.round, players: [...m.players], status: m.status,
