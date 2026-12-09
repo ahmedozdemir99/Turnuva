@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   BarChart3,
@@ -32,6 +32,7 @@ import {
 
 import { getAuthHeaders } from './classroom/client';
 import { GameHall } from './games/GameHall';
+import './tournamentBrand.css';
 
 type WorkspaceTab = 'overview' | 'fixture' | 'standings' | 'archive' | 'games';
 
@@ -253,28 +254,58 @@ export default function App() {
 
   const navItems: { id: WorkspaceTab; label: string; icon: typeof LayoutGrid; tone: string }[] = [
     { id: 'overview', label: 'Turnuvalar', icon: LayoutGrid, tone: 'violet' },
-    { id: 'games', label: 'Oyun Salonu', icon: Gamepad2, tone: 'teal' },
+    { id: 'games', label: STATIC_CLUB ? 'Oyunlara Dön' : 'Oyun Salonu', icon: Gamepad2, tone: 'teal' },
     { id: 'fixture', label: 'Fikstür ve Maçlar', icon: GitBranch, tone: 'indigo' },
-    { id: 'standings', label: 'Canlı Puan Tablosu', icon: BarChart3, tone: 'orange' },
+    { id: 'standings', label: STATIC_CLUB ? 'Puan Durumu' : 'Canlı Puan Tablosu', icon: BarChart3, tone: 'orange' },
     { id: 'archive', label: 'Oyuncu Arşivi', icon: Users, tone: 'pink' },
   ];
 
   const currentTabTitle =
     navItems.find((item) => item.id === activeTab)?.label ?? 'Turnuvalar';
 
+  const drawerRef = useRef<HTMLElement>(null);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const menuClose = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const priorOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const wide = window.matchMedia('(min-width: 1024px)');
+    if (wide.matches) { setMobileMenuOpen(false); document.body.style.overflow = priorOverflow; return; }
+    menuClose.current?.focus();
+    const onWide = () => { if (wide.matches) setMobileMenuOpen(false); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); setMobileMenuOpen(false); return; }
+      if (event.key !== 'Tab') return;
+      const controls = [...(drawerRef.current?.querySelectorAll<HTMLElement>('button:not([disabled]),a[href]') ?? [])];
+      const first = controls[0], last = controls.at(-1);
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    wide.addEventListener('change', onWide);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      wide.removeEventListener('change', onWide);
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = priorOverflow;
+      if (!wide.matches) menuTrigger.current?.focus({preventScroll:true});
+    };
+  }, [mobileMenuOpen]);
+
   const renderSidebarContent = () => (
     <div className="flex flex-col h-full">
-      <div className="px-5 h-16 flex items-center border-b border-indigo-200/65 shrink-0">
+      <div className="tournament-brand-row px-5 h-16 flex items-center border-b border-indigo-200/65 shrink-0">
         <button
           type="button"
           onClick={() => {
             setActiveTab('overview');
             setMobileMenuOpen(false);
           }}
-          className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-indigo-950 font-display whitespace-nowrap cursor-pointer"
+          className="tournament-brand flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-indigo-950 font-display whitespace-nowrap cursor-pointer"
         >
-          <img src="/icons/matris-favicon.png" width="34" height="34" className="rounded-lg" alt="" />
-          Yap Hamleni
+          <img src={STATIC_CLUB ? "/icons/oyun-kulubu.svg" : "/icons/matris-favicon.png"} width="36" height="36" className="rounded-lg" alt="" />
+          <span>{STATIC_CLUB ? "Oyun Kulübü" : "Yap Hamleni"}{STATIC_CLUB && <small>Turnuva Merkezi</small>}</span>
         </button>
       </div>
 
@@ -285,6 +316,12 @@ export default function App() {
           const isDisabled =
             (item.id === 'fixture' || item.id === 'standings') && !activeTournament;
 
+          if (STATIC_CLUB && item.id === 'games') return (
+            <a key={item.id} className="tournament-nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm" href="/">
+              <span data-tone={item.tone} className="game-icon grid size-7 shrink-0 place-items-center rounded-lg"><Icon aria-hidden="true" className="size-4"/></span>
+              <span>{item.label}</span>
+            </a>
+          );
           return (
             <button
               key={item.id}
@@ -295,7 +332,7 @@ export default function App() {
                 setActiveTab(item.id);
                 setMobileMenuOpen(false);
               }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+              className={`tournament-nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                 isActive
                   ? 'brand-action shadow-sm'
                   : 'text-slate-700 hover:text-indigo-950 hover:bg-indigo-100'
@@ -310,7 +347,7 @@ export default function App() {
         })}
       </nav>
 
-      <div className="mt-4 px-3 flex-1 overflow-y-auto border-t border-slate-200 pt-4">
+      <div className="tournament-saved mt-4 px-3 flex-1 overflow-y-auto border-t border-slate-200 pt-4">
         <div className="px-2 text-xs font-semibold text-slate-500 mb-2">
           Kayıtlı Turnuvalar
         </div>
@@ -333,6 +370,7 @@ export default function App() {
                     }
                     setMobileMenuOpen(false);
                   }}
+                  data-tournament-current={selected}
                   className={`w-full text-left px-3 py-2 rounded-lg transition-colors cursor-pointer ${
                     selected
                       ? 'bg-blue-50 text-blue-900 border border-blue-200'
@@ -351,14 +389,14 @@ export default function App() {
         )}
       </div>
 
-      <div className="p-4 border-t border-slate-200 text-[11px] text-slate-500">
-        Okul ve Sınıf Zeka Oyunları Turnuva Sistemi
+      <div className="tournament-sidebar-footer p-4 border-t border-slate-200 text-[11px] text-slate-500">
+        {STATIC_CLUB ? 'Oyun Kulübü · Okul ve sınıf turnuvaları' : 'Okul ve Sınıf Zeka Oyunları Turnuva Sistemi'}
       </div>
     </div>
   );
 
   return (
-    <div className="zekalig-shell min-h-screen flex text-slate-900">
+    <div className={`zekalig-shell min-h-screen flex text-slate-900 ${STATIC_CLUB ? 'tournament-brand-shell' : ''}`}>
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 zekalig-sidebar border-r border-indigo-200/75 z-30">
         {renderSidebarContent()}
       </aside>
@@ -366,14 +404,15 @@ export default function App() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/50"
+            className="tournament-drawer-scrim fixed inset-0 bg-slate-900/50"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] zekalig-sidebar h-full border-r border-indigo-200 z-10">
+          <aside ref={drawerRef} role="dialog" aria-modal="true" aria-label="Turnuva menüsü" id="tournament-mobile-menu" className="tournament-drawer relative w-72 max-w-[85vw] zekalig-sidebar h-full border-r border-indigo-200 z-10">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
-              className="absolute top-4 right-4 p-1.5 text-slate-500 hover:text-slate-900 rounded-lg cursor-pointer"
+              ref={menuClose}
+              className="tournament-menu-close absolute top-4 right-4 p-1.5 text-slate-500 hover:text-slate-900 rounded-lg cursor-pointer"
               aria-label="Menüyü kapat"
             >
               <X className="w-5 h-5" />
@@ -383,18 +422,21 @@ export default function App() {
         </div>
       )}
 
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <div inert={mobileMenuOpen} className="flex-1 lg:pl-64 flex flex-col min-w-0">
         <header className="zekalig-topbar sticky top-0 z-20 grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 border-b border-indigo-200/60 px-4 py-2 sm:px-6 lg:flex lg:gap-4">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
+            ref={menuTrigger}
+            aria-expanded={mobileMenuOpen}
+            aria-controls={mobileMenuOpen ? 'tournament-mobile-menu' : undefined}
             className="-ml-2 grid size-11 place-items-center rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer lg:hidden"
             aria-label="Menüyü aç"
           >
             <Menu className="w-5 h-5" />
           </button>
 
-          <span className="min-w-0 text-sm font-semibold text-indigo-800 [overflow-wrap:anywhere] lg:shrink-0">
+          <span className="tournament-toolbar-title min-w-0 text-sm font-semibold text-indigo-800 [overflow-wrap:anywhere] lg:shrink-0">
             {currentTabTitle}
           </span>
 
@@ -421,7 +463,7 @@ export default function App() {
         </header>
 
         {activeTab !== 'games' && (
-          <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 bg-indigo-50/80 px-4 py-2 sm:px-6">
+          <div className="tournament-device-note no-print flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 bg-indigo-50/80 px-4 py-2 sm:px-6">
             {DEVICE_STORAGE && <p className="text-xs text-slate-600">Turnuva yönetimi ve isimler bu tarayıcıda saklanır; ortak hesap veya otomatik eşitleme yoktur.</p>}
             {STATIC_CLUB ? <a href="/" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-indigo-200 bg-white px-3 text-sm font-bold text-indigo-950"><Gamepad2 aria-hidden="true" size={16}/> Oyun Kulübüne Dön</a> : <button type="button" onClick={() => setActiveTab('games')}
               className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-sky-300 bg-sky-100 px-3.5 py-2 text-sm font-semibold leading-none text-sky-950 hover:bg-sky-200 cursor-pointer transition-colors">
