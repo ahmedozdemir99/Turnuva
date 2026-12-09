@@ -108,3 +108,24 @@
 
 .screen-play-feedback{position:absolute;z-index:13;inset:max(.27rem,env(safe-area-inset-top)) auto auto max(.55rem,env(safe-area-inset-left));max-width:min(25rem,calc(100% - max(4rem,calc(env(safe-area-inset-right) + 3.4rem))));pointer-events:none}
 .screen-play[data-board-only][data-screen-mode] .screen-play-feedback .game-notice-text{padding-block:.22rem}
+
+.club-keypad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem;max-width:34rem}
+.club-keypad[data-keys="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.club-keypad[data-keys="7"],.club-keypad[data-keys="8"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.club-keypad[data-keys="9"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.club-keypad > button,.club-puzzle-actions > button{width:100%;min-width:0;min-height:44px;justify-content:center}
+.club-keypad > button{padding-inline:.15rem}
+.club-puzzle-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;max-width:34rem}
+.puzzle-actions.club-puzzle-actions > button:first-child{grid-column:1/-1}
+.club-puzzle-actions > button{white-space:normal;text-align:center}
+.club-puzzle-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem;align-items:stretch}
+.club-puzzle-form > input{min-width:0;min-height:44px}
+.club-puzzle-form > button{min-height:44px}
+
+.board-mode-actions,.chess-desk-actions,.path-play-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;align-items:stretch;min-width:0}
+:is(.board-mode-actions,.chess-desk-actions,.path-play-actions)>button{width:100%;min-width:0;min-height:44px;white-space:normal;text-align:center}
+.board-mode-actions>button:last-child:nth-child(odd),.chess-desk-actions>button:last-child:nth-child(odd){grid-column:1/-1}
+.chess-desk-actions>button:last-child span{display:inline}
+@media(min-width:700px){.board-mode-actions{max-width:38rem}.chess-desk-actions{grid-template-columns:repeat(auto-fit,minmax(6.25rem,1fr));max-width:43rem}
+ .chess-desk-actions>button:last-child:nth-child(odd){grid-column:auto}}
+@media(orientation:landscape) and (max-height:500px){.screen-play[data-play-only]:is(:fullscreen,[data-screen-mode]) .path-play-actions{grid-template-columns:minmax(0,1fr)}}

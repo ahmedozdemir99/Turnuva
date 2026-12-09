@@ -73,3 +73,11 @@
  .club-study-layout{grid-template-columns:minmax(0,1fr) minmax(0,.7fr)}
 }
 @media(max-width:375px){.club-top-inner{padding:.6rem .55rem}.club-brand img{width:38px;height:38px}.club-brand small{font-size:.52rem}.club-other{font-size:.68rem;gap:.15rem}.club-install button{padding:.4rem .5rem;font-size:.72rem}.club-install button svg{width:14px}.club-nav-item{gap:.23rem}.club-nav-item svg{width:13px;height:13px}}
+
+.club-inline-actions.club-even-actions,.club-inline-actions.club-even-options{display:grid;max-width:32rem;min-width:0;gap:.5rem;align-items:stretch}
+.club-inline-actions.club-even-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.club-inline-actions.club-even-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+.club-even-actions > :only-child{grid-column:1/-1}
+:is(.club-even-actions,.club-even-options) > .club-action{width:100%;min-width:0;min-height:44px;justify-content:center;text-align:center;white-space:normal}
+.club-even-actions .club-action svg{flex:none}
+@media(max-width:390px){:is(.club-even-actions,.club-even-options) > .club-action{padding-inline:.32rem}}

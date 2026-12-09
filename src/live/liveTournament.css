@@ -51,3 +51,15 @@
 .live-podium ul { padding: 0; list-style: none; margin: .3rem 0 0; }
 .live-podium ul li { display: flex; flex-wrap: wrap; gap: .1rem .5rem; justify-content: space-between; overflow-wrap: anywhere; }
 .live-podium ul li span:last-child { white-space: nowrap; }
+
+.live-actions > :is(button,a),.live-form > button{min-height:44px;min-width:0;white-space:normal;text-align:center;justify-content:center}
+.teacher-session-bar > :is(button,a){min-height:44px;justify-content:center;text-align:center;white-space:normal}
+@media(max-width:560px){
+ .live-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ .live-actions > :is(button,a){width:100%;overflow-wrap:anywhere}
+ .live-actions > :last-child:nth-child(odd){grid-column:1/-1}
+ .live-form > button,.teacher-login > .play-quiet{width:100%}
+ .teacher-session-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+ .teacher-session-bar > :is(button,a){width:100%;font-size:.73rem;padding:.15rem}
+ .teacher-session-bar > .game-notice-region{grid-column:1/-1}
+}

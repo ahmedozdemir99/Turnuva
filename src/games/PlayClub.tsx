@@ -41,8 +41,10 @@ export function PlayClub(){
           <p className="play-kicker"><Sparkles size={16} aria-hidden="true"/> STRATEJİ · ZEKA · EĞLENCE</p>
           <h1>Her oyunda<br/>yeni bir <em>hamle.</em></h1>
           <p>Arkadaşınla aynı ekranda oyna, bilgisayara meydan oku ya da bir bulmaca çöz.</p>
-          <a className="play-primary" href="#oyunlar">Oyunları Keşfet <ArrowDown size={16} aria-hidden="true"/></a>
-          <a className="play-quiet play-progress-entry" href="/?gelisim=1"><Trophy size={16} aria-hidden="true"/> Rozetler ve Gelişim</a>
+          <div className="play-hero-actions" aria-label="Kulüp kısayolları">
+            <a className="play-primary" href="#oyunlar"><ArrowDown size={16} aria-hidden="true"/><span>Oyunları Keşfet</span></a>
+            <a className="play-quiet" href="/?gelisim=1"><Trophy size={16} aria-hidden="true"/><span>Rozetler ve Gelişim</span></a>
+          </div>
         </div>
         <div className="play-hero-art" aria-hidden="true"><div className="play-mosaic"><Grid2X2/><Puzzle/><Gamepad2/><Sparkles/></div></div>
       </section>

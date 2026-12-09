@@ -99,7 +99,7 @@ export function ChessClub({ invitation='', onlineAllowed=import.meta.env.MODE!==
               <span className="club-hero-tag"><Medal size={15} aria-hidden="true"/> SATRANÇ KULÜBÜ</span>
               <h1>Tahta hazır.<br/><em>Hamle sende.</em></h1>
               <p>Bilgisayarla çalış, bir arkadaşınla aynı tahtayı paylaş ya da bir taktik dene.</p>
-              <div className="club-inline-actions"><button type="button" className="club-action club-gold-action" onClick={()=>document.getElementById('club-match')?.scrollIntoView({block:'start'})}>Oyun Kur <ArrowRight aria-hidden="true" size={16}/></button>
+              <div className="club-inline-actions club-even-actions"><button type="button" className="club-action club-gold-action" onClick={()=>document.getElementById('club-match')?.scrollIntoView({block:'start'})}>Oyun Kur <ArrowRight aria-hidden="true" size={16}/></button>
                 <button type="button" className="club-action club-glass" onClick={()=>choose('puzzles')}>Günün Bulmacası</button></div>
             </div>
             <div className="club-hero-art" aria-hidden="true"><div className="club-art-grid"/><img src="/icons/turnuva-chess.svg" alt="" width="268" height="268"/></div>
@@ -122,13 +122,13 @@ export function ChessClub({ invitation='', onlineAllowed=import.meta.env.MODE!==
               {!onlineAllowed&&<button type="button" className="club-action" aria-expanded={onlineHint} onClick={()=>setOnlineHint(x=>!x)}><Gamepad2 size={17} aria-hidden="true"/>Çevrimiçi Durumu</button>}
             </div>
             {onlineHint&&!onlineAllowed&&<p className="club-feedback">Bu yayında çevrimiçi oda sunucusu bağlı değil. Bilgisayara karşı veya aynı cihazda iki kişi oynayabilirsin.</p>}
-            {opponent==='solo'&&<div className="space-y-2"><p className="club-field-title">Rakip seviyesi</p><div className="club-inline-actions">
+            {opponent==='solo'&&<div className="space-y-2"><p className="club-field-title">Rakip seviyesi</p><div className="club-inline-actions club-even-options">
               {(Object.entries(levels) as [Difficulty,typeof levels.easy][]).map(([id,item])=><button key={id} type="button" className="club-action" aria-pressed={difficulty===id} onClick={()=>setDifficulty(id)}>{item.label}</button>)}
             </div><p className="club-subtext">{levels[difficulty].hint}</p></div>}
-            <div className="space-y-2"><p className="club-field-title">Süre</p><div className="club-inline-actions">
+            <div className="space-y-2"><p className="club-field-title">Süre</p><div className="club-inline-actions club-even-options">
               {presets.map(id=><button key={id} type="button" className="club-action" onClick={()=>setTiming(id)} aria-pressed={timing===id}>{chessTimeControls[id].label}</button>)}
             </div></div>
-            <div className="club-inline-actions"><button type="button" className="club-action club-gold-action" onClick={launch}><Swords size={17} aria-hidden="true"/>{session?'Yeni Oyun Başlat':'Oyunu Başlat'}</button>
+            <div className="club-inline-actions club-even-actions"><button type="button" className="club-action club-gold-action" onClick={launch}><Swords size={17} aria-hidden="true"/>{session?'Yeni Oyun Başlat':'Oyunu Başlat'}</button>
             {session&&<button type="button" className="club-action" onClick={()=>document.getElementById('club-board')?.scrollIntoView({block:'start'})}>Açık Oyuna Dön</button>}</div>
           </section>
           {session&&<section id="club-board" className="club-light-panel club-board">

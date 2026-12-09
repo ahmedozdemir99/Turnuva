@@ -521,7 +521,7 @@ export function BoardDesk({
     >
       <div className="space-y-2.5">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          {!tournamentMatch && <div className={`grid gap-2 sm:flex sm:flex-wrap sm:items-center ${mode === 'solo' && !chess ? 'grid-cols-2' : 'grid-cols-2'}`}>
+          {!tournamentMatch && <div className="board-mode-actions">
             <button type="button" aria-pressed={mode === 'solo'} className={`${mode === 'solo' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('solo')}>
               Bilgisayara karşı
             </button>
@@ -535,7 +535,7 @@ export function BoardDesk({
           </div>}
 
           {chess && (
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <div className="chess-desk-actions">
               {mode !== 'online' && (
                 <>
                   <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={() => reset()}>
@@ -834,7 +834,7 @@ export function BoardDesk({
                 return (
                   <>
                     {game === 'path' && (
-                      <div className="path-play-actions flex flex-wrap items-center gap-2">
+                      <div className="path-play-actions">
                         <button type="button" className={!placingWall ? primaryButton : secondaryButton} onClick={() => setBarrier(false)}>Piyonu oynat</button>
                         <button
                           type="button"

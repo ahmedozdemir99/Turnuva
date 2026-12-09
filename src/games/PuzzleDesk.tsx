@@ -121,11 +121,11 @@ export function PuzzleDesk({ kind, difficulty, onResult }: { kind: PuzzleKind; d
           })}
         </div>
         <div className="puzzle-controls grid min-w-0 content-start gap-4">
-          <div className="puzzle-keypad grid grid-cols-[repeat(auto-fit,minmax(2.75rem,1fr))] gap-1.5 sm:flex sm:flex-wrap sm:items-center" role="group" aria-label="Sayı tuşları">
+          <div className="puzzle-keypad club-keypad" data-keys={stocks.length+1} role="group" aria-label="Sayı tuşları">
             {stocks.map((n) => <button type="button" key={n} className={`${secondaryButton} w-full px-2.5 sm:w-auto sm:min-w-10`} onClick={() => enter(n)} disabled={complete}>{n}</button>)}
             <button type="button" className={`${secondaryButton} w-full px-3 sm:w-auto sm:min-w-10`} disabled={complete} onClick={() => enter(0)}>Sil</button>
           </div>
-          <div className="puzzle-actions grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <div className="puzzle-actions club-puzzle-actions">
             <button type="button" className={`${primaryButton} col-span-2 w-full sm:col-span-1 sm:w-auto`} disabled={complete} onClick={() => {
               setChecked(true);
               const invalid = values.some((v, i) => v && !validCell(puzzle, values, i));
@@ -176,7 +176,7 @@ export function RebusDesk({ difficulty, onResult }: { difficulty: Difficulty; on
           <p className="text-sm font-bold tabular-nums text-[#781e48]" aria-label={`Soru ${index + 1}, toplam ${bank.length}`}>
             {index + 1} / {bank.length}
           </p>
-          <form className="rebus-form flex flex-wrap items-center gap-2" onSubmit={(event) => {
+          <form className="rebus-form club-puzzle-form" onSubmit={(event) => {
             event.preventDefault();
             if (!answer.trim() || resolved) return;
             if (matchesRebusAnswer(item, answer)) resolve('solved');
@@ -186,7 +186,7 @@ export function RebusDesk({ difficulty, onResult }: { difficulty: Difficulty; on
               placeholder="Yanıtınız" className="min-h-10 min-w-32 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base" />
             <button className={primaryButton} disabled={!answer.trim() || resolved}>Kontrol et</button>
           </form>
-          <div className="rebus-actions grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <div className="rebus-actions club-puzzle-actions">
             <button className={`${secondaryButton} w-full sm:w-auto`} type="button" disabled={resolved || hintLevel >= 2}
               onClick={() => setHintLevel((current) => current + 1)} aria-controls="rebus-hints">
               {hintLevel === 0 ? 'İpucu 1' : 'İpucu 2'}
