@@ -187,3 +187,28 @@ test('teacher organizer is not a player, controls a visible preview and starts o
   assert.equal(observer.matches[0].status,'done');
   assert.equal(observer.playing,undefined);
 });
+
+test('teacher fixture shows real labels only to its organizer and confirmed players, never spectators', async()=>{
+  const {createTeacherRoom,joinStudentRoom,mutateLive,projectLive,parseStudentLabel}=await import('./liveTournamentRules.ts');
+  const room=createTeacherRoom('chess',4);
+  assert.throws(()=>parseStudentLabel('<a>', '8A'),/Öğrenci adını/);
+  assert.throws(()=>parseStudentLabel('Deniz', '51234'),/Sınıfı/);
+  const first=joinStudentRoom(room.state,Date.now(),parseStudentLabel(' Deniz ','8-a'));
+  const second=joinStudentRoom(first.state,Date.now(),parseStudentLabel('Mavi','7/B'));
+  const third=joinStudentRoom(second.state,Date.now(),parseStudentLabel('Örnek','6-C'));
+  assert.equal(projectLive(third.state).roster,undefined);
+  assert.equal(projectLive(third.state,first.token).roster?.[0].name,'Deniz');
+  assert.equal(projectLive(third.state,first.token).roster?.[1].name,undefined);
+  const host=projectLive(third.state,room.token);
+  const member=host.roster?.[2].member;
+  assert.throws(()=>mutateLive(third.state,{kind:'remove-player',token:first.token,member}),/oda sahibi/);
+  const removed=mutateLive(third.state,{kind:'remove-player',token:room.token,member});
+  assert.throws(()=>projectLive(removed,third.token),/geçersiz/);
+  const prepared=mutateLive(removed,{kind:'prepare',token:room.token});
+  const approved=projectLive(prepared,second.token).roster;
+  assert.equal(approved?.[0].classroom,'8-A');
+  assert.equal(approved?.[0].name,'Deniz');
+  assert.equal(approved?.[0].member,undefined);
+  assert.equal(projectLive(prepared).roster,undefined);
+  assert.doesNotMatch(JSON.stringify(projectLive(prepared)),/Deniz|Mavi|7\/B|8-A|Örnek/);
+});

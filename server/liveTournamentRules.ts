@@ -19,6 +19,7 @@ type MatchSummary = {
   winner?: number | null;
 };
 type StoredMatch = MatchSummary & { moves: Action[]; turn: Player };
+export type StudentLabel = {name:string;classroom:string};
 export type LiveState = {
   id: string;
   game: BoardGame;
@@ -26,6 +27,7 @@ export type LiveState = {
   hostHash: string;
   studentRoom?: { inviteCode: string; capacity: number; joinUntil: number; teacher?: boolean; prepared?: boolean };
   playerHashes: string[];
+  studentLabels?: (StudentLabel|null)[];
   status: TournamentStatus;
   round: number;
   matches: StoredMatch[];
@@ -42,14 +44,16 @@ export type LiveView = {
   joinUntil?: number;
   teacherRoom?: boolean;
   prepared?: boolean;
+  roster?: {player:number;name?:string;classroom?:string;member?:string}[];
   round: number;
   matches: MatchSummary[];
   standings: { player: number; played: number; points: number }[];
   playing?: { id: string; side: Player; moves: Action[]; revision: number; turn: Player };
 };
 type LiveMutation = {
-  kind: 'start' | 'move' | 'join' | 'cancel' | 'prepare' | 'reopen';
+  kind: 'start' | 'move' | 'join' | 'cancel' | 'prepare' | 'reopen' | 'remove-player';
   token: string;
+  member?: string;
   matchId?: string;
   revision?: number;
   move?: Action;
@@ -106,11 +110,21 @@ export function createLiveTournament(game: BoardGame, players: number, now = Dat
   return { state, hostToken, playerTokens };
 }
 
+export function parseStudentLabel(name:unknown,classroom:unknown):StudentLabel {
+  const clean=(input:unknown)=>typeof input==='string'&&input.length<=100?input.normalize('NFKC').trim().replace(/ +/g,' '):'';
+  const n=clean(name);
+  const c=clean(classroom).toLocaleUpperCase('tr-TR');
+  if(n.length<2||n.length>40||!/^\p{L}[\p{L}\p{M} .’'-]*$/u.test(n)) throw new LiveError(400,'Öğrenci adını gir. Soyad gerekmiyor.');
+  if(!/^(?:[1-9]|1[0-2])(?:[ .\/-]?[A-ZÇĞİÖŞÜ]{1,3})?$/u.test(c)) throw new LiveError(400,'Sınıfı 8-A gibi yaz.');
+  return {name:n,classroom:c};
+}
+
 /** Student room: the creator plays as seat 1; no administrator password is collected. */
-export function createStudentRoom(game: BoardGame, capacity: number, now = Date.now()) {
+export function createStudentRoom(game: BoardGame, capacity: number, now = Date.now(), label?: StudentLabel) {
   const { state, hostToken } = createLiveTournament(game, capacity, now);
   state.studentRoom = { inviteCode: randomInt(0,10000).toString().padStart(4,'0'), capacity, joinUntil: now + 30*60*1000 };
   state.playerHashes = [state.hostHash];
+  if(label)state.studentLabels=[label];
   state.matches = [];
   return { state, token: hostToken };
 }
@@ -122,13 +136,14 @@ export function createTeacherRoom(game: BoardGame, capacity:number, now=Date.now
   return room;
 }
 
-export function joinStudentRoom(state: LiveState, now=Date.now()) {
+export function joinStudentRoom(state: LiveState, now=Date.now(), label?: StudentLabel) {
   if (!state.studentRoom || state.status !== 'waiting') throw new LiveError(409, 'Oda başlamış veya kapanmış.');
   if (state.studentRoom.prepared) throw new LiveError(409, 'Katılım kapandı; fikstür hazırlandı.');
   if (now>=state.studentRoom.joinUntil) throw new LiveError(410, 'Davet kodunun süresi doldu. Yeni bir oda aç.');
   if (state.playerHashes.length >= state.studentRoom.capacity) throw new LiveError(409, 'Oda dolu.');
   const token = secret();
-  return {state:{...state,playerHashes:[...state.playerHashes,hash(token)]},token};
+  return {state:{...state,playerHashes:[...state.playerHashes,hash(token)],
+    ...(label||state.studentLabels ? {studentLabels:[...(state.studentLabels ?? state.playerHashes.map(()=>null)),label??null]} : {})},token};
 }
 
 function identify(state: LiveState, token?: string): Pick<LiveView, 'role' | 'player'> {
@@ -157,6 +172,10 @@ export function projectLive(state: LiveState, token?: string): LiveView {
   }
   standings.sort((a, b) => b.points - a.points || a.player - b.player);
   const next = identity.player === undefined ? undefined : state.matches.find(m => m.status === 'active' && m.players.includes(identity.player!));
+  const roster=identity.role==='viewer'?undefined:state.playerHashes.map((hash,i)=>{
+    const showName=identity.role==='host'||identity.player===i+1||state.round>0||state.studentRoom?.prepared;
+    return {player:i+1,...(showName&&state.studentLabels?.[i]||{}),...(identity.role==='host'&&{member:hash.slice(0,16)})};
+  });
   return {
     id: state.id, game: state.game, status: state.status, ...identity,
     playerCount: state.playerHashes.length,
@@ -169,6 +188,7 @@ export function projectLive(state: LiveState, token?: string): LiveView {
       ...(m.winner !== undefined && { winner: m.winner }),
     })),
     standings,
+    ...(roster && {roster}),
     ...(next && { playing: { id: next.id, side: sameSeat(next, identity.player!)!, moves: [...next.moves], revision: next.moves.length, turn: next.turn } }),
   };
 }
@@ -200,6 +220,18 @@ export function mutateLive(state: LiveState, input: LiveMutation): LiveState {
     if (identity.role !== 'player') throw new LiveError(403, 'Yalnızca oyuncu bağlantısı kullanılabilir.');
     if (state.status === 'cancelled') throw new LiveError(409, 'Turnuva iptal edildi.');
     return state;
+  }
+  if(input.kind==='remove-player'){
+    if(identity.role!=='host'||!state.studentRoom)throw new LiveError(403,'Yalnızca oda sahibi katılımcı çıkarabilir.');
+    if(state.status!=='waiting'||state.studentRoom.prepared)throw new LiveError(409,'Önce katılımı yeniden aç.');
+    if(typeof input.member!=='string'||!/^[a-f0-9]{16}$/.test(input.member))throw new LiveError(400,'Oyuncu bilgisi geçersiz.');
+    const pos=state.playerHashes.findIndex(h=>h.startsWith(input.member!));
+    if(pos<0)throw new LiveError(409,'Oyuncu zaten ayrılmış.');
+    if(state.playerHashes[pos]===state.hostHash)throw new LiveError(400,'Oda sahibi kendini çıkaramaz.');
+    const next=structuredClone(state);
+    next.playerHashes.splice(pos,1);
+    next.studentLabels?.splice(pos,1);
+    return next;
   }
   if (input.kind==='prepare'||input.kind==='reopen'){
     if(identity.role!=='host'||!state.studentRoom?.teacher)throw new LiveError(403,'Bu işlem yalnızca turnuvayı düzenleyene açık.');

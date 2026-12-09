@@ -26,3 +26,7 @@
 @media(max-width:630px){.live-room-forms{grid-template-columns:minmax(0,1fr)}}
 
 .live-teacher-form {width:100%;max-width:49rem}
+
+.live-privacy-note{font-size:.76rem;color:#654970;margin:0;line-height:1.4}
+.live-bouts li>span,.live-table th[scope=row]{overflow-wrap:anywhere;min-width:0}
+.live-bouts li small{margin-inline-start:.28rem;color:#665573;font-size:.7rem}

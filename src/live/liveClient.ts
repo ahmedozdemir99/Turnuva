@@ -2,7 +2,7 @@ import type { Action, BoardGame, Player } from '../games/boardGames';
 
 export type LiveView = {
   id: string; game: BoardGame; status: 'waiting'|'active'|'finished'|'cancelled';
-  role: 'host'|'player'|'viewer'; player?: number; playerCount: number; capacity?: number; inviteCode?: string; joinUntil?: number; teacherRoom?: boolean; prepared?: boolean; round: number;
+  role: 'host'|'player'|'viewer'; player?: number; playerCount: number; capacity?: number; inviteCode?: string; joinUntil?: number; teacherRoom?: boolean; prepared?: boolean; roster?: {player:number;name?:string;classroom?:string;member?:string}[]; round: number;
   matches: {id:string;round:number;players:[number,number];status:'pending'|'active'|'done';winner?:number|null}[];
   standings: {player:number;played:number;points:number}[];
   playing?: {id:string;side:Player;moves:Action[];revision:number;turn:Player};
@@ -11,8 +11,9 @@ type RoomResult = {view:LiveView;token:string};
 type ViewResult = {view:LiveView};
 type Availability = {enabled:boolean;games?:BoardGame[]};
 type AvailabilityRequest = {kind:'availability'};
-type RoomRequest = {kind:'create';game:BoardGame;players:number;mode?:'teacher'}|{kind:'join-room';code:string};
+type RoomRequest = {kind:'create';game:BoardGame;players:number;mode?:'teacher';name?:string;classroom?:string}|{kind:'join-room';code:string;name:string;classroom:string};
 type ViewRequest = {kind:'read'|'start'|'cancel'|'prepare'|'reopen';id:string;token?:string} |
+  {kind:'remove-player';id:string;token:string;member:string}|
   {kind:'move';id:string;token:string;matchId:string;revision:number;move:Action};
 
 export class LiveRequestError extends Error {
