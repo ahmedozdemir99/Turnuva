@@ -3,13 +3,15 @@ import { Send, Sparkles, X, Crown } from 'lucide-react';
 import { getGameLabel } from '../constants/games';
 import type { GameType } from '../types/tournament';
 
-const gameGuidesKnowledge: Record<string, { title: string; desc: string; steps: string[]; tips: string }> = {
+type KnowledgeEntry = { title: string; desc: string; steps: string[]; tips: string };
+
+const gameGuidesKnowledge: Record<string, KnowledgeEntry> = {
   satranc: {
     title: 'Satranç Kuralları ve Taktikler',
     desc: 'Rakip şahı mat etmek için taşlarınızı merkeze geliştirin, rok yapın ve şah güvenliğini sağlayın.',
     steps: [
       'Beyaz başlar. Taşları ve gideceği kareleri seçin; her taşın hareketi farklıdır (At L çizer, kale düz, fil çapraz, vezir her yöne gider).',
-      'Şah çekildiğinde tehdidi ortadan kaldırın. Kuralları sağlandığında rok yapabilirsiniz.',
+      'Şah çekildiğinde tehdidi ortadan kaldırın. Kuralları sağlandığında rok yapabilir veya geçerek alabilirsiniz.',
       'Piyon son sıraya ulaşınca vezir veya başka bir taşa terfi eder. Rakip şahın yasal kaçışı kalmayınca mat olur.',
     ],
     tips: 'Açılışta merkezi tutun, taşlarınızı erken oyuna sokun ve şahınızı rok ile güvene alın.',
@@ -28,9 +30,9 @@ const gameGuidesKnowledge: Record<string, { title: string; desc: string; steps: 
     title: 'Türk Daması Kuralları',
     desc: 'Rakip taşları alın veya hamle yapamaz duruma getirin.',
     steps: [
-      'Normal taşlar çapraz değil, düz hat boyunca (ileri, geri ve yana) birer kare gider.',
+      'Normal taşlar çapraz değil, düz hat boyunca (ileri ve yana) birer kare gider.',
       'Taş almak zorunludur. En çok taşı alabileceğiniz zincir hamleyi seçmelisiniz.',
-      'Son sıraya varan taş Dama olur. Dama boş hat boyunca dilediği kadar ilerleyebilir.',
+      'Son sıraya varan taş Dama olur. Dama boş hat boyunca ileri, geri ve yana dilediği kadar ilerleyebilir.',
     ],
     tips: 'Rakibin taş almasını zorlaştıracak şekilde taşlarınızı yan yana konumlandırın.',
   },
@@ -44,15 +46,35 @@ const gameGuidesKnowledge: Record<string, { title: string; desc: string; steps: 
     ],
     tips: 'Değirmen açıp kapatabileceğiniz çiftli tuzaklar kurmaya çalışın.',
   },
+  'doner-sira': {
+    title: 'Döner Sıra Kuralları',
+    desc: 'Satırlar kaydıktan sonra aynı renkte yatay, dikey veya çapraz beşli sıra kurun.',
+    steps: [
+      'Tahtadaki boş bir kareye taşınızı yerleştirin.',
+      'Taş koyduğunuz satır bir kare döner: Mavi sağa, bordo sola kaydırır ve uçtaki taş diğer uca geçer.',
+      'Tahta durduğunda aynı renkte beş taşlık sıra kuran kazanır. İki renk aynı anda beşli kurarsa oyun beraberlik olur.',
+    ],
+    tips: 'Taş koymadan önce satırdaki tüm taşların kaydıktan sonra hangi sütuna geçeceğini hesaplayın.',
+  },
+  'yol-yarisi': {
+    title: 'Yol Yarışı Kuralları',
+    desc: 'Engelleri akıllıca yerleştirerek piyonunuzu rakibin son sırasına ilk ulaştırın.',
+    steps: [
+      'Sıranız geldiğinde ya piyonunuzu komşu boş kareye ilerletin ya da tahtadaki boş bir kareye engel koyun.',
+      'Karşı piyon hemen önünüzdeyse arkasındaki açık kareye atlayabilirsiniz.',
+      'Altı engelinizi kullanırken her iki oyuncunun da hedef sıraya ulaşabileceği en az bir yolu mutlaka açık bırakın.',
+    ],
+    tips: 'Bir engelin sadece rakibin yolunu uzatmasına değil, kendi rotanızı tıkamamasına da dikkat edin.',
+  },
   nim: {
     title: 'Nim Oyunu Kuralları',
-    desc: 'Yığınlardaki taşları alarak son taşın hamlesini rakibe bırakın.',
+    desc: 'Yığınlardaki taşları alarak son taşı alma hamlesini kendinize bırakın.',
     steps: [
       'Başlangıçta 3, 5 ve 7 taşlık üç yığın bulunur.',
-      'Sıranda yalnızca bir yığın seç ve o yığından dilediğin kadar taş al.',
+      'Sıranda yalnızca bir yığın seç ve o yığından bir veya daha fazla taş al.',
       'Bütün yığınlardaki son taşı alan oyuncu oyunu kazanır.',
     ],
-    tips: 'Rakibe simetrik ve eşit iki yığın bırakırsanız onun hamlelerini kopyalayarak kazanabilirsiniz.',
+    tips: 'Rakibe simetrik ve eşit iki yığın bırakırsanız onun hamlelerini diğer yığında eşleyerek kazanabilirsiniz.',
   },
   reversi: {
     title: 'Reversi / Othello Kuralları',
@@ -109,7 +131,7 @@ const gameGuidesKnowledge: Record<string, { title: string; desc: string; steps: 
       'Her satır ve sütunda 1’den n’e kadar bina yükseklikleri birer kez kullanılır.',
       'Kenardaki sayılar, o yönden bakıldığında arkadakileri kapatan binalar dahil kaç bina göründüğünü belirtir.',
     ],
-    tips: 'En yüksek binayı (örneğin 4) ipucunun 1 olduğu kenarın hemen önüne yerleştirin.',
+    tips: 'En yüksek binayı ipucunun 1 olduğu kenarın hemen önüne yerleştirin.',
   },
   resfebe: {
     title: 'Resfebe Kuralları',
@@ -120,6 +142,56 @@ const gameGuidesKnowledge: Record<string, { title: string; desc: string; steps: 
     ],
     tips: 'Görselin ters dönmüş olması veya üstünün çizilmesi harf değiştirdiğinin işaretidir.',
   },
+  pentago: {
+    title: 'Pentago Kuralları',
+    desc: 'Taş yerleştirip çeyrek tahtayı çevirerek beşli sıra kurun.',
+    steps: [
+      'Dört parçalı tahtadaki boş bir noktaya kendi taşınızı koyun.',
+      'Ardından dört çeyrek tahtadan birini 90 derece saat yönünde veya tersine çevirin.',
+      'Her hamle sonunda yatay, dikey veya çapraz beşli sıra kuran oyuncu kazanır.',
+    ],
+    tips: 'Beşliyi yalnızca mevcut konumda değil, çeyrek tahta döndükten sonra da arayın.',
+  },
+  koridor: {
+    title: 'Koridor Kuralları',
+    desc: 'Piyonunuzu tahtanın karşı kenarına rakibinizden önce ulaştırın.',
+    steps: [
+      'Sıranızda piyonunuzu bir kare ilerletin veya iki geçidi kapatan bir duvar yerleştirin.',
+      'Önünüzdeki rakip piyonun arkası açıksa üzerinden atlayabilirsiniz.',
+      'Duvar koyarken her iki oyuncunun da karşı kenara ulaşabileceği bir yolu açık bırakmalısınız.',
+    ],
+    tips: 'Duvarlarınızı erken harcamayın; uzun dolambaçlar oluşturduğunuz anda hamle üstünlüğü kurarsınız.',
+  },
+  abluka: {
+    title: 'Abluka Kuralları',
+    desc: 'Rakibin taşını hareket edemez duruma getirerek oyunu kazanın.',
+    steps: [
+      'Kendi ana taşınızı komşu boş bir kareye (çapraz dahil) taşıyın.',
+      'Ardından boş bir kareye engel taşı koyarak o kareyi kapatın.',
+      'Sırası geldiğinde hareket edecek açık kare bulamayan oyuncu seti kaybeder.',
+    ],
+    tips: 'Rakibin kaçış yönündeki merkez kareleri erken kapatmak abluka kurmayı kolaylaştırır.',
+  },
+  kulami: {
+    title: 'Kulami Kuralları',
+    desc: 'Ahşap bölgelerde çoğunluğu elde ederek daha yüksek puan toplayın.',
+    steps: [
+      'İlk taşınızı boş bir yuvaya yerleştirin.',
+      'Sonraki hamlelerde taşınızı rakibin son taşının bulunduğu satır veya sütuna koyun.',
+      'Oyun bittiğinde bir bölgede daha fazla taşı olan oyuncu o bölgenin puanını kazanır.',
+    ],
+    tips: 'Büyük bölgelerde tek taşlık üstünlük kurmak küçük bölgelerden daha değerlidir.',
+  },
+  kure: {
+    title: 'Küre Kuralları',
+    desc: 'Rakip taşları iki kendi taşınız arasında sıkıştırarak oyun dışına alın.',
+    steps: [
+      'Taşınızı kurallı komşu boş yuvaya hareket ettirin.',
+      'Rakip taşı yatay veya dikeyde iki kendi taşınızın arasına alırsanız o taşı toplarsınız.',
+      'Kendi taşlarınızdan dörtlü sıra kurmadan rakibinizin dört taşını aldığınızda kazanırsınız.',
+    ],
+    tips: 'Kendi taşlarınızı çift sıra tehditlerine karşı dikkatle konumlandırın.',
+  },
   sicilya: {
     title: 'Sicilya Savunması (1.e4 c5)',
     desc: 'Beyazın 1.e4 hamlesine siyahın c5 ile kanattan karşılık verdiği en keskin ve iddialı yarı açık satranç savunmasıdır.',
@@ -128,7 +200,7 @@ const gameGuidesKnowledge: Record<string, { title: string; desc: string; steps: 
       'Beyaz genellikle 2.Af3 ve 3.d4 oynayarak merkez açmaya çalışır (Açık Sicilya).',
       'Siyah c5xd4 değişimi ile merkezde taş dengesini sağlar; Najdorf, Ejderha (Dragon) veya Scheveningen gibi derin varyantlara evrilir.',
     ],
-    tips: 'Beyaz şah kanatına saldırırken, siyah vezir kanatından ve c-sütunundan karşı atak kurar; taktik hesaplamalar ve şah güvenliği kritik önem taşır.',
+    tips: 'Beyaz şah kanadına saldırırken, siyah vezir kanadından ve c-sütunundan karşı atak kurar; taktik hesaplamalar ve şah güvenliği kritik önem taşır.',
   },
   italyan: {
     title: 'İtalyan Açılışı (Giuoco Piano)',
@@ -152,6 +224,14 @@ const gameGuidesKnowledge: Record<string, { title: string; desc: string; steps: 
   },
 };
 
+function hasWord(text: string, pattern: string): boolean {
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${pattern})(?=$|[^\\p{L}\\p{N}])`, 'u').test(text);
+}
+
+function buildIntroMessage(gameLabel: string): string {
+  return `Selam! Ben Matris. Satrançtan Mangala'ya, Damadan Sudoku'ya kadar tüm zeka oyunlarının kurallarını ve taktiklerini bana sorabilirsin. Şu an ${gameLabel} oyunundasın. Nasıl yardımcı olabilirim?`;
+}
+
 type Message = { sender: 'user' | 'matris'; text: string };
 
 export function MatrisRobot({ currentGame }: { currentGame: GameType }) {
@@ -162,10 +242,18 @@ export function MatrisRobot({ currentGame }: { currentGame: GameType }) {
   const [messages, setMessages] = useState<Message[]>([
     {
       sender: 'matris',
-      text: `Selam! Ben Matris. Satrançtan Mangala'ya, Damadan Sudoku'ya kadar tüm zeka oyunlarının kurallarını ve taktiklerini bana sorabilirsin. Şu an ${gameLabel} oyunundasın. Nasıl yardımcı olabilirim?`,
+      text: buildIntroMessage(gameLabel),
     },
   ]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMessages(prev => {
+      if (prev.length !== 1 || prev[0].sender !== 'matris') return prev;
+      const nextText = buildIntroMessage(gameLabel);
+      return prev[0].text === nextText ? prev : [{ sender: 'matris', text: nextText }];
+    });
+  }, [gameLabel]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -187,37 +275,42 @@ export function MatrisRobot({ currentGame }: { currentGame: GameType }) {
       let matchedKey: string | null = null;
       let displayLabel = gameLabel;
       if (lower.includes('mangala')) { matchedKey = 'mangala'; displayLabel = 'Mangala'; }
-      else if (lower.includes('dama')) { matchedKey = 'dama'; displayLabel = 'Türk Daması'; }
+      else if (lower.includes('türk daması') || hasWord(lower, 'dama[\\p{L}]*')) { matchedKey = 'dama'; displayLabel = 'Türk Daması'; }
       else if (lower.includes('dokuz taş') || lower.includes('dokuz-tas')) { matchedKey = 'dokuz-tas'; displayLabel = 'Dokuz Taş'; }
-      else if (lower.includes('nim')) { matchedKey = 'nim'; displayLabel = 'Nim Oyunu'; }
+      else if (lower.includes('döner sıra') || lower.includes('doner-sira') || lower.includes('doner sira')) { matchedKey = 'doner-sira'; displayLabel = 'Döner Sıra'; }
+      else if (lower.includes('yol yarışı') || lower.includes('yol-yarisi') || lower.includes('yol yarisi')) { matchedKey = 'yol-yarisi'; displayLabel = 'Yol Yarışı'; }
+      else if (hasWord(lower, 'nim(?:[’\']?(?:i|e|de|den|in|le))?')) { matchedKey = 'nim'; displayLabel = 'Nim Oyunu'; }
       else if (lower.includes('reversi') || lower.includes('othello')) { matchedKey = 'reversi'; displayLabel = 'Reversi'; }
-      else if (lower.includes('üç taş') || lower.includes('uc-tas')) { matchedKey = 'uc-tas'; displayLabel = 'Üç Taş'; }
-      else if (lower.includes('nokta') || lower.includes('kutu')) { matchedKey = 'nokta-kutu'; displayLabel = 'Nokta ve Kutu'; }
+      else if (lower.includes('üç taş') || lower.includes('uc-tas') || lower.includes('uc tas')) { matchedKey = 'uc-tas'; displayLabel = 'Üç Taş'; }
+      else if (lower.includes('nokta ve kutu') || lower.includes('nokta-kutu') || hasWord(lower, 'nokta[\\p{L}]*|kutu[\\p{L}]*')) { matchedKey = 'nokta-kutu'; displayLabel = 'Nokta ve Kutu'; }
       else if (lower.includes('sudoku')) { matchedKey = 'sudoku'; displayLabel = 'Sudoku'; }
       else if (lower.includes('kendoku')) { matchedKey = 'kendoku'; displayLabel = 'Kendoku'; }
       else if (lower.includes('apartman')) { matchedKey = 'apartman'; displayLabel = 'Apartmanlar'; }
       else if (lower.includes('resfebe')) { matchedKey = 'resfebe'; displayLabel = 'Resfebe'; }
-      else if (lower.includes('sicilya')) { matchedKey = 'sicilya'; displayLabel = 'Satranç (Sicilya Açılışı)'; }
+      else if (lower.includes('pentago')) { matchedKey = 'pentago'; displayLabel = 'Pentago'; }
+      else if (lower.includes('koridor')) { matchedKey = 'koridor'; displayLabel = 'Koridor'; }
+      else if (lower.includes('abluka')) { matchedKey = 'abluka'; displayLabel = 'Abluka'; }
+      else if (lower.includes('kulami')) { matchedKey = 'kulami'; displayLabel = 'Kulami'; }
+      else if (hasWord(lower, 'küre[\\p{L}]*')) { matchedKey = 'kure'; displayLabel = 'Küre'; }
+      else if (lower.includes('sicilya')) { matchedKey = 'sicilya'; displayLabel = 'Satranç (Sicilya Savunması)'; }
       else if (lower.includes('italyan')) { matchedKey = 'italyan'; displayLabel = 'Satranç (İtalyan Açılışı)'; }
       else if (lower.includes('ispanyol') || lower.includes('ruy lopez')) { matchedKey = 'ispanyol'; displayLabel = 'Satranç (İspanyol Açılışı)'; }
       else if (
         lower.includes('satranç') ||
         lower.includes('açılış') ||
-        lower.includes('taktik') ||
-        lower.includes('mat') ||
-        lower.includes('savunma') ||
-        lower.includes('vezir') ||
-        lower.includes('at') ||
-        lower.includes('kale') ||
-        lower.includes('fil') ||
-        lower.includes('piyon') ||
-        lower.includes('rok') ||
-        lower.includes('nasıl oynanır') ||
-        lower.includes('nasıl yapılır') ||
-        lower.includes('kuralları')
+        hasWord(lower, 'mat(?:ı|a|ta|la)?|vezir[\\p{L}]*|at(?:lar|ı|la|ta|tan|ın)?|kale[\\p{L}]*|fil(?:ler|i|le|de|in)?|piyon[\\p{L}]*|rok(?:u|ta)?|şah[\\p{L}]*')
       ) {
         matchedKey = 'satranc';
         displayLabel = 'Satranç';
+      } else if (
+        lower.includes('nasıl oynanır') ||
+        lower.includes('nasıl yapılır') ||
+        lower.includes('kural') ||
+        lower.includes('taktik') ||
+        lower.includes('ipucu')
+      ) {
+        matchedKey = gameGuidesKnowledge[currentGame] ? currentGame : 'satranc';
+        displayLabel = gameGuidesKnowledge[currentGame] ? gameLabel : 'Satranç';
       }
 
       if (matchedKey) {
@@ -229,19 +322,17 @@ export function MatrisRobot({ currentGame }: { currentGame: GameType }) {
           guide.steps.map((s, idx) => `${idx + 1}. ${s}`).join('\n') +
           `\n\n💡 **Usta İpucu:** ${guide.tips}`;
       } else if (
-        lower.includes('naber') ||
-        lower.includes('selam') ||
-        lower.includes('merhaba') ||
+        hasWord(lower, 'naber|selam[\\p{L}]*|merhaba[\\p{L}]*') ||
         lower.includes('iyi misin') ||
         lower.includes('ne haber') ||
-        (lower.includes('nasılsın') && !lower.includes('oyun') && !lower.includes('nasıl'))
+        lower.includes('nasılsın')
       ) {
         reply = 'İyilik şükür! Bütün oyunların kuralları ezberimde. Sen nasılsın, hangi oyunu oynamak istersin?';
       } else if (lower.includes('adın') || lower.includes('kimsin') || lower.includes('sen nesin')) {
         reply = 'Ben Matris! Zeka oyunları asistanıyım. İstediğin oyunun kurallarını, nasıl oynandığını veya taktiklerini bana sorabilirsin.';
       } else {
         const guide = gameGuidesKnowledge[currentGame] || gameGuidesKnowledge.satranc;
-        const targetLabel = getGameLabel(currentGame);
+        const targetLabel = gameGuidesKnowledge[currentGame] ? gameLabel : 'Satranç';
 
         reply = `🎯 **${guide.title} (${targetLabel})**\n` +
           `${guide.desc}\n\n` +
@@ -255,19 +346,17 @@ export function MatrisRobot({ currentGame }: { currentGame: GameType }) {
   }
 
   return (
-    <aside className="fixed bottom-4 right-4 z-40" aria-label="Matris Yapay Zeka Asistanı">
+    <aside className="fixed bottom-4 right-4 z-40" aria-label="Matris Zeka Oyunları Rehberi">
       {!open ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
           className="group relative flex size-13 items-center justify-center rounded-full border-2 border-indigo-200 bg-gradient-to-br from-indigo-900 to-[#781e48] text-white shadow-xl transition-transform hover:scale-110 cursor-pointer"
-          title="Matris · Zeka Asistanı"
+          title="Matris · Zeka Oyunları Rehberi"
           aria-expanded={false}
         >
           <Crown className="size-6 text-amber-300" />
-          <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-amber-400 text-[10px] font-extrabold text-indigo-950 animate-bounce">
-            AI
-          </span>
+          <span className="sr-only">Matris Zeka Oyunları Rehberini Aç</span>
         </button>
       ) : (
         <div className="flex flex-col rounded-2xl border-2 border-indigo-200 bg-white shadow-2xl overflow-hidden w-80 sm:w-96 h-[500px] animate-in fade-in slide-in-from-bottom-3 duration-200">
@@ -287,7 +376,7 @@ export function MatrisRobot({ currentGame }: { currentGame: GameType }) {
               type="button"
               onClick={() => setOpen(false)}
               className="grid size-7 place-items-center rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
-              aria-label="Asistanı kapat"
+              aria-label="Rehberi kapat"
             >
               <X className="size-4" />
             </button>

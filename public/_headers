@@ -2,3 +2,5 @@
   Cache-Control: no-cache
 /manifest.webmanifest
   Cache-Control: no-cache
+/manifest-turnuva.webmanifest
+  Cache-Control: no-cache

@@ -279,7 +279,7 @@ export function projectLive(state: LiveState, token?: string, manageTeacher=fals
 
 /** Return a chess score sheet only to a participant in this match or its teacher organizer. */
 export function projectChessArchive(state:LiveState,matchId:string,token?:string,manageTeacher=false){
-  const identity=identify(state,token);
+  const identity=identify(state,token,manageTeacher);
   const match=state.matches.find(m=>m.id===matchId);
   if(!match||state.game!=='chess'||match.status!=='done'||match.winner===undefined)
     throw new LiveError(404,'Tamamlanmış satranç maçı bulunamadı.');

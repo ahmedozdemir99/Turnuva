@@ -238,12 +238,13 @@ export function LiveTournamentPage({onTeacherRequired,teacherAuthorized=false}:{
         </section>
         {!teacherMode&&<section className="play-studio-card live-card" aria-labelledby="live-join-heading">
           <h2 id="live-join-heading">Odaya katıl</h2>
+          {availability===null?<p role="status">Sunucu kontrol ediliyor…</p>:availability?
           <form className="live-form" onSubmit={join}>
             <p>Öğretmeninin ya da arkadaşının paylaştığı 4 haneli davet kodunu yaz. Hesap açman gerekmez.</p>
             <label>Davet kodu<input type="text" value={code} onChange={e=>setCode(e.target.value.replace(/[^0-9]/gu,'').slice(0,4))} autoComplete="off" inputMode="numeric" pattern="[0-9]{4}" spellCheck={false} maxLength={4} placeholder="Örn. 4827" required/></label>
             <StudentFields identity={identity} onChange={setIdentity}/>
-            <button className="play-primary" type="submit" disabled={busy||availability!==true}>Odaya katıl</button>
-          </form>
+            <button className="play-primary" type="submit" disabled={busy}>Odaya katıl</button>
+          </form>:<><p>Oyun odaları şu anda hazır değil.</p><a className="play-quiet" href="/">Oyunlara dön</a></>}
         </section>}
       </div>}
       {id&&!view&&!error&&<p className="play-studio-card" role="status">Canlı turnuva açılıyor…</p>}
@@ -304,14 +305,20 @@ export function LiveTournamentPage({onTeacherRequired,teacherAuthorized=false}:{
         </section>}
         {isHost&&<section className="play-studio-card live-card" aria-labelledby="live-invites">
           <h2 id="live-invites">{teacherMode?'Öğrencileri davet et':'Arkadaşlarını davet et'}</h2>
-          {inviteCode&&waitingForStart&&!view.prepared&&<>
-            <p>{teacherMode?'Öğrenciler bu kodla Oyun Odaları bölümünden katılır. Kod 30 dakika geçerlidir ve fikstürü oluşturduğunda katılım kapanır.':'Oyuncular bu 4 haneli kodla odaya girer. Kod 30 dakika geçerlidir; maç başlatılınca yeni oyuncu katılamaz.'}</p>
-            <output className="live-invite-code" aria-label="Odanın davet kodu">{inviteCode}</output>
-            <div className="live-actions">
-              <button type="button" className="play-primary" onClick={()=>void share('Davet kodu',inviteCode)}><Clipboard size={16} aria-hidden="true"/> Davet kodunu kopyala</button>
-              <button type="button" className="play-quiet" onClick={()=>void share('Katılma bağlantısı',roomInviteUrl(location.origin,inviteCode))}>Katılma bağlantısını kopyala</button>
-            </div>
-          </>}
+          {inviteCode&&waitingForStart&&!view.prepared&&(()=>{
+            const inviteExpired=view.joinUntil!==undefined&&view.joinUntil<=Date.now();
+            return <>
+              {inviteExpired?<GameNotice compact tone="warning" label="DAVET SÜRESİ"
+                title="Davet kodunun süresi doldu."
+                detail={teacherMode?'Yeni bir 30 dakikalık katılım süresi açmak için "Davet süresini yenile" düğmesini kullan.':'30 dakikalık katılım süresi dolduğu için yeni oyuncu katılamaz. Gerekirse yeni bir oda açabilirsin.'}/>:
+              <p>{teacherMode?'Öğrenciler bu kodla Oyun Odaları bölümünden katılır. Kod 30 dakika geçerlidir ve fikstürü oluşturduğunda katılım kapanır.':'Oyuncular bu 4 haneli kodla odaya girer. Kod 30 dakika geçerlidir; maç başlatılınca yeni oyuncu katılamaz.'}</p>}
+              <output className="live-invite-code" aria-label="Odanın davet kodu">{inviteCode}</output>
+              {!inviteExpired&&<div className="live-actions">
+                <button type="button" className="play-primary" onClick={()=>void share('Davet kodu',inviteCode)}><Clipboard size={16} aria-hidden="true"/> Davet kodunu kopyala</button>
+                <button type="button" className="play-quiet" onClick={()=>void share('Katılma bağlantısı',roomInviteUrl(location.origin,inviteCode))}>Katılma bağlantısını kopyala</button>
+              </div>}
+            </>;
+          })()}
           <div className="live-actions">
             <a className="play-quiet" href={liveUrl(location.origin,view.id)} target="_blank" rel="noopener">Salt okunur izleyici ekranını aç</a>
             {teacherMode&&token&&<button className="play-quiet" type="button" onClick={()=>void share('Özel yönetim bağlantısı',liveUrl(location.origin,view.id,token,true))}>Özel yönetim bağlantısını kopyala</button>}

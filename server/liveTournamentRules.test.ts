@@ -331,6 +331,7 @@ test('chess archive is private to the two players and their teacher organizer, a
   assert.throws(()=>projectChessArchive(state,match.id),{status:403});
   assert.throws(()=>projectChessArchive(state,match.id,tokens.find(t=>t!==first&&t!==second)),{status:403});
   const score=projectChessArchive(state,match.id,room.token);
+  assert.deepEqual(score,projectChessArchive(state,match.id,undefined,true));
   assert.deepEqual(score,projectChessArchive(state,match.id,first));
   assert.match(score.pgn,/\[Result "0-1"\]/);
   assert.match(score.pgn,/Qh4#/);
@@ -354,6 +355,7 @@ test('a student room organizer cannot retrieve another pair’s notation',async(
     state=mutateLive(state,{kind:'move',token:tokens[match.players[revision%2]-1],matchId:match.id,revision,move});
   }
   assert.throws(()=>projectChessArchive(state,match.id,room.token),{status:403});
+  assert.throws(()=>projectChessArchive(state,match.id,undefined,true),{status:403});
 });
 
 test('unpublishing a finished teacher result removes directory and public detail without touching participant history',async()=>{

@@ -95,6 +95,7 @@ export function ChessBoard({
     hover: Square | null;
   } | null>(null);
   const suppressClickRef = useRef(false);
+  const dragSelectSentRef = useRef(false);
 
   const lastMove = useMemo(() => position.history({ verbose: true }).at(-1), [position]);
   const checked = position.inCheck();
@@ -112,17 +113,18 @@ export function ChessBoard({
   useEffect(() => {
     if (!drag) return;
     function onMove(event: PointerEvent) {
-      setDrag(current => {
-        if (!current) return null;
-        const moved = Math.hypot(event.clientX - current.startX, event.clientY - current.startY) > 7;
-        const active = current.active || moved;
-        if (active && !current.active && selected !== current.from) {
-          onSquare(current.from);
+      if (!drag) return;
+      const moved = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 7;
+      const active = drag.active || moved;
+      if (active && !drag.active && !dragSelectSentRef.current) {
+        dragSelectSentRef.current = true;
+        if (selected !== drag.from) {
+          onSquare(drag.from);
         }
-        const hoveredEl = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-square]');
-        const hover = (hoveredEl?.getAttribute('data-square') as Square | null) ?? null;
-        return { ...current, x: event.clientX, y: event.clientY, active, hover };
-      });
+      }
+      const hoveredEl = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-square]');
+      const hover = (hoveredEl?.getAttribute('data-square') as Square | null) ?? null;
+      setDrag(current => current ? { ...current, x: event.clientX, y: event.clientY, active, hover } : null);
     }
     function onUp(event: PointerEvent) {
       const current = drag;
@@ -240,6 +242,7 @@ export function ChessBoard({
               tabIndex={focusIndex === index ? 0 : -1}
               onPointerDown={(event) => {
                 if (!draggable || !piece || event.button !== 0) return;
+                dragSelectSentRef.current = false;
                 setDrag({
                   from: square,
                   piece: { type: piece.type, color: piece.color },

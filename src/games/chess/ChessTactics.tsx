@@ -118,7 +118,7 @@ function PuzzlePosition({puzzle,settings,showHints,onWrong,onSolved,onNext,onRes
       <span className="club-overline">{puzzle.theme}</span><h3>{puzzle.title}</h3><p className="club-subtext">{puzzle.objective}</p>
       {promotion.length>0&&<div className="club-inline-actions" aria-label="Piyon terfisi">{promotion.map(m=>{
         const t=m[4] as 'q'|'r'|'n'|'b';return <button key={m} type="button" className="club-action" onClick={()=>apply(m)}><span className="club-promotion"><ChessPiece type={t} color={position.turn()} style={settings.preferences.pieces}/></span>{pieceNames[t]}</button>
-      })}<button className="club-action" onClick={()=>setPromotion([])}>İptal</button></div>}
+      })}<button type="button" className="club-action" onClick={()=>setPromotion([])}>İptal</button></div>}
       <GameNotice tone={tone} label={done ? 'BULMACA TAMAMLANDI' : undefined}
         title={done ? (position.isCheckmate() ? 'Şah mat!' : 'Doğru çözüm!') : feedback || undefined}
         detail={done ? feedback : undefined}/>

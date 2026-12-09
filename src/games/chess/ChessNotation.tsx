@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Chess } from 'chess.js';
 import { Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Compass, Copy, Download, Zap } from 'lucide-react';
+import { isClubBuild } from '../../clubMode';
 import { GameNotice } from '../GameNotice';
 import { analyzeChessMatch } from './chessAnalysis';
 
@@ -62,7 +63,7 @@ export function ChessNotation({ position, viewPly = null, onSelectPly }: {
     const url = URL.createObjectURL(new Blob([position.pgn()], { type: 'application/x-chess-pgn' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'yap-hamleni-satranc.pgn';
+    link.download = isClubBuild ? 'oyun-kulubu-satranc.pgn' : 'yap-hamleni-satranc.pgn';
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }

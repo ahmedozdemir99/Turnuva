@@ -40,9 +40,10 @@ const inviteHash = (code:string) => createHash('sha256').update(code).digest('he
 
 async function canUseRoomAction(req:Request, action:'create'|'join'|'teacher-login'){
   if(!db || !rateSalt)return false;
-  // Vercel controls the forwarded-for header on its public edge. Unknown sources share one bucket.
+  // Vercel controls the forwarded-for header on its public edge. Fallback to socket address in Node runtimes.
   const edgeIP=req.headers['x-vercel-forwarded-for'] ?? req.headers['x-forwarded-for'];
-  const ip=(typeof edgeIP==='string'?edgeIP.split(',')[0].slice(0,64):'unknown').trim();
+  const rawIP=Array.isArray(edgeIP)?edgeIP[0]:edgeIP;
+  const ip=(typeof rawIP==='string'&&rawIP.trim()?rawIP.split(',')[0].slice(0,64):req.socket?.remoteAddress?.slice(0,64)??'unknown').trim();
   const windowMs=action==='create'?900_000:600_000;
   const window=Math.floor(Date.now()/windowMs);
   const expiry=new Date((window+2)*windowMs).toISOString();
@@ -90,7 +91,15 @@ async function parse(req: Request): Promise<Record<string,unknown>> {
 export default async function handler(req: Request, res: ServerResponse) {
   if(req.method!=='POST') {res.setHeader('Allow','POST');return send(res,405,{error:'POST gerekli.'});}
   try {
-    if(req.headers.origin && new URL(req.headers.origin).host!==req.headers.host) return send(res,403,{error:'Bu kaynaktan işlem yapılamaz.'});
+    if(req.headers.origin){
+      let originHost:string;
+      try{originHost=new URL(req.headers.origin).host;}
+      catch{return send(res,403,{error:'Bu kaynaktan işlem yapılamaz.'});}
+      const forwardedHost=req.headers['x-forwarded-host'];
+      const proxyHost=Array.isArray(forwardedHost)?forwardedHost[0]:forwardedHost;
+      const expectedHost=proxyHost?.split(',')[0]?.trim()||req.headers.host;
+      if(!expectedHost||originHost!==expectedHost)return send(res,403,{error:'Bu kaynaktan işlem yapılamaz.'});
+    }
     const data=await parse(req);
     const teacher=hasTeacherSession(req.headers.cookie,teacherSecret);
     const managing=data.manage===true;

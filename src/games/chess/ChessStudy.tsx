@@ -95,8 +95,8 @@ export function ChessStudy({settings,initialPgn=''}:{settings:ChessSettingsState
             if(from&&target(from,sq))return;setFrom(pos.get(sq)?.color===pos.turn()?sq:null)
           }} onDropMove={(s,t)=>{if(canPlay&&!promotion.length)target(s,t)}}/>
         {promotion.length>0&&<div className="club-inline-actions" aria-label="Piyon terfisi">{promotion.map(m=>{
-          const t=m[4] as 'q'|'r'|'n'|'b';return <button key={m} className="club-action" onClick={()=>apply(m)}><span className="club-promotion"><ChessPiece type={t} color={pos.turn()} style={settings.preferences.pieces}/></span>{pieceNames[t]}</button>
-        })}<button className="club-action" onClick={()=>setPromotion([])}>İptal</button></div>}
+          const t=m[4] as 'q'|'r'|'n'|'b';return <button key={m} type="button" className="club-action" onClick={()=>apply(m)}><span className="club-promotion"><ChessPiece type={t} color={pos.turn()} style={settings.preferences.pieces}/></span>{pieceNames[t]}</button>
+        })}<button type="button" className="club-action" onClick={()=>setPromotion([])}>İptal</button></div>}
       </div>
       <aside className="min-w-0 space-y-3">
         <section className="club-light-panel">

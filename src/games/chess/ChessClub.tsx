@@ -122,7 +122,9 @@ export function ChessClub({ invitation='', onlineAllowed=!isClubBuild, onResult,
               <button type="button" className="club-action" aria-pressed={opponent==='local'} onClick={()=>setOpponent('local')}><Users size={17} aria-hidden="true"/>İki Kişi · Aynı Cihaz</button>
               {!onlineAllowed&&<button type="button" className="club-action" aria-expanded={onlineHint} onClick={()=>setOnlineHint(x=>!x)}><Gamepad2 size={17} aria-hidden="true"/>Çevrimiçi Durumu</button>}
             </div>
-            {onlineHint&&!onlineAllowed&&<p className="club-feedback">Bu yayında çevrimiçi oda sunucusu bağlı değil. Bilgisayara karşı veya aynı cihazda iki kişi oynayabilirsin.</p>}
+            {onlineHint&&!onlineAllowed&&<p className="club-feedback">{isClubBuild
+              ?<>Çevrimiçi maçlar ve okul turnuvaları için <a href="/?turnuva=canli">Turnuva Merkezi · Oyun Odaları</a> bölümünü kullanabilirsin.</>
+              :'Bu yayında çevrimiçi oda sunucusu bağlı değil. Bilgisayara karşı veya aynı cihazda iki kişi oynayabilirsin.'}</p>}
             {opponent==='solo'&&<div className="space-y-2"><p className="club-field-title">Rakip seviyesi</p><div className="club-inline-actions club-even-options">
               {(Object.entries(levels) as [Difficulty,typeof levels.easy][]).map(([id,item])=><button key={id} type="button" className="club-action" aria-pressed={difficulty===id} onClick={()=>setDifficulty(id)}>{item.label}</button>)}
             </div><p className="club-subtext">{levels[difficulty].hint}</p></div>}
@@ -147,7 +149,7 @@ export function ChessClub({ invitation='', onlineAllowed=!isClubBuild, onResult,
           <div className="club-panel-title"><div><span className="club-overline">OYUN GEÇMİŞİ</span><h2>Maçlarım</h2></div><History aria-hidden="true"/></div>
           <p className="club-subtext">Bitirdiğin veya tahtada kaydettiğin maçlar burada. Son 100 kayıt bu tarayıcıda saklanır.</p>
           {isClubBuild&&<a className="club-action" href="/?arsiv=1"><Archive size={16} aria-hidden="true"/> Tüm Oyun Arşivi</a>}
-          {!games.length?<div className="club-empty"><History size={25} aria-hidden="true"/><p>Henüz kayıt yok. Bir maç oyna veya açık maçını kaydet.</p><button className="club-action club-gold-action" onClick={()=>choose('play')}>Oyuna Git</button></div>:<div className="club-history">
+          {!games.length?<div className="club-empty"><History size={25} aria-hidden="true"/><p>Henüz kayıt yok. Bir maç oyna veya açık maçını kaydet.</p><button type="button" className="club-action club-gold-action" onClick={()=>choose('play')}>Oyuna Git</button></div>:<div className="club-history">
             {games.map(g=><GameCard key={g.id} game={g} onOpen={()=>analyze(g.pgn)}/>)}
           </div>}
         </section>}

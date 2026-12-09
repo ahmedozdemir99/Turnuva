@@ -33,7 +33,7 @@ export default defineConfig(({mode}) => {
             return;
           }
           const distDir = path.resolve(import.meta.dirname, 'dist');
-          if (mode === 'vercel') fs.rmSync(path.join(distDir, 'assets/aistudio'), {recursive: true, force: true});
+          if (mode === 'vercel' || mode === 'aistudio') fs.rmSync(path.join(distDir, 'assets/aistudio'), {recursive: true, force: true});
           const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {

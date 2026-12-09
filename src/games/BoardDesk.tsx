@@ -377,6 +377,7 @@ export function BoardDesk({
     if (mode !== 'online' && next !== 'online' && moves.length && result === null &&
         !window.confirm('Oyun modu değişince yeni maç başlayacak. Devam edilsin mi?')) return;
     if (next !== 'online') reset();
+    else setSavedStatus('');
     setMode(next);
     setFrom(null);
     setBarrier(false);
@@ -391,6 +392,7 @@ export function BoardDesk({
     setPromotion([]);
     setBarrier(false);
     setViewPly(null);
+    setSavedStatus('');
   }
 
   function clickSquare(square: Square) {
