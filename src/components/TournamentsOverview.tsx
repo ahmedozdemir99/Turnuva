@@ -16,6 +16,7 @@ import type { GameType, Tournament } from '../types/tournament';
 import { GameThumbnail } from './GameThumbnail';
 
 interface TournamentsOverviewProps {
+  compact?:boolean;
   tournaments: Tournament[];
   activeTournamentId: string | null;
   onSelectTournament: (id: string, tab: 'fixture' | 'standings') => void;
@@ -25,6 +26,7 @@ interface TournamentsOverviewProps {
 }
 
 export function TournamentsOverview({
+  compact=false,
   tournaments,
   activeTournamentId,
   onSelectTournament,
@@ -84,15 +86,15 @@ export function TournamentsOverview({
   }, [tournaments, statusFilter, gameFilter, searchQuery]);
 
   return (
-    <div className="space-y-6">
-      <div className="zekalig-banner flex items-center justify-between gap-4 p-5 sm:p-8">
+    <div className={compact?"tm-overview":"space-y-6"}>
+      <div className="tm-overview-hero zekalig-banner flex items-center justify-between gap-4 p-5 sm:p-8">
         <div>
-          <h1 className="font-display text-3xl font-bold leading-tight sm:text-4xl">Turnuvalar</h1>
-          <p className="mt-2 text-sm font-medium text-indigo-50 sm:text-base">Sınıfının fikstürünü, maçlarını ve sonuçlarını buradan takip et.</p>
+          <h1 className="font-display text-3xl font-bold leading-tight sm:text-4xl">{compact?'Turnuvaların':'Turnuvalar'}</h1>
+          <p className="mt-2 text-sm font-medium text-indigo-50 sm:text-base">{compact?'Fikstürleri ve sonuçları yönet. Kayıtlar bu tarayıcıda kalır.':'Sınıfının fikstürünü, maçlarını ve sonuçlarını buradan takip et.'}</p>
         </div>
         <Trophy aria-hidden="true" className="size-11 shrink-0 text-amber-200 sm:size-16" strokeWidth={1.7} />
       </div>
-      <section aria-label="Genel Turnuva Özeti" className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+      <section aria-label="Genel Turnuva Özeti" className="tm-stat-grid grid grid-cols-2 gap-2.5 xl:grid-cols-4">
         {[
           { label: 'Toplam Turnuva', value: summary.total, detail: `${summary.activeCount} devam eden`, tone: 'violet', icon: LayoutGrid },
           { label: 'Tamamlanan Kupa', value: summary.completedCount, detail: '', tone: 'amber', icon: Trophy },
@@ -109,19 +111,20 @@ export function TournamentsOverview({
       </section>
 
       {/* Filter Toolbar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex min-h-10 items-center p-1 bg-indigo-100 rounded-lg">
+      {(!compact||tournaments.length>0)&&<div className="tm-filters flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="tm-filter-controls flex flex-wrap items-center gap-2">
+          <div className="tm-status-filter inline-flex min-h-10 items-center p-1 bg-indigo-100 rounded-lg">
             {(
               [
                 { key: 'all', label: 'Tümü' },
-                { key: 'active', label: 'Devam Edenler' },
-                { key: 'completed', label: 'Tamamlananlar' },
+                { key: 'active', label: compact?'Süren':'Devam Edenler' },
+                { key: 'completed', label: compact?'Biten':'Tamamlananlar' },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.key}
                 type="button"
+                aria-pressed={statusFilter===tab.key}
                 onClick={() => setStatusFilter(tab.key)}
                 className={`inline-flex min-h-8 items-center justify-center px-3 py-1.5 text-xs font-medium leading-none rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   statusFilter === tab.key
@@ -159,28 +162,28 @@ export function TournamentsOverview({
             className="min-h-10 w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
           />
         </div>
-      </div>
+      </div>}
 
       {/* Tournament Grid or Empty State */}
       {filteredTournaments.length === 0 ? (
-        <div className="bg-white border border-violet-200 rounded-2xl px-4 py-9 text-center sm:p-12">
+        <div className="tm-empty bg-white border border-violet-200 rounded-2xl px-4 py-9 text-center sm:p-12">
           <div className="w-12 h-12 rounded-xl bg-violet-100 flex items-center justify-center mx-auto mb-3">
             <Trophy className="w-6 h-6 text-violet-700" />
           </div>
           <h3 className="text-base font-semibold text-slate-900">
-            Görüntülenecek turnuva bulunamadı
+            {compact?(tournaments.length?'Bu filtreye uygun turnuva yok':'Henüz turnuva yok'):'Görüntülenecek turnuva bulunamadı'}
           </h3>
           <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
             Bir oyun seçip yeni sınıf veya okul turnuvası başlatarak fikstür oluşturabilirsiniz.
           </p>
-          <button
+          {(!compact||tournaments.length===0)&&<button
             type="button"
             onClick={onOpenCreate}
             className="mt-5 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium brand-action rounded-xl transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>İlk Turnuvayı Oluştur</span>
-          </button>
+          </button>}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -196,17 +199,17 @@ export function TournamentsOverview({
             return (
               <article
                 key={t.id}
-                className={`bg-white border rounded-xl overflow-hidden flex flex-col transition-colors ${
+                className={`tm-tournament-card bg-white border rounded-xl overflow-hidden flex flex-col transition-colors ${
                   isSelected ? 'border-blue-600' : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <GameThumbnail
+                {!compact&&<GameThumbnail
                   gameType={t.gameType}
                   customGameName={t.customGameName}
                   className="w-full aspect-[4/3] border-b border-slate-100"
-                />
+                />}
 
-                <div className="p-5 flex-1 flex flex-col">
+                <div className="tm-card-body p-5 flex-1 flex flex-col">
                   <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1.5">
                     <span className="truncate">
                       {gameLabel} · {t.format === 'swiss' ? 'İsviçre Usulü' : 'Tek Eleme'} ·{' '}
@@ -264,8 +267,8 @@ export function TournamentsOverview({
                     )}
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                  <div className="tm-card-actions mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div className="tm-match-links flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => onSelectTournament(t.id, 'fixture')}
@@ -284,7 +287,7 @@ export function TournamentsOverview({
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="tm-manage-links flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => onCloneRoster(t)}
@@ -296,7 +299,7 @@ export function TournamentsOverview({
                       </button>
 
                       {confirmDeleteId === t.id ? (
-                        <div className="flex items-center gap-1">
+                        <div className="tm-delete-choice flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => {

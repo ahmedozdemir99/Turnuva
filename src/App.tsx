@@ -1,7 +1,10 @@
+import { PhysicalBackupPanel } from './components/PhysicalBackupPanel';
+import { mergePhysicalBackup } from './utils/physicalBackup';
 import { exportFixtureCsv } from './utils/fixtureSheet';
 import { GameNotice } from './games/GameNotice';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   BarChart3,
   Gamepad2,
   GitBranch,
@@ -180,6 +183,12 @@ export default function App() {
       setSyncWarning('Turnuva cihazdan kaldırıldı. Sunucudaki kayıt silinemedi.');
     }
   }, []);
+
+  function replacePhysicalArchive(next:Tournament[]){
+    localStorage.setItem(STORAGE_FALLBACK_KEY,JSON.stringify(next));
+    setTournaments(next);
+    setActiveTournamentId(current=>next.find(t=>t.id===current)?.id??next[0]?.id??null);
+  }
 
   const handleRecordResult = useCallback(
     async (
@@ -398,11 +407,11 @@ export default function App() {
 
   return (
     <div className={`zekalig-shell min-h-screen flex text-slate-900 ${STATIC_CLUB ? 'tournament-brand-shell' : ''}`}>
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 zekalig-sidebar border-r border-indigo-200/75 z-30">
+      {!STATIC_CLUB&&<aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 zekalig-sidebar border-r border-indigo-200/75 z-30">
         {renderSidebarContent()}
-      </aside>
+      </aside>}
 
-      {mobileMenuOpen && (
+      {!STATIC_CLUB&&mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
             className="tournament-drawer-scrim fixed inset-0 bg-slate-900/50"
@@ -423,7 +432,22 @@ export default function App() {
         </div>
       )}
 
-      <div inert={mobileMenuOpen} className="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <div inert={mobileMenuOpen||isCreateOpen} className={`flex-1 flex flex-col min-w-0 ${STATIC_CLUB?'':'lg:pl-64'}`}>
+        {STATIC_CLUB?<header className="tm-header no-print">
+          <div className="tm-head-inner">
+            <a href="/?turnuva=ogrenci" className="tm-back" aria-label="Turnuva merkezine dön"><ArrowLeft size={19} aria-hidden="true"/></a>
+            <div className="tm-head-title"><small>OYUN KULÜBÜ</small><strong>Fiziksel turnuvalar</strong></div>
+            <button className="tm-create" type="button" onClick={()=>{setRosterPreset(null);setIsCreateOpen(true);}}><Plus size={17} aria-hidden="true"/> Yeni Turnuva</button>
+            <nav className="tm-tabs" aria-label="Fiziksel turnuva menüsü">
+              {([
+                ['overview','Turnuvalar',LayoutGrid],['fixture','Fikstür',GitBranch],
+                ['standings','Puan',BarChart3],['archive','Arşiv',Users],
+              ] as const).map(([id,label,Icon])=><button key={id} type="button" aria-label={id==='standings'?'Puan durumu':undefined} aria-current={activeTab===id?'page':undefined}
+                disabled={(id==='fixture'||id==='standings')&&!activeTournament}
+                onClick={()=>setActiveTab(id)}><Icon size={16} aria-hidden="true"/>{label}</button>)}
+            </nav>
+          </div>
+        </header>:<>
         <header className="zekalig-topbar sticky top-0 z-20 grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 border-b border-indigo-200/60 px-4 py-2 sm:px-6 lg:flex lg:gap-4">
           <button
             type="button"
@@ -475,7 +499,15 @@ export default function App() {
             </button>}
           </div>
         )}
-        {STATIC_CLUB && activeTournament && activeTab !== 'games' && <TournamentSharing key={activeTournament.id} tournament={activeTournament}/>}
+        </>}
+        {STATIC_CLUB&&activeTournament&&(activeTab==='fixture'||activeTab==='standings')&&
+          <div className="tm-tournament-picker no-print">
+            <label htmlFor="tm-active">Seçili turnuva</label>
+            <select id="tm-active" value={activeTournament.id} onChange={event=>setActiveTournamentId(event.currentTarget.value)}>
+              {tournaments.map(t=><option value={t.id} key={t.id}>{t.title}</option>)}
+            </select>
+          </div>}
+        {STATIC_CLUB && activeTournament && (activeTab==='fixture'||activeTab==='standings') && <TournamentSharing key={activeTournament.id} tournament={activeTournament}/>}
         {(storageWarning||announcementToast||syncWarning)&&<div className="no-print grid gap-2 px-4 py-2 sm:px-6">
           {storageWarning&&<GameNotice tone="warning" urgent label="KAYITLAR"
             title="Tarayıcı kayıtları saklayamadı." detail="Sayfayı kapatırsanız son değişiklikler kaybolabilir."/>}
@@ -487,7 +519,7 @@ export default function App() {
               aria-label="Uyarıyı kapat" onClick={()=>setSyncWarning(null)}>Kapat</button>}/>}
         </div>}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1280px] w-full mx-auto">
+        <main className="tm-main flex-1 p-4 sm:p-6 lg:p-8 max-w-[1280px] w-full mx-auto">
           {activeTab === 'games' && <GameHall invitation={invitation} />}
           {activeTab !== 'games' && (isLoading ? (
             <div className="space-y-6 motion-safe:animate-pulse">
@@ -501,7 +533,7 @@ export default function App() {
           ) : (
             <>
               {activeTab === 'overview' && (
-                <TournamentsOverview
+                <TournamentsOverview compact={STATIC_CLUB}
                   tournaments={tournaments}
                   activeTournamentId={activeTournament?.id ?? null}
                   onSelectTournament={(id, tab) => {
@@ -521,6 +553,7 @@ export default function App() {
                 (activeTournament ? (
                   <FixtureView
                     tournament={activeTournament}
+                    key={activeTournament.id}
                     onRecordResult={handleRecordResult}
                     onResetResult={handleResetResult}
                     onAdvanceSwissRound={handleAdvanceSwissRound}
@@ -552,7 +585,10 @@ export default function App() {
                   </div>
                 ))}
 
-              {activeTab === 'archive' && (
+              {activeTab === 'archive' && <div className="grid min-w-0 gap-3">
+                {STATIC_CLUB&&<PhysicalBackupPanel tournaments={tournaments}
+                  onRestore={incoming=>replacePhysicalArchive(mergePhysicalBackup(tournaments,incoming))}
+                  onClear={()=>replacePhysicalArchive([])}/>}
                 <PlayerArchiveView
                   tournaments={tournaments}
                   onOpenTournament={(id) => {
@@ -560,13 +596,14 @@ export default function App() {
                     setActiveTab('standings');
                   }}
                 />
-              )}
+              </div>}
             </>
           ))}
         </main>
       </div>
 
       <CreateTournamentModal
+        compact={STATIC_CLUB}
         isOpen={isCreateOpen}
         initialPreset={rosterPreset}
         onClose={() => {

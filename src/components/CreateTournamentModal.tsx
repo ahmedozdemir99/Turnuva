@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Shuffle, Trash2, Users, X } from 'lucide-react';
 import { GAME_LIST, PUZZLE_GAME_IDS, SCHOOL_GAME_IDS } from '../constants/games';
 import type {
@@ -24,6 +24,7 @@ export interface TournamentRosterPreset {
 
 interface CreateTournamentModalProps {
   isOpen: boolean;
+  compact?:boolean;
   initialPreset?: TournamentRosterPreset | null;
   onClose: () => void;
   onCreate: (tournament: Tournament) => Promise<void>;
@@ -48,6 +49,7 @@ const SAMPLE_10_STUDENTS: { name: string; classroom: string }[] = [
 
 export function CreateTournamentModal({
   isOpen,
+  compact=false,
   initialPreset,
   onClose,
   onCreate,
@@ -81,6 +83,28 @@ export function CreateTournamentModal({
       setErrorMsg(null);
     }
   }, [isOpen, initialPreset]);
+
+  const dialogRef=useRef<HTMLDivElement>(null);
+  const closeRef=useRef(onClose);closeRef.current=onClose;
+  useEffect(()=>{
+    if(!isOpen||!compact)return;
+    const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    const previousOverflow=document.body.style.overflow;
+    document.body.style.overflow='hidden';
+    const dialog=dialogRef.current;
+    dialog?.focus();
+    const keyboard=(event:KeyboardEvent)=>{
+      if(event.key==='Escape'){event.preventDefault();closeRef.current();return;}
+      if(event.key!=='Tab'||!dialog)return;
+      const items=Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select,textarea,summary'))
+        .filter(el=>el.getClientRects().length>0);
+      const first=items[0],last=items.at(-1);
+      if(event.shiftKey&&(document.activeElement===first||document.activeElement===dialog)){event.preventDefault();last?.focus();}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
+    };
+    dialog?.addEventListener('keydown',keyboard);
+    return ()=>{dialog?.removeEventListener('keydown',keyboard);document.body.style.overflow=previousOverflow;requestAnimationFrame(()=>previous?.focus());};
+  },[compact,isOpen]);
 
   const validPlayers = useMemo(
     () => players.filter((p) => p.name.trim().length > 0),
@@ -238,19 +262,21 @@ export function CreateTournamentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 overflow-y-auto"
+      ref={dialogRef}
+      tabIndex={-1}
+      className={compact?"tm-create-overlay fixed inset-0 z-50":"fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 overflow-y-auto"}
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-tournament-title"
     >
-      <div className="bg-white border border-slate-200 rounded-xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 shrink-0">
+      <div className={compact?"tm-create-dialog":"bg-white border border-slate-200 rounded-xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden"}>
+        <div className="tm-dialog-heading flex items-center justify-between gap-2 px-6 py-4 border-b border-slate-200 shrink-0">
           <div>
             <h2 id="create-tournament-title" className="text-lg font-bold text-slate-900">
-              Yeni Zeka Oyunları Turnuvası Oluştur
+              {compact?'Yeni fiziksel turnuva':'Yeni Zeka Oyunları Turnuvası Oluştur'}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Oyun branşını, fikstür usulünü ve katılımcı listesini belirleyip hemen ilk turu başlatın.
+              {compact?'Oyunu seç, katılımcıları ekle.':'Oyun branşını, fikstür usulünü ve katılımcı listesini belirleyip hemen ilk turu başlatın.'}
             </p>
           </div>
           <button
@@ -263,15 +289,17 @@ export function CreateTournamentModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-6">
+        <form onSubmit={handleSubmit} className={compact?"tm-create-form":"overflow-y-auto p-6"}>
+          <div className={compact?"tm-form-body":"space-y-6"}>
           {/* 1. Basic Info */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label htmlFor="create-event-name" className="block text-sm font-medium text-slate-700 mb-1.5">
                 Turnuva Adı
               </label>
               <input
                 type="text"
+                id="create-event-name"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={`Örn: ${sampleClassroom} Sınıfı Mangala Şampiyonası`}
@@ -279,11 +307,12 @@ export function CreateTournamentModal({
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label htmlFor="create-event-class" className="block text-sm font-medium text-slate-700 mb-1.5">
                 Okul / Sınıf / Kulüp Bilgisi
               </label>
               <input
                 type="text"
+                id="create-event-class"
                 value={schoolOrClass}
                 onChange={(e) => setSchoolOrClass(e.target.value)}
                 placeholder={`Örn: ${sampleSchoolAndClass}`}
@@ -297,6 +326,9 @@ export function CreateTournamentModal({
             <h3 id="game-branch-title" className="mb-2 text-base font-semibold text-slate-900">
               Zekâ Oyunu Branşı
             </h3>
+            {compact?<select aria-labelledby="game-branch-title" value={gameType} onChange={event=>handleSelectGame(event.target.value as GameType)} className="w-full rounded-lg border px-3 py-2 text-sm">
+              {GAME_LIST.map(game=><option key={game.id} value={game.id}>{game.label}</option>)}
+            </select>:<>
             <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Branş kategorisi">
               {([
                 ['all', 'Tümü'], ['school', 'Okul oyunları'], ['puzzles', 'Bulmacalar'],
@@ -332,6 +364,7 @@ export function CreateTournamentModal({
                 );
               })}
             </div>
+            </>}
             {gameType === 'diger' && (
               <div className="mt-3">
                 <input
@@ -354,6 +387,7 @@ export function CreateTournamentModal({
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
+                  aria-pressed={format==='swiss'}
                   onClick={() => handleSelectFormat('swiss')}
                   className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
                     format === 'swiss'
@@ -368,6 +402,7 @@ export function CreateTournamentModal({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={format==='elimination'}
                   onClick={() => handleSelectFormat('elimination')}
                   className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
                     format === 'elimination'
@@ -389,11 +424,12 @@ export function CreateTournamentModal({
                   <label className="block text-sm font-medium text-slate-700 mb-1.5">
                     Toplam Tur Sayısı (Önerilen: {suggestSwissRounds(Math.max(4, validPlayers.length))})
                   </label>
-                  <div className="flex items-center gap-2">
+                  <div className="tm-round-options flex items-center gap-2">
                     {[3, 4, 5, 6, 7].map((r) => (
                       <button
                         key={r}
                         type="button"
+                        aria-pressed={customRounds===r}
                         onClick={() => setCustomRounds(r)}
                         className={`px-3.5 py-2 text-sm font-mono tabular-nums rounded-lg border transition-colors cursor-pointer ${
                           customRounds === r
@@ -401,13 +437,15 @@ export function CreateTournamentModal({
                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                         }`}
                       >
-                        {r} Tur
+                        {r}{compact?'':' Tur'}
                       </button>
                     ))}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-700">
+                <details open={!compact} className="tm-scoring">
+                <summary>Puan ayarları</summary>
+                <div className="tm-scoring-fields flex flex-wrap items-center gap-4 text-xs text-slate-700">
                   <label className="flex items-center gap-1.5">
                     <span>Galibiyet:</span>
                     <input
@@ -443,6 +481,7 @@ export function CreateTournamentModal({
                       step="0.5"
                       min="0"
                       max="5"
+                      aria-label="Beraberlik puanı"
                       value={scoring.draw}
                       onChange={(e) =>
                         setScoring((s) => ({ ...s, draw: Number(e.target.value) || 0 }))
@@ -450,7 +489,7 @@ export function CreateTournamentModal({
                       className="w-16 px-2 py-1 border border-slate-300 rounded font-mono tabular-nums"
                     />
                   )}
-                </div>
+                </div></details>
               </div>
             ) : (
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 flex flex-col justify-center">
@@ -473,7 +512,8 @@ export function CreateTournamentModal({
                   Katılımcı Öğrenciler ({validPlayers.length})
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="tm-participant-actions flex flex-wrap items-center gap-2">
+                {!compact&&<>
                 <button
                   type="button"
                   onClick={() => handleLoadSample(SAMPLE_8_STUDENTS)}
@@ -487,13 +527,13 @@ export function CreateTournamentModal({
                   className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap cursor-pointer"
                 >
                   10 Öğrenci (BAY&apos;lı)
-                </button>
+                </button></>}
                 <button
                   type="button"
                   onClick={() => setShowBulkInput((v) => !v)}
                   className="px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  {showBulkInput ? 'Tekli Girişe Dön' : 'Toplu Liste Yapıştır'}
+                  {showBulkInput ? 'Tekli giriş' : 'Toplu liste'}
                 </button>
                 {validPlayers.length >= 2 && (
                   <button
@@ -528,7 +568,7 @@ export function CreateTournamentModal({
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col sm:flex-row gap-2 mb-3">
+              <div className="tm-add-player flex flex-col sm:flex-row gap-2 mb-3">
                 <input
                   type="text"
                   value={newName}
@@ -539,7 +579,8 @@ export function CreateTournamentModal({
                       handleAddSinglePlayer();
                     }
                   }}
-                  placeholder="Öğrenci Adı Soyadı"
+                  aria-label="Öğrenci adı"
+                  placeholder={compact?'Ad soyad':'Öğrenci Adı Soyadı'}
                   className="flex-1 px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
                 <input
@@ -552,7 +593,8 @@ export function CreateTournamentModal({
                       handleAddSinglePlayer();
                     }
                   }}
-                  placeholder={`Sınıf (örn: ${sampleClassroom})`}
+                  aria-label="Öğrenci sınıfı"
+                  placeholder={compact?'Sınıf':`Sınıf (örn: ${sampleClassroom})`}
                   className="w-full sm:w-32 px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
                 <button
@@ -568,11 +610,11 @@ export function CreateTournamentModal({
 
             {/* Editable player rows */}
             {players.length > 0 && (
-              <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-52 overflow-y-auto">
+              <div className="tm-roster border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-52 overflow-y-auto">
                 {players.map((p, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center gap-2 px-3 py-2 text-sm bg-white"
+                    className="tm-player-row flex items-center gap-2 px-3 py-2 text-sm bg-white"
                   >
                     <span className="w-7 text-xs font-mono tabular-nums text-slate-400">
                       {idx + 1}.
@@ -586,6 +628,7 @@ export function CreateTournamentModal({
                           prev.map((item, i) => (i === idx ? { ...item, name: val } : item))
                         );
                       }}
+                      aria-label={`Öğrenci ${idx + 1} adı`}
                       placeholder={`Öğrenci ${idx + 1}`}
                       className="flex-1 px-2 py-1 text-sm border border-transparent hover:border-slate-200 focus:border-blue-600 rounded focus:outline-none"
                     />
@@ -600,6 +643,7 @@ export function CreateTournamentModal({
                           )
                         );
                       }}
+                      aria-label={`Öğrenci ${idx + 1} sınıfı`}
                       placeholder="Sınıf"
                       className="w-24 px-2 py-1 text-xs border border-transparent hover:border-slate-200 focus:border-blue-600 rounded focus:outline-none text-slate-600"
                     />
@@ -619,13 +663,14 @@ export function CreateTournamentModal({
             )}
           </div>
 
+          </div>
           {errorMsg && (
-            <div className="px-4 py-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">
+            <div role="alert" className="tm-form-error px-4 py-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">
               {errorMsg}
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+          <div className="tm-form-footer flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
             <button
               type="button"
               onClick={onClose}
@@ -638,7 +683,7 @@ export function CreateTournamentModal({
               disabled={isSubmitting}
               className="px-5 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors cursor-pointer"
             >
-              {isSubmitting ? 'Oluşturuluyor...' : 'Turnuvayı Başlat ve Fikstürü Kur'}
+              {isSubmitting ? 'Oluşturuluyor…' : compact?'Fikstürü oluştur':'Turnuvayı Başlat ve Fikstürü Kur'}
             </button>
           </div>
         </form>

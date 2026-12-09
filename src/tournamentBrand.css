@@ -66,3 +66,96 @@
   .physical-fixture-sheet th,.physical-fixture-sheet td{border:1px solid #aaa;text-align:left;padding:.35rem;overflow-wrap:anywhere}
   .physical-fixture-sheet tr{break-inside:avoid}
 }
+
+/* Physical tournaments share the club's single, compact navigation at every width. */
+.zekalig-shell.tournament-brand-shell{background:radial-gradient(ellipse at 95% 0%,#332548 0%,transparent 58%),#1e172b}
+.tm-header{position:sticky;top:0;z-index:20;background:#191526;color:var(--tm-text);border-bottom:1px solid #5f4a73}
+.tm-head-inner{max-width:80rem;margin:auto;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:.35rem .5rem;align-items:center;padding:.55rem clamp(.65rem,3vw,1.5rem)}
+.tm-back,.tm-create,.tm-tabs button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:.35rem;border-radius:.63rem;line-height:1.12}
+.tm-back{background:#302440;border:1px solid #67517b;color:#f7e8f8}
+.tm-head-title{min-width:0;display:grid;gap:.2rem}
+.tm-head-title small{font-size:.59rem;color:var(--tm-gold);letter-spacing:.105em;font-weight:800}
+.tm-head-title strong{color:#fff5e6;font-size:clamp(.88rem,2.85vw,1.15rem);line-height:1.1}
+.tm-create{background:var(--tm-gold);color:#302237;padding:.3rem .55rem;font-size:clamp(.69rem,2.75vw,.88rem);font-weight:800;white-space:nowrap}
+.tm-create svg,.tm-tabs svg{flex:none}
+.tm-tabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.22rem;background:#231a32;border:1px solid #67517b;border-radius:.78rem;padding:.22rem}
+.tm-tabs button{min-width:0;text-align:center;padding:.2rem;color:#f6eafb;font-size:clamp(.66rem,2.55vw,.85rem);font-weight:750}
+.tm-tabs button[aria-current]{color:#302237;background:var(--tm-gold)}
+.tm-tabs button:disabled{opacity:.52}
+.tm-tabs button:not([aria-current]):not(:disabled):hover,.tm-back:hover{background:#4c3763}
+@media(max-width:420px){.tm-tabs button{flex-direction:column;gap:.15rem}.tm-tabs svg{width:14px;height:14px}}
+.tm-main {padding:clamp(.65rem,2.6vw,1.5rem)}
+.tm-tournament-picker{width:min(100%,80rem);margin:.7rem auto 0;padding-inline:clamp(.65rem,2.6vw,1.5rem);display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .65rem;color:#f6e9f7;font-size:.83rem;font-weight:700}
+.tm-tournament-picker select{color:var(--tm-ink);min-width:0;max-width:100%;flex:1 1 13rem;padding:.45rem .6rem;background:var(--tm-cream);border:1px solid #ddcde5;border-radius:.62rem;min-height:44px}
+.tm-overview{display:grid;gap:.72rem;min-width:0}
+.tm-overview-hero{padding:.8rem 1rem;border-radius:1rem}
+.tm-overview-hero h1{font-size:clamp(1.25rem,4.6vw,1.9rem)}
+.tm-overview-hero p{margin-top:.28rem;font-size:.83rem;line-height:1.35}
+.tm-overview-hero svg{width:34px;height:34px}
+.tm-stat-grid .zekalig-stat{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.12rem .48rem;align-items:center;padding:.52rem;border-radius:.8rem;min-width:0}
+.tm-stat-grid .game-icon{grid-row:span 2;width:2rem;height:2rem;border-radius:.55rem}
+.tm-stat-grid .game-icon svg{width:16px;height:16px}
+.tm-stat-grid .zekalig-stat p{margin:0;line-height:1.15}
+.tm-stat-grid .zekalig-stat p:last-child:not(.font-display){grid-column:2;font-size:.67rem}
+.tm-stat-grid .zekalig-stat p.font-display{font-size:1.25rem}
+@media(min-width:540px){.tm-overview .tm-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tm-filters{gap:.45rem}
+.tm-filter-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.62fr);min-width:0}
+.tm-status-filter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #665080;background:#292037;color:#fff1fe;min-width:0}
+.tm-status-filter button{min-height:44px;min-width:0;white-space:normal;text-align:center;line-height:1.12;padding:.15rem;font-size:.69rem;color:#f6ecf8}
+.tm-status-filter button[aria-pressed=true]{background:var(--tm-gold);color:#352547}
+.tm-filters :is(select,input){min-height:44px;min-width:0;border-color:#d8c6e0;background:#fcf8ef;color:#382a48}
+.tm-empty{padding:1.15rem .75rem;background:#fcf8ef}
+.tm-empty .brand-action{margin-top:.65rem;min-height:44px}
+.tm-tournament-card{background:#fcf8ef;border-color:#d3bfdc}
+.tm-card-body{padding:.85rem}
+.tm-card-body h3{overflow-wrap:anywhere}
+.tm-card-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;min-width:0}
+.tm-match-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+.tm-match-links button{padding-inline:.3rem;white-space:normal;background:#efe6f2;color:#352547;min-height:44px;min-width:0}
+.tm-match-links button:first-child{background:#51386b;color:white}
+.tm-match-links button svg{display:none}
+.tm-manage-links{align-items:stretch}
+.tm-manage-links button{min-width:36px;min-height:44px}
+.tm-manage-links:has(.tm-delete-choice){grid-column:1/-1;justify-content:flex-end}
+.physical-backup-panel{background:#fcf8ef}
+.physical-backup-actions button{white-space:normal;line-height:1.15}
+.tm-create-overlay{display:grid;place-items:center;padding:.52rem;background:#171022c9}
+.tm-create-overlay:focus{outline:none}
+.tm-create-dialog{width:min(100%,41rem);max-height:calc(100dvh - 1.04rem);min-width:0;display:flex;flex-direction:column;overflow:hidden;border-radius:.95rem;background:var(--tm-cream);border:1px solid #957ba8;box-shadow:0 12px 50px #1009188f}
+.tm-dialog-heading{padding:.52rem .82rem;background:#302341;border-color:#695282}
+.tm-dialog-heading h2{color:#fff5e4;font-size:clamp(1rem,4.25vw,1.18rem)}
+.tm-dialog-heading p{color:#e7cfea}
+.tm-dialog-heading button{min-width:44px;min-height:44px;color:#f9e8f5;display:grid;place-items:center}
+.tm-dialog-heading button:hover{background:#4b3862;color:white}
+.tm-create-form{display:flex;flex-direction:column;min-height:0;min-width:0;flex:1}
+.tm-form-body{display:grid;gap:.72rem;overflow-y:auto;overscroll-behavior:contain;min-height:0;min-width:0;padding:.75rem .82rem}
+.tm-form-body > *{min-width:0}
+.tm-form-body :is(input:not([type=checkbox]),textarea,select){min-width:0;max-width:100%;min-height:44px;border-color:#d5c4df;background:#fffdf8;color:#342549}
+.tm-form-body input[type=checkbox]{accent-color:#51386b}
+.tm-form-body button{min-width:0;min-height:44px;white-space:normal;line-height:1.14}
+.tm-form-body button[aria-pressed=true]{background:#4c3566;color:#fff4e5;border-color:#4c3566}
+.tm-form-body button[aria-pressed=true] .text-slate-500{color:#f4e5f6}
+.tm-round-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.33rem}
+.tm-round-options button{padding:.2rem}
+.tm-scoring{border:1px solid #dfd1e7;border-radius:.6rem;padding:.35rem .55rem;color:#49345d}
+.tm-scoring summary{padding:.4rem 0;cursor:pointer;font-size:.82rem;font-weight:750}
+.tm-scoring-fields{gap:.45rem}
+.tm-participant-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem}
+.tm-participant-actions button{border:1px solid #d9c9e3;background:#f0e7f4;color:#4b3561}
+.tm-add-player{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.85fr) auto;gap:.32rem}
+.tm-add-player :is(input,button){padding-inline:.45rem}
+.tm-add-player button,.tm-form-footer button[type=submit]{background:#51386b;color:#fff4e5}
+.tm-form-body .tm-roster{max-height:none;overflow:visible;border-color:#ded0e5}
+.tm-player-row{display:grid;grid-template-columns:1.15rem minmax(0,1fr) minmax(3.2rem,.46fr) 36px;gap:.24rem;padding:.23rem .32rem;background:#f9eff8}
+.tm-player-row :is(input,button){width:100%;min-width:0}
+.tm-player-row button{display:grid;place-items:center;color:#873e54}
+.tm-form-footer{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;padding:.55rem .82rem;background:#f2e8f6;border-color:#d8c5df}
+.tm-form-footer button{min-height:44px;padding:.34rem .4rem;text-align:center;line-height:1.15}
+.tm-form-error{padding:.38rem .65rem;margin:.2rem .82rem;font-size:.8rem}
+@media print{.zekalig-shell.tournament-brand-shell{background:white}}
+.tm-empty svg{color:#51386b}
+.tournament-brand-shell main button.bg-slate-900,.tournament-brand-shell main [role=dialog] button.bg-slate-900{background:#51386b;color:#fff4e5}
+.tournament-brand-shell main .bg-blue-600:not(button){background:#694b87}
+.tournament-brand-shell main button.text-blue-700{color:#51386b}
+@media(max-width:420px){.tm-tabs button{display:grid;grid-template-rows:14px 1fr;align-content:center;justify-items:center;align-items:center;padding-block:.35rem}}

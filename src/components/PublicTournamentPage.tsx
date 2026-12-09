@@ -109,12 +109,15 @@ export function PublicTournamentPage(){
         <p className="mt-2 text-sm leading-relaxed text-[#e9dced]">{snapshot
           ? 'Öğretmeninin paylaştığı bu kopyada fikstürü, sonuçları ve puan tablosunu görebilirsin. Yeni sonuçlar için güncel bağlantıyı iste.'
           : teacher?'Turnuva oluştur veya listeden bir turnuva seçip fikstürü ve sonuçları yönet.':'Bir turnuva seçip fikstürü, maç sonuçlarını ve puan durumunu izle. İzlemek için kod veya şifre gerekmez.'}</p>
-        {!snapshot&&<div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-          <a href="/?turnuva=canli" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#997eaa] px-2 text-center text-sm font-bold text-[#efd091]"><Gamepad2 className="shrink-0" size={16} aria-hidden="true"/> Oyun Odaları</a>
-          {teacher?<><a href={teacherCreate} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#efd091] px-2 text-center text-sm font-bold text-[#342448]"><Plus className="shrink-0" size={16} aria-hidden="true"/> Çevrimiçi turnuva</a>
-            <a href="/?turnuva=yonetim" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#997eaa] px-2 text-center text-sm font-bold text-[#efd091]"><Printer className="shrink-0" size={16} aria-hidden="true"/> Fiziksel turnuva</a>
-            <button type="button" disabled={logoutBusy} onClick={()=>void logout()} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#997eaa] px-2 text-center text-sm font-bold"><LogOut className="shrink-0" size={16} aria-hidden="true"/> Öğretmen oturumunu kapat</button></>:
-            <a href={teacherLogin} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#997eaa] px-2 text-center text-sm font-bold"><LockKeyhole className="shrink-0" size={16} aria-hidden="true"/> Öğretmen Girişi</a>}
+        {!snapshot&&<div className="mt-4 grid grid-cols-2 gap-2">
+          {teacher&&<>
+            <a href={teacherCreate} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-[#efd091] px-1.5 text-center text-xs font-bold text-[#342448] sm:text-sm"><Plus className="shrink-0" size={16} aria-hidden="true"/> Çevrimiçi turnuva</a>
+            <a href="/?turnuva=yonetim" className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-[#efd091] px-1.5 text-center text-xs font-bold text-[#342448] sm:text-sm"><Printer className="shrink-0" size={16} aria-hidden="true"/> Fiziksel turnuva</a>
+          </>}
+          <a href="/?turnuva=canli" className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#997eaa] px-1.5 text-center text-xs font-bold text-[#efd091] sm:text-sm"><Gamepad2 className="shrink-0" size={16} aria-hidden="true"/> Oyun Odaları</a>
+          {teacher
+            ?<button type="button" aria-label="Öğretmen oturumunu kapat" disabled={logoutBusy} onClick={()=>void logout()} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#997eaa] px-1.5 text-center text-xs font-bold text-[#efd091] sm:text-sm"><LogOut className="shrink-0" size={16} aria-hidden="true"/> Oturumu kapat</button>
+            :<a href={teacherLogin} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#997eaa] px-1.5 text-center text-xs font-bold text-[#efd091] sm:text-sm"><LockKeyhole className="shrink-0" size={16} aria-hidden="true"/> Öğretmen Girişi</a>}
         </div>}
         {logoutError&&<p className="mt-2" role="alert">Çıkış yapılamadı. Tekrar dene.</p>}
         {snapshot&&<p className="mt-2 text-sm text-[#efd091]">{snapshot.format==='swiss'?'İsviçre sistemi':'Eleme'} · {snapshot.playerCount} oyuncu · {snapshot.status==='active'?'Devam ediyor':'Tamamlandı'} · {new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(snapshot.date))}</p>}
