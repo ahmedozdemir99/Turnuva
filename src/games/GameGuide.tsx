@@ -92,19 +92,22 @@ function GuidePlayer({ video, poster, game, defaultOpen }: {
     return (
       <div className="space-y-2">
         <h4 className="flex items-center gap-1.5 text-sm font-semibold text-indigo-950">
-          <PlayCircle className="size-4 text-sky-700" aria-hidden="true" /> Baştan sona oynanış
+          <PlayCircle className="size-4 text-sky-700" aria-hidden="true" /> Gerçek oyun ekranı kaydı
         </h4>
         <video
           controls
           playsInline
           preload={defaultOpen ? 'metadata' : 'none'}
-          className="aspect-video w-full rounded-xl bg-slate-950"
+          className="mx-auto h-auto w-full max-w-[33rem] rounded-xl bg-slate-950"
+          width={640}
+          height={728}
           poster={poster}
           aria-label={`${game} oynanış videosu`}
         >
           <source src={video.file} type="video/mp4" />
           <a href={video.file}>Oynanış kaydını aç</a>
         </video>
+        <p className="text-xs text-slate-600">Oyun içinden kaydedildi; adımlar videoda Türkçe yazıyla gösteriliyor.</p>
         <a href={video.file} target="_blank" rel="noopener noreferrer" className="guide-watch-link"><ExternalLink size={15} aria-hidden="true"/> Videoyu doğrudan aç</a>
       </div>
     );
