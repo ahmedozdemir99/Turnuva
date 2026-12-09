@@ -159,6 +159,11 @@ function identify(state: LiveState, token?: string): Pick<LiveView, 'role' | 'pl
   throw new LiveError(403, 'Turnuva anahtarı geçersiz.');
 }
 
+// A room organizer capability is necessary but no longer sufficient for teacher rooms.
+export function requiresTeacherSession(state: LiveState, token?: string) {
+  return Boolean(state.studentRoom?.teacher && token && matchesToken(Buffer.from(hash(token), 'hex'), state.hostHash));
+}
+
 export function projectLive(state: LiveState, token?: string): LiveView {
   const identity = identify(state, token);
   const standings = state.playerHashes.map((_, i) => ({ player: i + 1, played: 0, points: 0 }));

@@ -1,8 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createHash, createHmac } from 'node:crypto';
+import { cookieHeader, createTeacherCookie, hasTeacherSession, matchesTeacherSecret, teacherConfigured } from '../server/teacherSession.ts';
 import { neon } from '@neondatabase/serverless';
 import { isBoardGame, type Action } from '../src/games/boardGames.ts';
-import { createStudentRoom, createTeacherRoom, joinStudentRoom, parseStudentLabel, LIVE_GAMES, LiveError, mutateLive, projectLive, type LiveState } from '../server/liveTournamentRules.ts';
+import { createStudentRoom, createTeacherRoom, joinStudentRoom, parseStudentLabel, LIVE_GAMES, LiveError, mutateLive, projectLive, requiresTeacherSession, type LiveState } from '../server/liveTournamentRules.ts';
 
 type Request = IncomingMessage & { body?: unknown };
 type Row = { state: LiveState; revision: number };
@@ -11,6 +12,7 @@ const tournamentId = /^[A-Za-z0-9_-]{22}$/u;
 const capability = /^[A-Za-z0-9_-]{22,64}$/u;
 const operations = new Set(['start','move','cancel','prepare','reopen','remove-player']);
 const url = process.env.LIVE_DATABASE_URL || process.env.LIVE_POSTGRES_URL;
+const teacherSecret=process.env.TEACHER_PANEL_SECRET;
 const rateSalt = process.env.ROOM_RATE_SALT;
 const db = url && rateSalt ? neon(url) : undefined;
 let prepared: Promise<unknown> | undefined;
@@ -33,7 +35,7 @@ function schema() {
 
 const inviteHash = (code:string) => createHash('sha256').update(code).digest('hex');
 
-async function canUseRoomAction(req:Request, action:'create'|'join'){
+async function canUseRoomAction(req:Request, action:'create'|'join'|'teacher-login'){
   if(!db || !rateSalt)return false;
   // Vercel controls the forwarded-for header on its public edge. Unknown sources share one bucket.
   const edgeIP=req.headers['x-vercel-forwarded-for'] ?? req.headers['x-forwarded-for'];
@@ -42,7 +44,7 @@ async function canUseRoomAction(req:Request, action:'create'|'join'){
   const window=Math.floor(Date.now()/windowMs);
   const expiry=new Date((window+2)*windowMs).toISOString();
   const key=createHmac('sha256',rateSalt).update(action+':'+window+':'+ip).digest('hex');
-  const cap=action==='create'?24:60;
+  const cap=action==='teacher-login'?8:action==='create'?24:60;
   const row=await db`INSERT INTO oyun_kulubu_room_limits_v2 (bucket,hits,expires_at) VALUES (${key},1,${expiry}::timestamptz)
     ON CONFLICT (bucket) DO UPDATE SET hits=oyun_kulubu_room_limits_v2.hits+1
     WHERE oyun_kulubu_room_limits_v2.hits < ${cap} RETURNING hits`;
@@ -87,11 +89,27 @@ export default async function handler(req: Request, res: ServerResponse) {
   try {
     if(req.headers.origin && new URL(req.headers.origin).host!==req.headers.host) return send(res,403,{error:'Bu kaynaktan işlem yapılamaz.'});
     const data=await parse(req);
+    const teacher=hasTeacherSession(req.headers.cookie,teacherSecret);
+    const teacherRequired=()=>send(res,401,{error:'Bu işlem için öğretmen girişi gerekli.'});
+    if(data.kind==='teacher-session')return send(res,200,{authorized:teacher});
+    if(data.kind==='teacher-logout'){
+      res.setHeader('Set-Cookie',cookieHeader());
+      return send(res,200,{authorized:false});
+    }
+    if(data.kind==='teacher-login'){
+      if(!db||!teacherConfigured(teacherSecret))return send(res,503,{error:'Öğretmen girişi şu anda kullanılamıyor.'});
+      await schema();
+      if(!await canUseRoomAction(req,'teacher-login'))return send(res,429,{error:'Çok fazla giriş denemesi oldu. Biraz bekleyip tekrar dene.'});
+      if(!matchesTeacherSecret(data.code,teacherSecret))return send(res,401,{error:'Öğretmen erişim kodu doğru değil.'});
+      res.setHeader('Set-Cookie',createTeacherCookie(teacherSecret));
+      return send(res,200,{authorized:true});
+    }
     if(data.kind==='availability'){
       if(!db) return send(res,200,{enabled:false});
       try{await db`SELECT 1`;return send(res,200,{enabled:true,games:LIVE_GAMES});}
       catch{return send(res,503,{enabled:false,error:'Veritabanı bağlantısı hazır değil.'});}
     }
+    if(data.kind==='create'&&data.mode==='teacher'&&!teacher)return teacherRequired();
     if(!db)return send(res,503,{error:'Öğrenci odaları şu anda kullanılamıyor.'});
     if(data.kind==='create'&&Object.hasOwn(data,'accessKey'))return send(res,410,{error:'Eski yönetim anahtarlı sistem kapatıldı. Ana sayfadan öğrenci odası aç.'});
     if(data.kind==='create'){
@@ -141,6 +159,7 @@ export default async function handler(req: Request, res: ServerResponse) {
     await schema();
     if(data.kind==='read'){
       const [result]=await db`SELECT state FROM oyun_kulubu_rooms_v2 WHERE id=${data.id} AND expires_at>now()` as Row[];
+      if(result&&requiresTeacherSession(result.state,token)&&!teacher)return teacherRequired();
       return result ? send(res,200,{view:projectLive(result.state,token)}) : send(res,404,{error:'Turnuva bulunamadı veya bağlantının süresi doldu.'});
     }
     if(typeof data.kind!=='string'||!operations.has(data.kind)||!token)return send(res,403,{error:'Bu işlem için oyuncu veya düzenleyici bağlantısı gerekli.'});
@@ -149,6 +168,7 @@ export default async function handler(req: Request, res: ServerResponse) {
     for(let attempt=0;attempt<3;attempt++){
       const [result]=await db`SELECT state, revision FROM oyun_kulubu_rooms_v2 WHERE id=${data.id} AND expires_at>now()` as Row[];
       if(!result)return send(res,404,{error:'Turnuva bulunamadı veya bağlantının süresi doldu.'});
+      if(requiresTeacherSession(result.state,token)&&!teacher)return teacherRequired();
       const next=mutateLive(result.state,{kind:data.kind as 'start'|'move'|'cancel'|'prepare'|'reopen'|'remove-player',token,member:data.member as string|undefined,matchId:data.matchId as string|undefined,revision:data.revision as number|undefined,move:data.move as Action|undefined});
       if(next===result.state)return send(res,200,{view:projectLive(next,token)});
       const changed=await db`UPDATE oyun_kulubu_rooms_v2 SET state=${JSON.stringify(next)}::jsonb, revision=revision+1 WHERE id=${data.id} AND revision=${result.revision} AND expires_at>now() RETURNING revision`;

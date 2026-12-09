@@ -10,6 +10,8 @@ export type LiveView = {
 type RoomResult = {view:LiveView;token:string};
 type ViewResult = {view:LiveView};
 type Availability = {enabled:boolean;games?:BoardGame[]};
+type TeacherRequest = {kind:'teacher-session'|'teacher-logout'}|{kind:'teacher-login';code:string};
+type TeacherResult = {authorized:boolean};
 type AvailabilityRequest = {kind:'availability'};
 type RoomRequest = {kind:'create';game:BoardGame;players:number;mode?:'teacher';name?:string;classroom?:string}|{kind:'join-room';code:string;name:string;classroom:string};
 type ViewRequest = {kind:'read'|'start'|'cancel'|'prepare'|'reopen';id:string;token?:string} |
@@ -19,10 +21,11 @@ type ViewRequest = {kind:'read'|'start'|'cancel'|'prepare'|'reopen';id:string;to
 export class LiveRequestError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
 }
+export function liveRequest(input: TeacherRequest, signal?:AbortSignal): Promise<TeacherResult>;
 export function liveRequest(input: AvailabilityRequest, signal?:AbortSignal): Promise<Availability>;
 export function liveRequest(input: RoomRequest, signal?:AbortSignal): Promise<RoomResult>;
 export function liveRequest(input: ViewRequest, signal?:AbortSignal): Promise<ViewResult>;
-export async function liveRequest(input: AvailabilityRequest|RoomRequest|ViewRequest, signal?:AbortSignal):Promise<Availability|RoomResult|ViewResult>{
+export async function liveRequest(input: AvailabilityRequest|RoomRequest|ViewRequest|TeacherRequest, signal?:AbortSignal):Promise<Availability|RoomResult|ViewResult|TeacherResult>{
   const response = await fetch('/api/live-tournament', {method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify(input), cache:'no-store', signal, credentials:'same-origin'});
   if (!response.headers.get('Content-Type')?.includes('application/json')) {
@@ -32,9 +35,10 @@ export async function liveRequest(input: AvailabilityRequest|RoomRequest|ViewReq
   if (!response.ok) throw new LiveRequestError(typeof packet.error==='string'?packet.error:'İşlem tamamlanamadı.',response.status);
   return packet;
 }
-export function liveUrl(origin: string, id?:string, token?:string) {
+export function liveUrl(origin: string, id?:string, token?:string, teacher=false) {
   const url=new URL('/',origin);
   url.searchParams.set('turnuva','canli');
+  if(teacher) url.searchParams.set('kip','ogretmen');
   if(id) url.searchParams.set('id',id);
   if(token) url.hash=new URLSearchParams({token}).toString();
   return url.href;
@@ -45,4 +49,10 @@ export function activeTournament(status:LiveView['status']){return status==='wai
 export function normalizeRoomCode(value: string) { return value.replace(/[ -]/gu,'').toUpperCase(); }
 export function roomInviteUrl(origin: string, code:string) {
   const url=new URL(liveUrl(origin));url.searchParams.set('katil',normalizeRoomCode(code));return url.href;
+}
+
+
+/** Shared ranks use competition ranking: equal points share a place, with no arbitrary tiebreak. */
+export function liveStandings(rows: LiveView['standings']) {
+  return rows.map(row=>({...row,place:rows.findIndex(other=>other.points===row.points)+1}));
 }

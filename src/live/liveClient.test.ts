@@ -22,3 +22,9 @@ test('active tournaments poll, completed or cancelled tournaments do not', () =>
   assert.equal(seatLabel(16),'OY-16');
   assert.equal(seatLabel(0),'BAY');
 });
+
+test('podium shares places on ties and leaves no fake third-place winner', async () => {
+  const {liveStandings}=await import('./liveClient.ts');
+  const rows=[{player:2,played:3,points:3},{player:1,played:3,points:2},{player:3,played:3,points:2},{player:4,played:3,points:1}];
+  assert.deepEqual(liveStandings(rows).map(x=>x.place),[1,2,2,4]);
+});

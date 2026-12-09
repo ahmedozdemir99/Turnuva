@@ -4,7 +4,7 @@ import { BoardDesk } from '../games/BoardDesk';
 import { boardTitles, isBoardGame, type Action, type BoardGame } from '../games/boardGames';
 import { FullScreenPlay } from '../games/FullScreenPlay';
 import { useChessPreferences } from '../games/chess/chessPreferences';
-import { activeTournament, liveRequest, LiveRequestError, liveUrl, normalizeRoomCode, roomInviteUrl, seatLabel, type LiveView } from './liveClient';
+import { activeTournament, liveStandings, liveRequest, LiveRequestError, liveUrl, normalizeRoomCode, roomInviteUrl, seatLabel, type LiveView } from './liveClient';
 import '../games/playClub.css';
 import './liveTournament.css';
 
@@ -33,7 +33,7 @@ function StudentFields({identity,onChange}:{identity:StudentIdentity;onChange:(v
   </>;
 }
 
-export function LiveTournamentPage(){
+export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>void}){
   const [{id,token},setTarget]=useState(readTarget);
   const [teacherEntry]=useState(()=>new URLSearchParams(location.search).get('kip')==='ogretmen');
   const [availability,setAvailability]=useState<boolean|null>(null);
@@ -96,6 +96,8 @@ export function LiveTournamentPage(){
         if(abort.signal.aborted||version!==operationVersion.current)return;
         if(e instanceof LiveRequestError && [400,401,403,404,410,503].includes(e.status)){
           stopped=true;
+          if(e.status===401&&onTeacherRequired){onTeacherRequired();return;}
+          if(e.status===401)setView(undefined);
           setError(showError(e));
         }else{
           failures++;
@@ -113,18 +115,18 @@ export function LiveTournamentPage(){
     document.addEventListener('visibilitychange',visibility);
     void poll();
     return ()=>{abort.abort();window.clearTimeout(timer);document.removeEventListener('visibilitychange',visibility)};
-  },[id,token,terminal,role,playing]);
+  },[id,token,terminal,role,playing,onTeacherRequired]);
 
   const run=useCallback(async (action:()=>Promise<void>)=>{
     if(busyRef.current)return;
     busyRef.current=true;
     operationVersion.current++;
     setBusy(true);setError('');
-    try{await action();setConnectionNote('');}catch(e){setError(showError(e));}
+    try{await action();setConnectionNote('');}catch(e){if(e instanceof LiveRequestError&&e.status===401){setView(undefined);onTeacherRequired?.();}setError(showError(e));}
     finally{operationVersion.current++;busyRef.current=false;setBusy(false)}
-  },[]);
+  },[onTeacherRequired]);
   function enter(r:{view:LiveView;token:string}){
-    history.replaceState(null,'',liveUrl(location.origin,r.view.id,r.token));
+    history.replaceState(null,'',liveUrl(location.origin,r.view.id,r.token,r.view.teacherRoom&&r.view.role==='host'));
     setView(r.view);setTarget({id:r.view.id,token:r.token});
   }
   function create(event:FormEvent){
@@ -167,6 +169,8 @@ export function LiveTournamentPage(){
   const isPlayer=view?.role==='player'||(isHost&&Boolean(view?.player));
   const inviteCode=view?.inviteCode;
   const teacherMode=Boolean(view?.teacherRoom||(!id&&teacherEntry));
+  const ranked=liveStandings(view?.standings??[]);
+  const podium=view?.status==='finished'?[1,2,3].map(place=>({place,entries:ranked.filter(line=>line.place===place)})).filter(group=>group.entries.length):[];
   const waitingForStart=view?.status==='waiting';
   return <div className="play-club">
     <header className="play-club-top"><div className="play-top-inner">
@@ -176,7 +180,7 @@ export function LiveTournamentPage(){
     <main className="play-shell live-shell">
       <section className="play-studio-intro">
         <span className="play-studio-icon"><Trophy size={25} aria-hidden="true"/></span>
-        <div><p className="play-kicker"><Radio size={14} aria-hidden="true"/> {teacherMode?'ÖĞRETMEN YÖNETİMİ':'ÖĞRENCİ OYUN ODALARI'}</p>
+        <div><p className="play-kicker"><Radio size={14} aria-hidden="true"/> {teacherMode&&(!id||isHost)?'ÖĞRETMEN YÖNETİMİ':'ÖĞRENCİ OYUN ODALARI'}</p>
           <h1>{view?boardTitles[view.game]+' Turnuvası' :teacherMode?'Öğretmen Çevrimiçi Turnuvası':'Öğrenci Odaları'}</h1>
           <p>{view?statusLabels[view.status]+(view.round?' · '+view.round+'. tur':'') :teacherMode?'Oyuncu olmadan fikstürü hazırla, maçları başlat ve sınıfın sonuçlarını takip et.':'Oda aç veya arkadaşının davet koduyla katıl.'}</p></div>
       </section>
@@ -213,6 +217,15 @@ export function LiveTournamentPage(){
       {error&&<p className="play-studio-card live-error" role="alert">{error}</p>}
       {connectionNote&&<p className="play-studio-card live-error" role="status">{connectionNote}</p>}
       {view&&<div className="live-stack">
+        {podium.length>0&&<section className="play-studio-card live-card live-podium" aria-labelledby="live-podium-title">
+          <div className="live-eyebrow"><Trophy size={18} aria-hidden="true"/> TURNUVA TAMAMLANDI</div>
+          <h2 id="live-podium-title">Turnuva Kürsüsü</h2>
+          <ol>{podium.map(({place,entries})=><li key={place}>
+            <strong>{place===1?(entries.length>1?'Ortak şampiyonlar':'Şampiyon · 1. sıra'):place===2?'2. sıra':'3. sıra'}</strong>
+            <ul>{entries.map(line=><li key={line.player}><span>{seatName(line.player)}</span> <span>{line.points} puan</span></li>)}</ul>
+          </li>)}</ol>
+          {podium.some(group=>group.entries.length>1)&&<p>Eşit puan alan oyuncular aynı sırayı paylaşır.</p>}
+        </section>}
         <section className="play-studio-card live-card" aria-label="Turnuva özeti">
           <div className="live-eyebrow">{isHost?<Trophy size={18} aria-hidden="true"/>:isPlayer?<Gamepad2 size={18} aria-hidden="true"/>:<LockKeyhole size={18} aria-hidden="true"/>}
             {isHost?(teacherMode?'Düzenleyici · Oyuncu değil':'Oda sahibi · '+seatLabel(view.player??1)):isPlayer?('Oyuncu · '+seatName(view.player??0)):'Salt okunur izleyici'}</div>
@@ -231,7 +244,7 @@ export function LiveTournamentPage(){
         {isPlayer&&view.status==='active'&&!view.playing&&<p>Şu anda oynayacağın bir maç yok. Yeni eşleşme burada açılır.</p>}
           {isHost&&<div className="live-actions">
             {waitingForStart&&teacherMode&&!view.prepared&&<button className="play-primary" type="button" disabled={busy||view.playerCount<2} onClick={()=>manage('prepare')}>Fikstürü oluştur</button>}
-            {waitingForStart&&(!teacherMode||view.prepared)&&<button className="play-primary" type="button" disabled={busy||view.playerCount<2} onClick={()=>manage('start')}>{teacherMode?'Turnuvayı başlat':'Maçı başlat'}</button>}
+            {waitingForStart&&(!teacherMode||view.prepared)&&<button className="play-primary" type="button" disabled={busy||view.playerCount<2} onClick={()=>manage('start')}>{teacherMode||view.playerCount>2?'Turnuvayı başlat':'Maçı başlat'}</button>}
             {waitingForStart&&teacherMode&&view.prepared&&<button className="play-quiet" type="button" disabled={busy} onClick={()=>manage('reopen')}>Katılımı yeniden aç</button>}
             {activeTournament(view.status)&&!confirmCancel&&<button className="play-quiet" type="button" onClick={()=>setConfirmCancel(true)}>Odayı kapat</button>}
             {activeTournament(view.status)&&confirmCancel&&<>
@@ -259,7 +272,7 @@ export function LiveTournamentPage(){
           </>}
           <div className="live-actions">
             <a className="play-quiet" href={liveUrl(location.origin,view.id)} target="_blank" rel="noopener">Salt okunur izleyici ekranını aç</a>
-            {teacherMode&&token&&<button className="play-quiet" type="button" onClick={()=>void share('Özel yönetim bağlantısı',liveUrl(location.origin,view.id,token))}>Özel yönetim bağlantısını kopyala</button>}
+            {teacherMode&&token&&<button className="play-quiet" type="button" onClick={()=>void share('Özel yönetim bağlantısı',liveUrl(location.origin,view.id,token,true))}>Özel yönetim bağlantısını kopyala</button>}
           </div>
           {teacherMode&&<p>Özel yönetim bağlantısını öğrencilerle paylaşma. Davet kodu oyuncular içindir. İzleyici bağlantısı ad ve sınıf göstermez.</p>}
           {uncopied&&<label>Paylaşılacak bilgi<input readOnly aria-label="Paylaşılacak bilgi" value={uncopied} onFocus={e=>e.target.select()}/></label>}
@@ -279,7 +292,7 @@ export function LiveTournamentPage(){
         <section className="play-studio-card live-card" aria-labelledby="live-table">
           <h2 id="live-table">Puan durumu ve sıralama</h2>
           <table className="live-table"><thead><tr><th scope="col">Sıra</th><th scope="col">Oyuncu</th><th scope="col">Maç</th><th scope="col">Puan</th></tr></thead>
-            <tbody>{view.standings.map(line=><tr key={line.player}><td>{view.standings.findIndex(row=>row.points===line.points)+1}</td><th scope="row">{seatName(line.player)}</th><td>{line.played}</td><td>{line.points}</td></tr>)}</tbody>
+            <tbody>{ranked.map(line=><tr key={line.player}><td>{line.place}</td><th scope="row">{seatName(line.player)}</th><td>{line.played}</td><td>{line.points}</td></tr>)}</tbody>
           </table>
         </section>
       </div>}
