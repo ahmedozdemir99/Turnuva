@@ -1,4 +1,4 @@
-import { isBoardGame, type BoardGame } from '../games/boardGames';
+import { isBoardGame, type BoardGame } from '../games/boardGames.ts';
 
 export const PUBLIC_FIXTURE_LIMIT = 40;
 export type PublicFixtureStatus = 'prepared' | 'active' | 'finished';
