@@ -4,7 +4,7 @@ import path from 'path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { classroomApi, classroomWriteAllowed, readSession } from './worker/classroom.ts';
 import { sqliteClassroom } from './worker/classroomStore.ts';
-import { handleLiveTournament } from './api/live-tournament.ts';
+import liveTournament from './api/live-tournament.ts';
 import { firestoreStores } from './server/firestore.ts';
 import { GameRoom, gameRoomRequest, type RoomStorage } from './worker/gameRooms.ts';
 import { createInitialSeedTournaments, updateLegacySampleSchool } from './src/data/seedData.ts';
@@ -55,10 +55,8 @@ function writeStore(data: StoreShape): void {
   fs.renameSync(tmpPath, STORE_PATH);
 }
 
-async function startServer() {
-  const app = express();
+function mountLegacyWorkspace(app:express.Express) {
   app.use(express.json({ limit: '5mb' }));
-
   const projectId = process.env.ZEKALIG_FIRESTORE_PROJECT;
   const remote = projectId ? firestoreStores(projectId, process.env.ZEKALIG_FIRESTORE_DATABASE) : undefined;
   ensureStore();
@@ -130,18 +128,6 @@ async function startServer() {
       for (const [key, value] of response.headers) res.setHeader(key, value);
       res.status(response.status).send(await response.text());
     } catch (error) { next(error); }
-  });
-  app.all('/api/live-tournament', async (req,res,next)=>{
-    try{
-      const request=toRequest(req);
-      if(!classroomWriteAllowed(request)){
-        res.setHeader('Cache-Control','no-store');
-        res.status(403).json({error:'Bu kaynaktan işlem yapılamaz.'});
-        return;
-      }
-      const session=await readSession(request,classroom,password);
-      await handleLiveTournament(req,res,{teacher:session?.role==='teacher',origin:new URL(request.url).origin});
-    }catch(error){next(error);}
   });
   app.all('/api/classroom/*', async (req, res, next) => {
     try {
@@ -219,6 +205,16 @@ async function startServer() {
     try { res.json({ players: computeCareerStats(await listTournaments()) }); } catch (error) { next(error); }
   });
 
+}
+
+async function startServer(){
+  const app=express();
+  const legacy=process.env.ZEKALIG_LEGACY_WORKSPACE==='true';
+  if(legacy)mountLegacyWorkspace(app);
+  else app.all('/api/live-tournament',(req,res)=>liveTournament(req,res));
+  // Retired classroom endpoints must not serve a cached or redirected HTML page.
+  app.all('/api/*',(_req,res)=>res.setHeader('Cache-Control','no-store').status(404).json({error:'Bu adres kullanılmıyor.'}));
+
   const hasDist = fs.existsSync(path.resolve(process.cwd(), 'dist', 'index.html'));
   const runningViaTsx = process.env.npm_lifecycle_event === 'dev' || process.execArgv.some(arg => arg.includes('tsx'));
   const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--production') || (hasDist && !runningViaTsx);
@@ -228,7 +224,7 @@ async function startServer() {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
-      mode: 'aistudio',
+      mode: legacy?'legacy':'aistudio',
     });
     app.use(vite.middlewares);
   } else {
@@ -242,7 +238,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`ZekaLig server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Oyun Kulübü server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

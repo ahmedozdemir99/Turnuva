@@ -57,8 +57,8 @@ function readStoredTournaments(storageKey:string,deviceStorage:boolean): Tournam
   return deviceStorage ? [] : createInitialSeedTournaments();
 }
 
-export default function App({legacyWorkspace=false}:{legacyWorkspace?:boolean}={}) {
-  const STATIC_CLUB=isClubBuild&&!legacyWorkspace;
+export default function App() {
+  const STATIC_CLUB=isClubBuild;
   const DEVICE_STORAGE=import.meta.env.MODE==='cloudflare'||STATIC_CLUB;
   // A browser archive must never overwrite the older classroom workspace's fallback.
   const storageKey=isAiStudioClub&&STATIC_CLUB?AI_PHYSICAL_STORAGE_KEY:LEGACY_STORAGE_KEY;

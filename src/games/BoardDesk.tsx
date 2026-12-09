@@ -1,4 +1,4 @@
-import { isClubBuild, isVercelClub } from '../clubMode';
+import { isClubBuild } from '../clubMode';
 import { saveGameArchive } from './gameArchive';
 import { archiveChessPgn } from './chess/archiveNotation';
 import { FullScreenPlay } from './FullScreenPlay';
@@ -204,7 +204,7 @@ export function BoardDesk({
   onRoomGameChange,
   chessSettings,
   initialMode = 'solo', initialControl = 'untimed',
-  onlineAllowed = !isVercelClub, onChessAnalyze, tournamentMatch,
+  onlineAllowed = !isClubBuild, onChessAnalyze, tournamentMatch,
 }: {
   selectedGame: BoardGame;
   difficulty: Difficulty;

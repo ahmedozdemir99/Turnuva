@@ -1,6 +1,6 @@
 {
   "name": "Oyun Kulübü",
-  "description": "Satranç, Mangala ve bulmacalar içeren oyun salonu. Arkadaşlarla çevrimiçi maç, öğrenci sonuç takibi ve okul turnuvaları.",
+  "description": "Satranç, Mangala, Türk Daması, Sudoku ve daha fazlası: 14 oyun ve bulmaca.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

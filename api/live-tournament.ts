@@ -87,20 +87,15 @@ async function parse(req: Request): Promise<Record<string,unknown>> {
   return body as Record<string,unknown>;
 }
 
-type ClassroomContext = {teacher:boolean; origin:string};
-
-/** Node supplies an authenticated classroom role; Vercel uses its dedicated cookie. */
-export async function handleLiveTournament(req:Request,res:ServerResponse,classroom?:ClassroomContext) {
+export default async function handler(req: Request, res: ServerResponse) {
   if(req.method!=='POST') {res.setHeader('Allow','POST');return send(res,405,{error:'POST gerekli.'});}
   try {
-    if(req.headers.origin && (classroom ? req.headers.origin!==classroom.origin : new URL(req.headers.origin).host!==req.headers.host)) return send(res,403,{error:'Bu kaynaktan işlem yapılamaz.'});
+    if(req.headers.origin && new URL(req.headers.origin).host!==req.headers.host) return send(res,403,{error:'Bu kaynaktan işlem yapılamaz.'});
     const data=await parse(req);
-    const teacher=classroom?.teacher ?? hasTeacherSession(req.headers.cookie,teacherSecret);
+    const teacher=hasTeacherSession(req.headers.cookie,teacherSecret);
     const managing=data.manage===true;
     const teacherRequired=()=>send(res,401,{error:'Bu işlem için öğretmen girişi gerekli.'});
     if(data.kind==='teacher-session')return send(res,200,{authorized:teacher});
-    if(classroom&&(data.kind==='teacher-login'||data.kind==='teacher-logout'))
-      return send(res,405,{error:'Bu yayında öğretmen oturumu sınıf sunucusundan açılır.'});
     if(data.kind==='teacher-logout'){
       res.setHeader('Set-Cookie',cookieHeader());
       return send(res,200,{authorized:false});
@@ -120,11 +115,7 @@ export async function handleLiveTournament(req:Request,res:ServerResponse,classr
     }
     if((data.kind==='create'&&data.mode==='teacher'||typeof data.kind==='string'&&teacherOperations.has(data.kind))&&!teacher)return teacherRequired();
     if((managing||data.kind==='delete-teacher-room')&&!teacher)return teacherRequired();
-    const offlineDirectory=()=>send(res,200,{fixtures:[],ownFixtures:[],onlineAvailable:false,...(teacher&&{managedFixtures:[]})});
-    if(!db){
-      if(classroom&&data.kind==='public-fixtures')return offlineDirectory();
-      return send(res,503,{error:'Öğrenci odaları şu anda kullanılamıyor.'});
-    }
+    if(!db)return send(res,503,{error:'Öğrenci odaları şu anda kullanılamıyor.'});
     if(data.kind==='publication-list'){
       await schema();
       const rows=await db`SELECT id, state->>'game' AS game, state->>'status' AS status,
@@ -150,7 +141,6 @@ export async function handleLiveTournament(req:Request,res:ServerResponse,classr
       return send(res,200,{hidden:data.hidden});
     }
     if(data.kind==='public-fixtures'){
-      try {
       await schema();
       const managed=teacher?await db`SELECT id, state->>'game' AS game, state->>'status' AS status,
           state->'studentRoom'->'teacher' AS teacher, state->'studentRoom'->'prepared' AS prepared,
@@ -187,10 +177,6 @@ export async function handleLiveTournament(req:Request,res:ServerResponse,classr
         fixtures:rows.map(row=>projectPublicFixture(row)).filter(item=>item!==null),
         ownFixtures:ownRows.map(row=>projectRememberedStudentFixture(row,ownIds)).filter(item=>item!==null),
       });
-      }catch(error){
-        if(classroom)return offlineDirectory();
-        throw error;
-      }
     }
     if(data.kind==='create'&&Object.hasOwn(data,'accessKey'))return send(res,410,{error:'Eski yönetim anahtarlı sistem kapatıldı. Ana sayfadan öğrenci odası aç.'});
     if(data.kind==='create'){
@@ -283,8 +269,4 @@ export async function handleLiveTournament(req:Request,res:ServerResponse,classr
     console.warn('Live tournament request could not reach its storage.');
     return send(res,503,{error:'Canlı turnuva hizmeti şu anda yanıt vermiyor.'});
   }
-}
-
-export default function handler(req:Request,res:ServerResponse){
-  return handleLiveTournament(req,res);
 }

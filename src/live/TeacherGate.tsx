@@ -1,4 +1,3 @@
-import { isAiStudioClub } from '../clubMode';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, LockKeyhole } from 'lucide-react';
 import { GameNotice } from '../games/GameNotice';
@@ -61,7 +60,7 @@ export function TeacherGate({children}:{children:ReactNode}) {
           <p>Bu alan yalnızca yetkili öğretmenler içindir. 4 haneli öğrenci davet kodu burada çalışmaz.</p>
           <label htmlFor="teacher-code">Öğretmen şifresi</label>
           <input id="teacher-code" type="password" value={code} onChange={e=>setCode(e.target.value)}
-            autoComplete="current-password" autoCapitalize="none" spellCheck={false} required minLength={isAiStudioClub?8:10} maxLength={isAiStudioClub?200:64}/>
+            autoComplete="current-password" autoCapitalize="none" spellCheck={false} required minLength={10} maxLength={64}/>
           <button type="submit" className="play-primary" disabled={busy}>{busy?'Giriş yapılıyor…':'Giriş yap'}</button>
           {error&&<GameNotice compact urgent tone="warning" title={error}/>}
         </form>}

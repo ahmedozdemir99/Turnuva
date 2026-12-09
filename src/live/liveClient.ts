@@ -1,6 +1,3 @@
-import { isAiStudioClub } from '../clubMode';
-import { classroomRequest, getAuthHeaders } from '../classroom/client';
-import type { ClassroomSession } from '../classroom/protocol';
 import type { TeacherPublication } from './publicFixtures';
 import type { Action, BoardGame, Player } from '../games/boardGames';
 
@@ -42,17 +39,7 @@ export function liveRequest(input: AvailabilityRequest, signal?:AbortSignal): Pr
 export function liveRequest(input: RoomRequest, signal?:AbortSignal): Promise<RoomResult>;
 export function liveRequest(input: ViewRequest, signal?:AbortSignal): Promise<ViewResult>;
 export async function liveRequest(input: AvailabilityRequest|RoomRequest|ViewRequest|TeacherRequest|ArchiveRequest|PublicationListRequest|PublicationSetRequest|DeleteRequest, signal?:AbortSignal):Promise<Availability|RoomResult|ViewResult|TeacherResult|ArchiveResult|{publications:TeacherPublication[]}|{hidden:boolean}|{deleted:true}>{
-  if(isAiStudioClub){
-    if(input.kind==='teacher-login'){
-      const {session}=await classroomRequest<{session:ClassroomSession}>('teacher-login',{password:input.code});
-      return {authorized:session?.role==='teacher'};
-    }
-    if(input.kind==='teacher-logout'){
-      await classroomRequest('logout',{});
-      return {authorized:false};
-    }
-  }
-  const response = await fetch('/api/live-tournament', {method:'POST',headers:{'Content-Type':'application/json',...(isAiStudioClub&&getAuthHeaders())},
+  const response = await fetch('/api/live-tournament', {method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify(input), cache:'no-store', signal, credentials:'same-origin'});
   if (!response.headers.get('Content-Type')?.includes('application/json')) {
     throw new LiveRequestError('Canlı turnuva sunucusuna ulaşılamadı.',response.status);
