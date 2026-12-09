@@ -1,12 +1,11 @@
-import { useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, Gamepad2, Grid2X2, Puzzle, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CirclePlay, Gamepad2, Grid2X2, Puzzle, Sparkles } from 'lucide-react';
 import { GAMES } from '../constants/games';
 import { GameThumbnail } from '../components/GameThumbnail';
 import { InstallButton } from '../components/InstallButton';
 import { BoardDesk } from './BoardDesk';
 import { isBoardGame, type Difficulty } from './boardGames';
-import { GameGuide } from './GameGuide';
-import { clubGameUrl, findClubGame, gameCatalog } from './gameCatalog';
+import { clubGameUrl, clubGuideUrl, findClubGame, gameCatalog } from './gameCatalog';
 import { FullScreenPlay } from './FullScreenPlay';
 import { PuzzleDesk, RebusDesk } from './PuzzleDesk';
 import { useChessPreferences } from './chess/chessPreferences';
@@ -21,9 +20,7 @@ export function PlayClub(){
   const params=new URLSearchParams(location.search);
   const entry=findClubGame(params.get('oyun'));
   const [filter,setFilter]=useState<Filter>('all');
-  const [guide,setGuide]=useState(params.has('rehber'));
   const [difficulty,setDifficulty]=useState<Difficulty>(entry?.id==='rebus'?'normal':'easy');
-  const guideButton=useRef<HTMLButtonElement>(null);
   const settings=useChessPreferences();
   return <div className="play-club">
     <header className="play-club-top"><div className="play-top-inner">
@@ -42,21 +39,25 @@ export function PlayClub(){
       </section>
       <section className="play-library" id="oyunlar" aria-labelledby="library-title">
         <div className="play-section-title">
-          <div><p className="play-kicker">KULÜP KOLEKSİYONU</p><h2 id="library-title">Oyunlar ve bulmacalar</h2></div>
+          <div><p className="play-kicker">KULÜP KOLEKSİYONU · {gameCatalog.length} OYNANABİLİR OYUN</p><h2 id="library-title">Oyunlar ve bulmacalar</h2><a className="play-guide-entry" href={clubGuideUrl('satranc')}><BookOpen size={16} aria-hidden="true"/> Tüm rehberler ve videolar</a></div>
           <div className="play-filters" role="group" aria-label="Oyun kategorileri">
             {filters.map(f=><button type="button" key={f.id} onClick={()=>setFilter(f.id)} aria-pressed={filter===f.id}>{f.label}</button>)}
           </div>
         </div>
         <div className="play-library-grid">
-          {gameCatalog.filter(({id})=> filter==='all'||(filter==='puzzle')===isPuzzle(id)).map(({id,photo,name,icon:Icon})=><a key={id} className="play-game-card" href={clubGameUrl(id)} aria-label={name}>
-            <div className="play-cover"><GameThumbnail gameType={photo} decorative className="play-game-photo"/><span className="play-card-icon"><Icon size={20} aria-hidden="true"/></span></div>
+          {gameCatalog.filter(({id})=> filter==='all'||(filter==='puzzle')===isPuzzle(id)).map(({id,photo,name,icon:Icon})=><article key={id} className="play-game-card">
+            <a className="play-cover" href={clubGameUrl(id)} aria-label={name}><GameThumbnail gameType={photo} decorative className="play-game-photo"/><span className="play-card-icon"><Icon size={20} aria-hidden="true"/></span></a>
             <div className="play-card-body">
               <span className="play-category">{isPuzzle(id)?'BULMACA':'MASA OYUNU'}</span>
               <h3>{name}</h3>
               <p>{GAMES[photo].shortDesc}</p>
-              <span className="play-card-link">Oyna <ArrowRight size={15} aria-hidden="true"/></span>
+              <div className="play-card-tools">
+                <a href={clubGameUrl(id)} aria-label={name+' oyna'}>Oyna <ArrowRight size={14} aria-hidden="true"/></a>
+                <a href={clubGuideUrl(photo)} aria-label={name+' rehberi'}><BookOpen size={14} aria-hidden="true"/> Rehber</a>
+                <a href={clubGuideUrl(photo,true)} aria-label={name+' videosu'}><CirclePlay size={14} aria-hidden="true"/> Video</a>
+              </div>
             </div>
-          </a>)}
+          </article>)}
         </div>
       </section>
     </main>: <main className="play-shell play-studio">
@@ -65,17 +66,12 @@ export function PlayClub(){
         <span className="play-studio-icon"><entry.icon aria-hidden="true" size={27}/></span>
         <div><p className="play-kicker">{isPuzzle(entry.id)?'BULMACA ATÖLYESİ':'OYUN MASASI'}</p><h1>{entry.name}</h1><p>{GAMES[entry.photo].shortDesc}</p></div>
       </section>
-      {guide && <GameGuide selected={entry.photo} defaultOpenVideo={false} onSelect={next=>{
-        const game=gameCatalog.find(x=>x.photo===next);
-        if(game&&game.id!==entry.id)location.assign(clubGameUrl(game.id)+(game.id==='chess'?'':'&rehber=1'));
-      }} onClose={()=>{setGuide(false);requestAnimationFrame(()=>guideButton.current?.focus())}}
-        onPlay={next=>{
-          if(next===entry.photo){setGuide(false);return}
-          const game=gameCatalog.find(x=>x.photo===next);if(game) location.assign(clubGameUrl(game.id));
-        }}/>}
-      <section className="play-studio-card" hidden={guide} aria-label={entry.name+' oyun alanı'}>
+      <section className="play-studio-card" aria-label={entry.name+' oyun alanı'}>
         <div className="play-options">
-          <button className="play-quiet" type="button" ref={guideButton} onClick={()=>{setGuide(true);requestAnimationFrame(()=>document.getElementById('guide-heading')?.focus())}}><BookOpen size={17} aria-hidden="true"/> Nasıl Oynanır?</button>
+          <div className="play-guide-actions">
+            <a className="play-quiet" href={clubGuideUrl(entry.photo)} target="_blank" rel="noopener"><BookOpen size={17} aria-hidden="true"/> Nasıl Oynanır?</a>
+            <a className="play-quiet" href={clubGuideUrl(entry.photo,true)} target="_blank" rel="noopener"><CirclePlay size={17} aria-hidden="true"/> Video Anlatım</a>
+          </div>
           <label><span>Zorluk</span><select value={difficulty} onChange={e=>setDifficulty(e.target.value as Difficulty)} aria-label="Zorluk"><option value="easy">Kolay</option><option value="normal">Orta</option><option value="hard">Zor</option></select></label>
         </div>
         <FullScreenPlay title={entry.name}>

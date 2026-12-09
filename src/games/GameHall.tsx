@@ -5,7 +5,7 @@ import { GameGuide, type GuideGame } from './GameGuide';
 import { useChessPreferences } from './chess/chessPreferences';
 import { BoardDesk, guideButton } from './BoardDesk';
 import { GameThumbnail } from '../components/GameThumbnail';
-import { gameCatalog as catalog, type ClubGameId as Game } from './gameCatalog';
+import { gameCatalog as catalog, readGuideRoute, type ClubGameId as Game } from './gameCatalog';
 import { FullScreenPlay } from './FullScreenPlay';
 import { PuzzleDesk, RebusDesk } from './PuzzleDesk';
 import { MatrisRobot } from '../components/MatrisRobot';
@@ -27,8 +27,10 @@ export function GameHall({ invitation, onResult }: { invitation: string; onResul
   const settings = useChessPreferences();
   const [academy, setAcademy] = useState(() => new URLSearchParams(window.location.search).get('satranc') === 'ders');
   const academyButton = useRef<HTMLButtonElement>(null);
-  const [guideState, setGuideState] = useState<{ game: GuideGame; openVideo: boolean } | null>(() =>
-    new URLSearchParams(window.location.search).has('rehber') ? { game: 'satranc', openVideo: false } : null);
+  const [guideState, setGuideState] = useState<{ game: GuideGame; openVideo: boolean } | null>(() => {
+    const query = new URLSearchParams(window.location.search);
+    return query.has('rehber') ? { game: readGuideRoute(query.get('rehber'),query.get('oyun')), openVideo:query.get('video')==='1' } : null;
+  });
   const guideButtonRef = useRef<HTMLButtonElement>(null);
   const [difficulty, setDifficulty] = useState<Difficulty>(() => game === 'rebus' ? 'normal' : 'easy');
   const active = catalog.find(({ id }) => id === game)!;

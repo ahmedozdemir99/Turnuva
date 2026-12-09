@@ -2,6 +2,8 @@ import { BrickWall, Calculator, Dices, Grid2X2, Layers2, Coins, Square, Shapes, 
 import type { GameType } from '../types/tournament';
 import type { BoardGame } from './boardGames';
 import type { PuzzleKind } from './puzzles';
+import { gameGuides } from './gameGuides';
+import type { GuideGame } from './GameGuide';
 
 export const gameCatalog = [
   { id: 'chess', photo: 'satranc', name: 'Satranç', icon: Swords, tone: 'violet' },
@@ -27,4 +29,12 @@ export function findClubGame(id: string | null) {
 }
 export function clubGameUrl(id: ClubGameId) {
   return id === 'chess' ? '/?satranc=oyna' : '/?oyun=' + id;
+}
+
+export function clubGuideUrl(game: GuideGame, video = false) {
+  return '/?rehber=' + game + (video ? '&video=1#video-anlatim' : '');
+}
+export function readGuideRoute(value: string | null, legacyGame: string | null): GuideGame {
+  if (value && Object.hasOwn(gameGuides, value)) return value as GuideGame;
+  return findClubGame(legacyGame)?.photo ?? 'satranc';
 }

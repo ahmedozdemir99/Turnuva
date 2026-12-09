@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, PlayCircle } from 'lucide-react';
+import { ArrowLeft, BookOpen, ExternalLink, PlayCircle } from 'lucide-react';
 import { GAME_LIST, GAMES } from '../constants/games';
 import { GameThumbnail } from '../components/GameThumbnail';
 import { gameGuides, guideSources, tableOnlyGames } from './gameGuides';
@@ -39,18 +39,19 @@ export function GameGuide({ selected, defaultOpenVideo = false, onSelect, onPlay
               value={selected}
               onChange={event => onSelect(event.target.value as GuideGame)}
             >
-              <optgroup label="Oyun Salonu">{choices.filter(id => !tabletop.has(id)).map(id => <option key={id} value={id}>{GAMES[id].label}</option>)}</optgroup>
-              <optgroup label="Masa oyunları">{choices.filter(id => tabletop.has(id)).map(id => <option key={id} value={id}>{GAMES[id].label}</option>)}</optgroup>
+              <optgroup label="Tarayıcıda oynanabilen oyunlar">{choices.filter(id => !tabletop.has(id)).map(id => <option key={id} value={id}>{GAMES[id].label}</option>)}</optgroup>
+              <optgroup label="Fiziksel masa oyunları · Yalnızca rehber">{choices.filter(id => tabletop.has(id)).map(id => <option key={id} value={id}>{GAMES[id].label}</option>)}</optgroup>
             </select>
           </label>
+          {tabletop.has(selected) && <p className="guide-physical-label">Fiziksel masa oyunu · Tarayıcıda oynanmaz</p>}
           {!tabletop.has(selected) && (
             <button type="button" className={`${primaryButton} w-full sm:w-auto`} onClick={() => onPlay(selected)}>
               {details.label} Oyna
             </button>
           )}
         </div>
-        <div className="grid gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start">
-          <article className="space-y-4">
+        <div data-guide-video-first={defaultOpenVideo} className="guide-content grid gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start">
+          <article className="guide-written space-y-4">
             <h3 className="font-display text-2xl font-bold text-indigo-950">{details.label}</h3>
             <p className="font-semibold text-[#781e48]">{guide.goal}</p>
             <ol className="list-decimal space-y-2.5 pl-5 text-sm leading-relaxed text-slate-800 marker:font-bold marker:text-[#781e48]">
@@ -63,7 +64,7 @@ export function GameGuide({ selected, defaultOpenVideo = false, onSelect, onPlay
               </a>
             )}
           </article>
-          <div className="space-y-3 rounded-xl border border-sky-200 bg-sky-50/50 p-3.5">
+          <div id="video-anlatim" className="guide-video space-y-3 rounded-xl border border-sky-200 bg-sky-50/50 p-3.5">
             <GuidePlayer
               key={`${selected}-${defaultOpenVideo}`}
               video={guideVideos[selected]}
@@ -71,7 +72,7 @@ export function GameGuide({ selected, defaultOpenVideo = false, onSelect, onPlay
               game={details.label}
               defaultOpen={defaultOpenVideo}
             />
-            {!defaultOpenVideo && (
+            {!defaultOpenVideo && !('file' in guideVideos[selected]) && (
               <GameThumbnail gameType={selected} className="aspect-video w-full rounded-xl" />
             )}
           </div>
@@ -96,7 +97,6 @@ function GuidePlayer({ video, poster, game, defaultOpen }: {
         <video
           controls
           playsInline
-          autoPlay={defaultOpen}
           preload={defaultOpen ? 'metadata' : 'none'}
           className="aspect-video w-full rounded-xl bg-slate-950"
           poster={poster}
@@ -105,6 +105,7 @@ function GuidePlayer({ video, poster, game, defaultOpen }: {
           <source src={video.file} type="video/mp4" />
           <a href={video.file}>Oynanış kaydını aç</a>
         </video>
+        <a href={video.file} target="_blank" rel="noopener noreferrer" className="guide-watch-link"><ExternalLink size={15} aria-hidden="true"/> Videoyu doğrudan aç</a>
       </div>
     );
   }

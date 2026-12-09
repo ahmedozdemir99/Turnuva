@@ -92,3 +92,25 @@
 @media(min-width:1020px){.play-library-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:360px){.play-brand{font-size:.9rem}.play-top-actions .play-quiet{font-size:.65rem;padding-inline:.35rem}.play-top-actions .play-quiet svg{display:none}.play-theme .club-other{font-size:.65rem;padding-inline:.36rem}.play-theme .club-other svg{display:none}}
 @media(prefers-reduced-motion:reduce){.play-game-card{transition:none}}
+
+.play-guide-entry{display:inline-flex;align-items:center;gap:.35rem;min-height:37px;color:#efd091;font-size:.79rem;font-weight:750}
+.play-guide-entry:hover,.guide-watch-link:hover{text-decoration:underline}
+.play-cover{display:block}
+.play-card-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;margin-top:auto;padding-top:.38rem}
+.play-card-tools a{min-height:40px;display:flex;align-items:center;justify-content:center;gap:.27rem;padding:.28rem .13rem;text-align:center;border-radius:.5rem;border:1px solid #977dab7d;background:#38294f;color:#f5e9fb;font-size:clamp(.61rem,2.4vw,.75rem);font-weight:750;min-width:0}
+.play-card-tools a:first-child{grid-column:1/-1;background:#ecd091;color:#302440;border-color:#ecd091}
+.play-card-tools a:hover{border-color:#f4d797}
+.play-card-tools svg,.play-guide-entry svg,.play-guide-tabs svg{flex:none}
+.play-guide-actions{display:flex;flex-wrap:wrap;gap:.42rem;align-items:center;min-width:0}
+.play-guide-page{max-width:1040px}
+.play-guide-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));gap:.38rem;margin:0 0 .7rem}
+.play-guide-tabs a{display:flex;justify-content:center;align-items:center;gap:.36rem;min-height:44px;border:1px solid #a084b274;border-radius:.67rem;background:#342648;color:#fff2f8;font-size:.81rem;font-weight:750;text-align:center;padding:.35rem}
+.play-guide-tabs a[aria-current=page]{background:#efd091;color:#2b2039;border-color:#efd091}
+.play-guide-page .zekalig-banner{background:linear-gradient(112deg,#36264d,#4a3560);color:#fff4e3}
+.play-guide-page .zekalig-banner h2{font-size:clamp(1.4rem,6vw,2rem)}
+.play-guide-page .brand-action{background:#493561!important;color:white!important;border-color:#493561!important}
+.guide-physical-label{font-size:.75rem;color:#5b435c;font-weight:750;padding:.55rem .68rem;background:#f5ebf7;border:1px solid #dec8e3;border-radius:.57rem}
+.guide-content[data-guide-video-first=true]{display:flex;flex-direction:column;gap:1rem}
+.guide-content[data-guide-video-first=true]>.guide-video{order:-1;width:100%;max-width:46rem;margin-inline:auto}
+.guide-video{scroll-margin-top:.75rem;min-width:0}
+.guide-watch-link{display:inline-flex;align-items:center;gap:.3rem;font-size:.8rem;font-weight:750;color:#52366e}

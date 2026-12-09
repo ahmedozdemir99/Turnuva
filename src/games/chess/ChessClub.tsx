@@ -1,12 +1,13 @@
 import { lazy, Suspense, useState } from 'react';
 import {
-  ArrowRight, ArrowLeft, BookOpen, Clock3, Crosshair, Download, Gamepad2, History,
+  ArrowRight, ArrowLeft, BookOpen, CirclePlay, Clock3, Crosshair, Download, Gamepad2, History,
   Medal, MonitorPlay, Puzzle, Settings2, ShieldCheck, Swords, Trophy, Users,
 } from 'lucide-react';
 import type { GameResult } from '../../classroom/protocol';
 import { InstallButton } from '../../components/InstallButton';
 import { BoardDesk } from '../BoardDesk';
 import { FullScreenPlay } from '../FullScreenPlay';
+import { clubGuideUrl } from '../gameCatalog';
 import '../playClub.css';
 import type { Difficulty } from '../boardGames';
 import { ChessSettings } from './ChessSettings';
@@ -108,6 +109,11 @@ export function ChessClub({ invitation='', onlineAllowed=import.meta.env.MODE!==
             <button className="club-stat" type="button" onClick={()=>choose('analysis')}><Crosshair aria-hidden="true"/><span><strong>PGN &amp; FEN</strong><small>Analiz masası</small></span></button>
           </div>
           <section id="club-match" className="club-light-panel">
+            <div className="play-guide-actions" aria-label="Satranç rehberi ve videosu">
+              <a className="club-action" href={clubGuideUrl('satranc')} target="_blank" rel="noopener"><BookOpen size={17} aria-hidden="true"/> Nasıl Oynanır?</a>
+              <a className="club-action" href={clubGuideUrl('satranc',true)} target="_blank" rel="noopener"><CirclePlay size={17} aria-hidden="true"/> Video Anlatım</a>
+            </div>
+
             <div className="club-panel-title"><div><span className="club-overline">YENİ OYUN</span><h2>Masayı kur</h2></div><Clock3 aria-hidden="true"/></div>
             <div className="club-mode-grid">
               <button type="button" className="club-action" aria-pressed={opponent==='solo'} onClick={()=>setOpponent('solo')}><MonitorPlay size={17} aria-hidden="true"/>Bilgisayara Karşı</button>
