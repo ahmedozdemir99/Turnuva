@@ -114,3 +114,48 @@ export function readGameArchive():GameArchiveRecord[] {
   });
   return [...native,...previous].sort((a,b)=>b.at-a.at);
 }
+
+const backupFormat = 'oyun-kulubu-oyun-arsivi';
+export const GAME_BACKUP_MAX_BYTES = 5 * 1024 * 1024;
+const badBackup = () => new Error('Oyun arşivi yedeği okunamadı veya geçersiz bir kayıt içeriyor.');
+function backupRecord(value: unknown): GameArchiveRecord {
+  if (!isRecord(value)) throw badBackup();
+  const { id, game, mode, outcome, at } = value;
+  const pgn = pgnFor(game, value.pgn);
+  if (value.pgn !== undefined && !pgn) throw badBackup();
+  return { id, game, mode, outcome, at, ...(pgn ? { pgn } : {}) };
+}
+export function encodeGameBackup() {
+  const entries = readGameArchive();
+  if (entries.length > capacity || JSON.stringify(entries).length > maxStorage) throw new Error('Arşiv geri yükleme sınırını aşıyor.');
+  return JSON.stringify({ format: backupFormat, version: 1, entries });
+}
+export function decodeGameBackup(raw: string) {
+  if (new Blob([raw]).size > GAME_BACKUP_MAX_BYTES) throw new Error('Yedek dosyası 5 MB sınırını aşıyor.');
+  let data;
+  try { data = JSON.parse(raw); } catch { throw badBackup(); }
+  if (!data || data.format !== backupFormat || data.version !== 1 || !Array.isArray(data.entries) || data.entries.length > capacity) throw badBackup();
+  const entries: GameArchiveRecord[] = data.entries.map(backupRecord);
+  if (new Set(entries.map(row => row.id)).size !== entries.length) throw badBackup();
+  return entries;
+}
+export function restoreGameBackup(incoming: GameArchiveRecord[]) {
+  const raw = localStorage.getItem(gameArchiveKey);
+  const current = readNative();
+  if (raw !== null) {
+    const old: unknown = JSON.parse(raw);
+    if (!Array.isArray(old) || old.length !== current.length) throw new Error('Cihazdaki arşiv okunamadı. Mevcut kayıtlar değiştirilmedi.');
+  }
+  const ids = new Set(readGameArchive().map(row => row.id));
+  const additions = incoming.map(backupRecord).filter(r => {
+    if (ids.has(r.id)) return false;
+    ids.add(r.id); return true;
+  });
+  if (!additions.length) return 0;
+  const next = [...current, ...additions].sort((a,b) => b.at-a.at);
+  const encoded = JSON.stringify(next);
+  if (next.length > capacity || encoded.length > maxStorage) throw new Error('Bu yedek arşive sığmıyor. Mevcut kayıtlar silinmedi.');
+  localStorage.setItem(gameArchiveKey, encoded);
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(gameArchiveChanged));
+  return additions.length;
+}

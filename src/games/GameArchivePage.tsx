@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Archive, ArrowLeft, Download, FileText, LockKeyhole, Trophy } from 'lucide-react';
 import { gameNames } from '../classroom/protocol';
 import {
-  archiveModes, archiveOutcomes, gameArchiveChanged, gameArchiveKey, readGameArchive,
+  decodeGameBackup, encodeGameBackup, restoreGameBackup, GAME_BACKUP_MAX_BYTES, archiveModes, archiveOutcomes, gameArchiveChanged, gameArchiveKey, readGameArchive,
   type ArchiveGame, type GameArchiveRecord,
 } from './gameArchive';
 import { archivePgnDate, prepareArchiveNotation } from './chess/formatArchivePgn';
@@ -21,6 +21,55 @@ function savePgn(entry:GameArchiveRecord, notation:string) {
   download.download='oyun-kulubu-satranc-'+archivePgnDate(entry.at).replaceAll('.','-')+'.pgn';
   document.body.append(download);
   try{download.click();}finally{download.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
+}
+
+function GameArchiveBackup() {
+  const input = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState<GameArchiveRecord[]>();
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const report = (err: unknown) => setError(err instanceof Error ? err.message : 'Yedek işlemi tamamlanamadı.');
+  const select = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = '';
+    if (!file) return;
+    setPending(undefined); setNote(''); setError('');
+    try {
+      if (file.size > GAME_BACKUP_MAX_BYTES) throw new Error('Yedek dosyası 5 MB sınırını aşıyor.');
+      setPending(decodeGameBackup(await file.text()));
+    } catch (err) { report(err); }
+  };
+  return <details className="game-archive-body play-studio-card">
+    <summary>Oyun arşivi yedekleme</summary>
+    <p className="game-archive-count">Kişisel oyun sonuçları ve satranç hamleleri yedeklenir; turnuva fikstürleri dahil değildir.</p>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className="play-quiet" onClick={() => {
+        setError(''); setNote('');
+        try {
+          const url = URL.createObjectURL(new Blob([encodeGameBackup()], {type:'application/json'}));
+          const a = document.createElement('a');
+          a.href = url; a.download = 'oyun-arsivi-'+new Date().toISOString().slice(0,10)+'.json';
+          document.body.append(a);
+          try { a.click(); } finally { a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); }
+          setNote('İndirme başlatıldı. Yedeği özel bir yerde sakla.');
+        } catch (err) { report(err); }
+      }}><Download size={16} aria-hidden="true"/> Oyun arşivi yedeği indir</button>
+      <button type="button" className="play-quiet" onClick={() => input.current?.click()}>JSON yedeği seç ve geri yükle</button>
+      <input ref={input} hidden type="file" accept=".json,application/json" aria-label="Oyun arşivi yedeği" onChange={select}/>
+    </div>
+    {pending && <div className="flex flex-wrap items-center gap-2">
+      <p>{pending.length} kayıt bulundu. Mevcut kayıtlar korunur.</p>
+      <button type="button" className="play-quiet" disabled={!pending.length} onClick={() => {
+        try {
+          const added = restoreGameBackup(pending);
+          setPending(undefined); setError(''); setNote(added ? added+' oyun kaydı eklendi.' : 'Eklenecek yeni kayıt yok.');
+        } catch (err) { report(err); }
+      }}>Yeni kayıtları ekle</button>
+      <button type="button" className="play-quiet" onClick={() => setPending(undefined)}>Vazgeç</button>
+    </div>}
+    {note && <p role="status">{note}</p>}
+    {error && <p role="alert">{error}</p>}
+  </details>;
 }
 
 function ArchiveNotation({entry}:{entry:GameArchiveRecord}){
@@ -72,6 +121,7 @@ export function GameArchivePage(){
           <p>Oyun sonuçlarını, bulmaca kayıtlarını ve satranç hamlelerini yeniden aç.</p></div>
       </section>
       <p className="game-archive-private"><LockKeyhole size={16} aria-hidden="true"/> Arşiv bu tarayıcıda saklanır, cihazlar arasında eşitlenmez.</p>
+      <GameArchiveBackup />
       <section className="play-studio-card game-archive-body" aria-labelledby="archive-list-heading">
         <h2 id="archive-list-heading">Geçmiş oyunlar</h2>
         <div className="game-archive-filters">
