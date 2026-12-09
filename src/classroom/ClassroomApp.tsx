@@ -14,6 +14,8 @@ type Status = {
   setupMessage?: string;
 };
 
+const localOnly = import.meta.env.MODE === 'vercel';
+const offlineStatus: Status = { session: null, configured: false, setupMessage: 'Bu yayında yalnızca yerel oyunlar açık. Öğretmen paneli bir sınıf sunucusu gerektirir.' };
 const teacherUrl = '?yonetim=1';
 const tournamentsUrl = '?yonetim=turnuvalar';
 const hallUrl = '?oyun=1';
@@ -150,7 +152,7 @@ function StudentHall({ status, onLogin, onLogout }: {
         </p>
       </div>
       <button type="button" className={secondaryButton} onClick={onLogout}>Çıkış yap</button>
-    </section> : <section className="space-y-3 rounded-2xl border border-sky-200 bg-white p-4">
+    </section> : !localOnly && <section className="space-y-3 rounded-2xl border border-sky-200 bg-white p-4">
       <div>
         <p className="font-semibold text-indigo-950">Öğrenci Girişi</p>
         <p className="text-sm text-slate-600">Adını yazıp hemen giriş yapabilir, arkadaşlarınla oda koduyla çevrimiçi oynayabilirsin.</p>
@@ -167,7 +169,7 @@ function StudentHall({ status, onLogin, onLogout }: {
 export function ClassroomApp() {
   const [view, setView] = useState(readViewFromLocation);
   const { teacher, tournaments } = view;
-  const [status, setStatus] = useState<Status | null>(null);
+  const [status, setStatus] = useState<Status | null>(localOnly ? offlineStatus : null);
   const [issue, setIssue] = useState('');
 
   const navigate = (url: string) => {
@@ -185,6 +187,7 @@ export function ClassroomApp() {
     setStatus(current => ({ configured: current?.configured ?? true, session }));
 
   useEffect(() => {
+    if (localOnly) return;
     let active = true;
     const refresh = () => { void classroomRequest<Status>('session').then(value => {
       if (active) { setStatus(value); setIssue(''); }
@@ -221,7 +224,7 @@ export function ClassroomApp() {
       </a>
       <nav aria-label="Erişim menüsü" className="flex flex-wrap items-center gap-2">
         <InstallButton />
-        {teacher ? <>
+        {localOnly ? <a className={secondaryButton} href="/">Satranç Kulübü</a> : teacher ? <>
           {status?.session?.role === 'teacher' && <>
             <a
               href={teacherUrl}
