@@ -123,3 +123,5 @@
 .play-tournament-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;min-width:0;flex:1 1 15rem;max-width:27rem}
 .play-tournament-actions .play-quiet{background:#4c365f;color:#f7e9fb;border-color:#826d96}
 .play-tournament-actions a{line-height:1.22}
+
+.play-tournament-actions:has(a:nth-child(3))>.play-primary{grid-column:1/-1}

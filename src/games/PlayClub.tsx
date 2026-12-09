@@ -41,10 +41,11 @@ export function PlayClub(){
         <span className="play-tournament-mark"><Trophy size={25} aria-hidden="true"/></span>
         <div className="play-tournament-copy"><p className="play-kicker">OKUL VE SINIF TURNUVALARI</p>
           <h2 id="tournament-home-title">Turnuva Merkezi</h2>
-          <p>Turnuvayı düzenle ve takip et. Fikstürü öğrencilerle oyuncu kodlarıyla paylaş.</p>
+          <p>Turnuva düzenle, öğrencilerle fikstürü paylaş ya da otomatik eşleşmelerle canlı maç başlat.</p>
         </div>
         <div className="play-tournament-actions">
-          <a className="play-primary" href="/?turnuva=yonetim"><Trophy size={16} aria-hidden="true"/> Turnuvayı Yönet</a>
+          <a className="play-primary" href="/?turnuva=canli"><Trophy size={16} aria-hidden="true"/> Canlı Turnuva</a>
+          <a className="play-quiet" href="/?turnuva=yonetim"><Trophy size={16} aria-hidden="true"/> Turnuvayı Yönet</a>
           <a className="play-quiet" href="/?turnuva=ogrenci"><UsersRound size={16} aria-hidden="true"/> Öğrenci Görünümü</a>
         </div>
       </section>
