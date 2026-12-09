@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { Chess, type PieceSymbol, type Square } from 'chess.js';
 import { ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Lightbulb, RotateCcw } from 'lucide-react';
+import { GameNotice } from '../GameNotice';
 import { chessActions } from '../boardGames';
 import { primaryButton, secondaryButton } from '../BoardDesk';
 import { ChessBoard } from './ChessBoard';
@@ -230,6 +231,7 @@ function LessonDesk({ number, total, lesson, settings, boardAreaRef, onComplete,
   const [selected, select] = useState<Square | null>(null);
   const [promotions, setPromotions] = useState<string[]>([]);
   const [notice, setNotice] = useState('');
+  const [noticeTone,setNoticeTone]=useState<'hint'|'warning'>('hint');
   const position = useMemo(() => lessonPosition(lesson, cursor), [lesson, cursor]);
   const studentSide = useMemo(() => lessonPosition(lesson).turn() === 'w' ? 0 : 1, [lesson]);
   const done = cursor === lesson.line.length;
@@ -250,6 +252,7 @@ function LessonDesk({ number, total, lesson, settings, boardAreaRef, onComplete,
     if (move !== lesson.line[cursor]) {
       const preview = new Chess(position.fen());
       preview.move({ from: move.slice(0, 2), to: move.slice(2, 4), promotion: move[4] });
+      setNoticeTone('warning');
       setNotice(preview.isStalemate() ? 'Bu hamle pat olur. Rakip oynayamıyor ama şah çekilmedi.' :
         'Bu hamle yasal. Dersin hedefini tamamlayan hamleyi yeniden ara.');
       select(null);
@@ -280,6 +283,7 @@ function LessonDesk({ number, total, lesson, settings, boardAreaRef, onComplete,
   function hint() {
     const move = lesson.line[cursor];
     select(move.slice(0, 2) as Square);
+    setNoticeTone('hint');
     setNotice(`${move.slice(0, 2)} karesindeki taşı ${move.slice(2, 4)} karesine götür.`);
   }
 
@@ -337,17 +341,10 @@ function LessonDesk({ number, total, lesson, settings, boardAreaRef, onComplete,
             <YouTubeVideo video={video} title={video.title} />
           </div>
         )}
-        {done ? (
-          <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-emerald-950" role="status">
-            <p className="flex items-center gap-2 font-semibold"><Check className="size-4 shrink-0" aria-hidden="true" /> Ders tamamlandı</p>
-            <p className="text-sm leading-relaxed">{lesson.takeaway}</p>
-          </div>
-        ) : (
-          <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3.5 text-sky-950">
-            <p className="font-semibold">{replying ? 'Rakibin cevabı oynanıyor…' : prompt}</p>
-            {notice && <p className="text-sm leading-relaxed" role="status">{notice}</p>}
-          </div>
-        )}
+        {done?<GameNotice tone="award" label="AKADEMİ" title="Ders tamamlandı" detail={lesson.takeaway}/>:
+          <GameNotice tone={notice?noticeTone:'info'} label={notice?undefined:'DERS HEDEFİ'}
+            title={notice||(replying?'Rakibin cevabı oynanıyor…':prompt)}
+            detail={notice?prompt:undefined}/>}
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           {!done && (
             <button

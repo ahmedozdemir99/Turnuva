@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowUpRight, Copy, Eye, ShieldCheck } from 'lucide-react';
+import { GameNotice } from '../games/GameNotice';
 import type { Tournament } from '../types/tournament';
 import { createPublicTournament, encodePublicTournament, publicPlayerCode } from '../utils/publicTournamentView';
 
@@ -25,7 +26,7 @@ export function TournamentSharing({tournament}: {tournament: Tournament}){
       <button className="brand-action w-fit rounded-lg px-3 py-2 text-sm font-bold" type="button" onClick={prepare}>
         {url?'Güncel öğrenci bağlantısı hazırla':'Öğrenci bağlantısı hazırla'}
       </button>
-      {stale&&<p role="status" className="text-sm font-semibold text-amber-900">Turnuva değişti. Eski bağlantıyı paylaşmadan önce güncel bağlantıyı hazırla.</p>}
+      {stale&&<GameNotice compact tone="warning" title="Turnuva değişti. Paylaşmak için güncel bağlantıyı hazırla."/>}
       {url&&!stale&&<div className="grid min-w-0 gap-2">
         <input aria-label="Öğrenci fikstür bağlantısı" className="w-full min-w-0 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm"
           readOnly value={url} onFocus={event=>event.target.select()}/>
@@ -39,7 +40,7 @@ export function TournamentSharing({tournament}: {tournament: Tournament}){
           </a>
         </div>
       </div>}
-      <p role="status" className="text-sm text-slate-600">{status}</p>
+      <GameNotice compact tone="info" title={status||undefined}/>
       <details className="rounded-lg bg-indigo-50 p-2.5">
         <summary className="cursor-pointer text-sm font-bold"><ShieldCheck aria-hidden="true" className="mr-1 inline size-4"/> Oyuncu kodları · yalnızca bu cihazda</summary>
         <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">

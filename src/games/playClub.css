@@ -122,8 +122,16 @@
 
 .play-tournament-actions .play-primary,.play-tournament-actions .play-quiet{justify-content:center;white-space:normal;text-align:center;min-width:0}
 
-.play-tournament-actions .play-teacher-entry{
-  justify-self:end;grid-column:1/-1;display:inline-flex;align-items:center;min-height:38px;
-  padding:.12rem .18rem;color:#f2d39c;font-size:.8rem;font-weight:750;text-decoration:underline;text-underline-offset:.18em;
+.play-home-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:.55rem}
+.play-top-install:empty{display:none}
+.play-home-nav{flex-wrap:nowrap}
+.play-home-nav a{white-space:nowrap}
+.play-home-nav :is(a,button):focus-visible{outline:2px solid #f2d39c;outline-offset:3px}
+.play-home-nav .play-teacher-entry{font-weight:800}
+@media(max-width:560px){
+  .play-home-top{grid-template-columns:minmax(0,1fr) auto;row-gap:.55rem}
+  .play-home-nav{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.5rem}
+  .play-home-nav :is(.play-primary,.play-quiet){min-height:44px;font-size:.78rem;padding-inline:.32rem}
+  .play-home-nav .play-quiet svg{display:block}
+  .play-top-install{grid-row:1;grid-column:2}
 }
-.play-teacher-entry:focus-visible{outline:2px solid #f2d39c;outline-offset:3px;border-radius:.2rem}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, LockKeyhole, LogOut } from 'lucide-react';
+import { GameNotice } from '../games/GameNotice';
 import { liveRequest } from './liveClient';
 import '../games/playClub.css';
 import './liveTournament.css';
@@ -56,7 +57,7 @@ export function TeacherGate({children}:{children:ReactNode}) {
       <a href={onlineTeacherPath}>Çevrimiçi Turnuva</a>
       <a href={localTeacherPath}>Yerel Turnuvalar</a>
       <button type="button" onClick={()=>void logout()} disabled={busy}><LogOut size={16} aria-hidden="true"/> Çıkış yap</button>
-      {error&&<p role="alert">{error}</p>}
+      {error&&<GameNotice compact urgent tone="warning" title={error}/>}
     </nav>
     {children}
   </>;
@@ -74,7 +75,7 @@ export function TeacherGate({children}:{children:ReactNode}) {
           <input id="teacher-code" type="password" value={code} onChange={e=>setCode(e.target.value)}
             autoComplete="current-password" autoCapitalize="none" spellCheck={false} required minLength={10} maxLength={64}/>
           <button type="submit" className="play-primary" disabled={busy}>{busy?'Giriş yapılıyor…':'Giriş yap'}</button>
-          {error&&<p className="live-error" role="alert">{error}</p>}
+          {error&&<GameNotice compact urgent tone="warning" title={error}/>}
         </form>}
         <a className="play-quiet" href="/?turnuva=canli"><ArrowLeft size={16} aria-hidden="true"/> Öğrenci odalarına dön</a>
       </section>

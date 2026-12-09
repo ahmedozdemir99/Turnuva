@@ -206,11 +206,11 @@ export function RebusDesk({ difficulty, onResult }: { difficulty: Difficulty; on
     </FullScreenPlay>
     {item.page ? <details className="rounded-xl border border-slate-200 p-3 text-xs leading-relaxed text-slate-600">
       <summary className="cursor-pointer font-semibold text-slate-700">Görselin kaynağı ve lisansı</summary>
-      <p className="mt-2">{rebusSource.authors} ({rebusSource.year}). {rebusSource.title} Tablo 2, s. {item.page}. Görsel soru alanına göre kırpıldı. İpuçları ve çözüm açıklaması Yap Hamleni için hazırlandı.</p>
+      <p className="mt-2">{rebusSource.authors} ({rebusSource.year}). {rebusSource.title} Tablo 2, s. {item.page}. Görsel soru alanına göre kırpıldı. İpuçları ve çözüm açıklaması Oyun Kulübü için hazırlandı.</p>
       <div className="mt-1 flex flex-wrap gap-3">
         <a className="font-semibold text-blue-800 underline" href={`${rebusSource.pdf}#page=${item.page}`} target="_blank" rel="noopener noreferrer">Yayımlanan sayfayı aç</a>
         <a className="font-semibold text-blue-800 underline" href={rebusSource.license} target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a>
       </div>
-    </details> : <p className="text-xs text-slate-600">Yap Hamleni için hazırlanmış özgün resfebe.</p>}
+    </details> : <p className="text-xs text-slate-600">Oyun Kulübü için hazırlanmış özgün resfebe.</p>}
   </section>;
 }

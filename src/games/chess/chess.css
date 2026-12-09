@@ -140,8 +140,8 @@
 }
 
 .chess-square[data-check="true"]::before {
-  background: radial-gradient(circle, #e84b4aac, #a523326f);
-  box-shadow: inset 0 0 0 2px #a32230;
+  background: radial-gradient(circle, #c77b9aa8, #70355188);
+  box-shadow: inset 0 0 0 2px #834360;
 }
 
 .chess-square[data-mated="true"]::before {
@@ -214,7 +214,7 @@
 .chess-arrival {
   inset: 12%;
   opacity: 0;
-  border: 2px solid #d2f2ff;
+  border: 2px solid #f1d698;
   background: transparent;
 }
 
@@ -256,99 +256,30 @@
   pointer-events: none;
 }
 
-.chess-effect[data-chess-effect="castle"] {
-  border: 3px solid #b8efff;
-  outline: 1px solid #1b638d;
-  box-shadow: 0 0 12px #227eb8;
+.chess-effect[data-chess-effect="castle"],
+.chess-effect[data-chess-effect="draw"] {
+  border: 2px solid #e2c8f1;
+  box-shadow: 0 0 0 2px #61447e85;
 }
 
-.chess-effect[data-chess-effect="queen"] {
-  inset: 1%;
-  border: 4px dotted #ffe193;
-  box-shadow: 0 0 20px #f9b94d;
+.chess-effect[data-chess-effect="queen"],
+.chess-effect[data-chess-effect="mate"] {
+  border: 2px solid #f8df9c;
+  box-shadow: 0 0 0 2px #67492b80;
 }
 
 .chess-effect[data-chess-effect="en-passant"] {
-  inset: 8%;
-  border: 3px dashed #ffdaea;
-  outline: 2px solid #8b214b;
-  background: linear-gradient(140deg, transparent 40%, #f7a7c499 50%, transparent 60%);
+  border: 2px dashed #f5cbe0;
+  box-shadow: 0 0 0 2px #6f39637a;
 }
 
-.chess-effect[data-chess-effect="mate"] {
-  inset: 4%;
-  border: 4px double #fff0c9;
-  box-shadow: 0 0 0 2px #523752, 0 0 16px #f0c77d;
-}
-
-.chess-effect[data-chess-effect="draw"] {
-  border: 4px double #e6f8ff;
-  outline: 1px solid #286895;
-  box-shadow: 0 0 14px #60c0ff;
-}
-
-.chess-moments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .4rem;
-  margin-top: .65rem;
-}
-
-.chess-moment {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 10rem;
-  align-items: center;
-  gap: .55rem;
-  padding: .5rem .65rem;
-  border: 1px solid #669ac4;
-  border-radius: .6rem;
-  color: #f2faff;
-  background: #173d64;
-  line-height: 1.25;
-  font-size: .875rem;
-}
-
-.chess-moment[data-moment="queen"],
-.chess-moment[data-moment="en-passant"],
-.chess-moment[data-moment="mate"] {
-  background: #392940;
-  border-color: #84688c;
-}
-
-.chess-moment[data-moment="mate"] {
-  color: #fff0ce;
-  background: linear-gradient(120deg, #44304c, #302135);
-  border-color: #c49d63;
-}
-
-.chess-moment[data-moment="mate"] small {
-  color: #eddcc7;
-}
-
-.chess-moment[data-moment="queen"] .chess-moment-icon,
-.chess-moment[data-moment="mate"] .chess-moment-icon {
-  color: #ffe193;
-}
-
-.chess-moment-icon {
-  width: 1.25rem;
-  height: 1.25rem;
-  flex: none;
-}
-
-.chess-moment small {
-  display: block;
-  margin-top: .14rem;
-  color: #f2faff;
-  font-size: .75rem;
-}
+.chess-moments { display:grid; gap:.35rem; margin-top:.55rem; }
 
 .chess-frame[data-result="mate"],
 .chess-club .chess-frame[data-result="mate"] {
   border-color: #cca465;
 }
-.chess-frame[data-result="draw"] { border-color: #4c85ad; }
+.chess-frame[data-result="draw"] { border-color: #9878ad; }
 
 .chess-square[data-dark="true"] .chess-piece-dark {
   filter: drop-shadow(0 0 1px #d4e9ff) drop-shadow(0 3px 2px #200c22aa);
@@ -437,14 +368,14 @@
     linear-gradient(140deg, var(--board-dark), var(--board-dark-edge));
 }
 [data-effect-style="shockwave"] .chess-arrival {
-  border: 3px solid #7dd3fc;
-  box-shadow: 0 0 14px #38bdf8;
+  border: 2px solid #e0caf0;
+  box-shadow: 0 0 0 2px #684b8670;
 }
 [data-effect-style="royal"] .chess-arrival {
   inset: 10%;
   border-radius: 22%;
-  border: 3px solid #fde047;
-  box-shadow: 0 0 18px #f59e0b;
+  border: 2px solid #f2d798;
+  box-shadow: 0 0 0 2px #72543970;
 }
 [data-effect-style="classic"] .chess-arrival {
   inset: 4%;

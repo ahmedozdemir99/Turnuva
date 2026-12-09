@@ -27,7 +27,7 @@ import { PlayerClockBadge, TableClock, TimeControlPicker, useClockTick } from '.
 import { chessTimeControls, createChessClock, flagChessClock, switchChessClock, timeoutOutcome, type ChessClockState, type TimeControl } from './chess/chessClock';
 
 export const primaryButton = 'inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg brand-action px-2.5 py-2 text-[13px] font-semibold leading-none sm:px-3.5 sm:text-sm disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors';
-export const secondaryButton = 'inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-white px-2.5 py-2 text-[13px] font-semibold leading-none text-indigo-950 hover:bg-indigo-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors';
+export const secondaryButton = 'game-secondary inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-indigo-200 bg-white px-2.5 py-2 text-[13px] font-semibold leading-none text-indigo-950 hover:bg-indigo-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors';
 export const guideButton = 'inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-300 bg-sky-100 px-2.5 py-2 text-[13px] font-semibold leading-none text-sky-950 hover:bg-sky-200 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors';
 
 const instructions: Record<BoardGame, string> = {
@@ -457,7 +457,10 @@ export function BoardDesk({
   const chessBoardBlock = displayedChess && (
     <div className="chess-play-surface">
       {renderStrip(topPlayer)}
-      <FullScreenPlay title="Satranç tahtası" boardOnly>
+      <FullScreenPlay title="Satranç tahtası" boardOnly
+        feedback={!reviewing && (result!==null ? <GameNotice compact tone={result==='draw'?'info':'award'}
+          title={flagged!=null?status:displayedChess.isCheckmate()?'Şah mat! '+status:status}/> :
+          displayedChess.inCheck()?<GameNotice compact tone="warning" title="Şah tehdidi"/> : undefined)}>
         <div className="chess-board-stage" data-chess-start-clock={clockWaiting||undefined}>
           {clockWaiting && (
             <button
@@ -483,6 +486,7 @@ export function BoardDesk({
             canPlay={canPlay && !promotion.length}
             status={status}
             finished={result !== null}
+            suppressTerminalNotice
             onSquare={clickSquare}
             onDropMove={dropMove}
             playSound={audio.play}
@@ -690,9 +694,7 @@ export function BoardDesk({
       )}
 
       {mode === 'online' && (online.error || online.connectionError) && (
-        <p role="alert" className="max-w-xl rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          {online.error ?? online.connectionError}
-        </p>
+        <GameNotice tone="warning" urgent label="BAĞLANTI" title={online.error ?? online.connectionError ?? undefined}/>
       )}
 
       {(mode !== 'online' || room) && (
@@ -752,7 +754,7 @@ export function BoardDesk({
 
           {!chess && <FullScreenPlay title={boardTitles[game]} playOnly>
             <div className="non-chess-play" data-play-game={game}>
-              <p className="fullscreen-turn" role="status">{status}</p>
+              <div className="fullscreen-turn"><GameNotice compact title={status} tone={result===null?'turn':result==='draw'?'info':'award'}/></div>
               {classic && <ClassicBoard key={room?.code ?? mode} position={classic} canPlay={canPlay} onPlay={play} />}
               {traditional && isTraditional(game) && (
                 <TraditionalBoard key={room?.code ?? mode} game={game} position={traditional} side={side} canPlay={canPlay} onPlay={play} />

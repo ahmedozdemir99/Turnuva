@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Chess } from 'chess.js';
 import { Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Compass, Copy, Download, Zap } from 'lucide-react';
+import { GameNotice } from '../GameNotice';
 import { analyzeChessMatch } from './chessAnalysis';
 
 const turkishPieces: Record<string, string> = { K: 'Ş', Q: 'V', R: 'K', B: 'F', N: 'A' };
@@ -254,7 +255,7 @@ export function ChessNotation({ position, viewPly = null, onSelectPly }: {
             <b>Ş</b> şah, <b>V</b> vezir, <b>K</b> kale, <b>F</b> fil, <b>A</b> at. Piyon hamlesinde harf yazılmaz. <b>x</b> alma, <b>+</b> şah, <b>#</b> mat, <b>O-O</b> kısa rok, <b>O-O-O</b> uzun rok.
           </p>
         )}
-        {message && <p role="status" className="text-xs font-medium text-emerald-800">{message}</p>}
+        <GameNotice compact title={message||undefined} tone="info"/>
       </div>
     </section>
   );

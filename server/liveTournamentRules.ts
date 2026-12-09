@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { boardTitles, chessOutcome, gamePosition, isBoardGame, validTurn } from '../src/games/boardGames.ts';
 import type { Action, BoardGame, Outcome, Player } from '../src/games/boardGames.ts';
+import { isPublicFixture, type PublicFixture } from '../src/live/publicFixtures.ts';
 
 export const LIVE_GAMES = Object.freeze(Object.keys(boardTitles) as BoardGame[]);
 export const LIVE_MIN_PLAYERS = 2;
@@ -162,6 +163,34 @@ function identify(state: LiveState, token?: string): Pick<LiveView, 'role' | 'pl
 // A room organizer capability is necessary but no longer sufficient for teacher rooms.
 export function requiresTeacherSession(state: LiveState, token?: string) {
   return Boolean(state.studentRoom?.teacher && token && matchesToken(Buffer.from(hash(token), 'hex'), state.hostHash));
+}
+
+/** This allowlist is shared by the directory projection and privacy tests.
+ * The database query only selects these values, not the raw room state. */
+export type FixtureDirectoryRow = {
+  id: unknown;
+  game: unknown;
+  status: unknown;
+  teacher: unknown;
+  prepared: unknown;
+  expiresAt: unknown;
+  playerCount: unknown;
+};
+
+export function projectPublicFixture(row: FixtureDirectoryRow, now = Date.now()): PublicFixture | null {
+  if(row.teacher!==true || typeof row.expiresAt!=='number' || row.expiresAt<=now)return null;
+  const status=row.status==='waiting'&&row.prepared===true?'prepared':
+    row.status==='active'||row.status==='finished'?row.status:null;
+  const fixture={id:row.id,game:row.game,status,createdAt:row.expiresAt-LIVE_TTL_MS,playerCount:row.playerCount};
+  return isPublicFixture(fixture)?fixture:null;
+}
+
+export function projectRememberedStudentFixture(row: FixtureDirectoryRow, ownIds: readonly string[], now = Date.now()): PublicFixture | null {
+  if(row.teacher===true || typeof row.id!=='string' || !ownIds.includes(row.id)
+    || (row.status!=='active' && row.status!=='finished')
+    || typeof row.expiresAt!=='number' || row.expiresAt<=now)return null;
+  const fixture={id:row.id,game:row.game,status:row.status,createdAt:row.expiresAt-LIVE_TTL_MS,playerCount:row.playerCount};
+  return isPublicFixture(fixture)?fixture:null;
 }
 
 export function projectLive(state: LiveState, token?: string): LiveView {

@@ -1,6 +1,6 @@
+import { GameNotice } from './games/GameNotice';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertCircle,
   BarChart3,
   Gamepad2,
   GitBranch,
@@ -475,50 +475,21 @@ export default function App() {
           </div>
         )}
         {STATIC_CLUB && activeTournament && activeTab !== 'games' && <TournamentSharing key={activeTournament.id} tournament={activeTournament}/>}
-        {storageWarning && (
-          <p role="alert" className="no-print bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-6">
-            Tarayıcı kayıtları saklayamadı. Sayfayı kapatırsanız son değişiklikler kaybolabilir.
-          </p>
-        )}
-
-        {announcementToast && (
-          <div className="bg-emerald-700 text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-4 no-print">
-            <div className="flex items-center gap-2.5 text-sm font-medium">
-              <Trophy className="w-4 h-4 text-amber-300 shrink-0" />
-              <span>{announcementToast}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setAnnouncementToast(null)}
-              className="text-white/80 hover:text-white p-1 cursor-pointer"
-              aria-label="Bildirimi kapat"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
-        {syncWarning && (
-          <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 no-print">
-            <div className="flex items-center gap-2 text-xs font-medium">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>{syncWarning}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSyncWarning(null)}
-              className="text-amber-700 hover:text-amber-950 p-1 cursor-pointer"
-              aria-label="Uyarıyı kapat"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
+        {(storageWarning||announcementToast||syncWarning)&&<div className="no-print grid gap-2 px-4 py-2 sm:px-6">
+          {storageWarning&&<GameNotice tone="warning" urgent label="KAYITLAR"
+            title="Tarayıcı kayıtları saklayamadı." detail="Sayfayı kapatırsanız son değişiklikler kaybolabilir."/>}
+          {announcementToast&&<GameNotice tone="award" label="TURNUVA" title={announcementToast}
+            actions={<button type="button" className="rounded-md border border-current px-2 py-1 text-xs font-bold"
+              aria-label="Bildirimi kapat" onClick={()=>setAnnouncementToast(null)}>Kapat</button>}/>}
+          {syncWarning&&<GameNotice tone="warning" label="EŞİTLEME" title={syncWarning}
+            actions={<button type="button" className="rounded-md border border-current px-2 py-1 text-xs font-bold"
+              aria-label="Uyarıyı kapat" onClick={()=>setSyncWarning(null)}>Kapat</button>}/>}
+        </div>}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1280px] w-full mx-auto">
           {activeTab === 'games' && <GameHall invitation={invitation} />}
           {activeTab !== 'games' && (isLoading ? (
-            <div className="space-y-6 animate-pulse">
+            <div className="space-y-6 motion-safe:animate-pulse">
               <div className="h-24 bg-white border border-slate-200 rounded-xl" />
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div className="h-72 bg-white border border-slate-200 rounded-xl" />

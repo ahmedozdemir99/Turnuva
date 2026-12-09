@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CirclePlay, Gamepad2, Grid2X2, Puzzle, Sparkles, Trophy, CalendarDays } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, CirclePlay, Gamepad2, Grid2X2, LockKeyhole, Puzzle, Sparkles, Trophy, CalendarDays } from 'lucide-react';
 import { GAMES } from '../constants/games';
 import { GameThumbnail } from '../components/GameThumbnail';
 import { InstallButton } from '../components/InstallButton';
@@ -23,9 +23,16 @@ export function PlayClub(){
   const [difficulty,setDifficulty]=useState<Difficulty>(entry?.id==='rebus'?'normal':'easy');
   const settings=useChessPreferences();
   return <div className="play-club">
-    <header className="play-club-top"><div className="play-top-inner">
+    <header className="play-club-top"><div className={`play-top-inner${entry?'':' play-home-top'}`}>
       <a className="play-brand" href="/"><img src={brand} alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
-      <div className="play-top-actions">{entry?<a className="play-quiet" href="/"><Grid2X2 aria-hidden="true" size={16}/> Tüm Oyunlar</a>:<a className="play-quiet" href="#turnuvalar"><Trophy aria-hidden="true" size={16}/> Turnuvalar</a>}<InstallButton/></div>
+      {entry ? <div className="play-top-actions"><a className="play-quiet" href="/"><Grid2X2 aria-hidden="true" size={16}/> Tüm Oyunlar</a><InstallButton/></div>
+        : <>
+          <nav className="play-top-actions play-home-nav" aria-label="Oyun Kulübü ana menüsü">
+            <a className="play-quiet" href="#turnuvalar"><Trophy aria-hidden="true" size={16}/> Turnuvalar</a>
+            <a className="play-primary play-teacher-entry" href="/?turnuva=canli&amp;kip=ogretmen"><LockKeyhole aria-hidden="true" size={16}/> Öğretmen Girişi</a>
+          </nav>
+          <div className="play-top-actions play-top-install"><InstallButton/></div>
+        </>}
     </div></header>
     {!entry ? <main className="play-shell">
       <section className="play-hero">
@@ -46,7 +53,6 @@ export function PlayClub(){
         <div className="play-tournament-actions">
           <a className="play-primary" href="/?turnuva=canli"><Trophy size={16} aria-hidden="true"/> Öğrenci Odaları</a>
           <a className="play-quiet" href="/?turnuva=ogrenci"><CalendarDays size={16} aria-hidden="true"/> Fikstür ve Sonuçlar</a>
-          <a className="play-teacher-entry" href="/?turnuva=canli&amp;kip=ogretmen">Öğretmen Girişi</a>
         </div>
       </section>
       <section className="play-library" id="oyunlar" aria-labelledby="library-title">

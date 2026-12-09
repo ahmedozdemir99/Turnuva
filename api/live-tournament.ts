@@ -3,7 +3,9 @@ import { createHash, createHmac } from 'node:crypto';
 import { cookieHeader, createTeacherCookie, hasTeacherSession, matchesTeacherSecret, teacherConfigured } from '../server/teacherSession.ts';
 import { neon } from '@neondatabase/serverless';
 import { isBoardGame, type Action } from '../src/games/boardGames.ts';
-import { createStudentRoom, createTeacherRoom, joinStudentRoom, parseStudentLabel, LIVE_GAMES, LiveError, mutateLive, projectLive, requiresTeacherSession, type LiveState } from '../server/liveTournamentRules.ts';
+import { createStudentRoom, createTeacherRoom, joinStudentRoom, parseStudentLabel, LIVE_GAMES, LiveError, mutateLive, projectLive, projectPublicFixture, projectRememberedStudentFixture, requiresTeacherSession, type FixtureDirectoryRow, type LiveState } from '../server/liveTournamentRules.ts';
+
+import { normalizeStudentFixtureIds, PUBLIC_FIXTURE_LIMIT } from '../src/live/publicFixtures.ts';
 
 type Request = IncomingMessage & { body?: unknown };
 type Row = { state: LiveState; revision: number };
@@ -111,6 +113,34 @@ export default async function handler(req: Request, res: ServerResponse) {
     }
     if(data.kind==='create'&&data.mode==='teacher'&&!teacher)return teacherRequired();
     if(!db)return send(res,503,{error:'Öğrenci odaları şu anda kullanılamıyor.'});
+    if(data.kind==='public-fixtures'){
+      await schema();
+      const rows=await db`SELECT id, state->>'game' AS game, state->>'status' AS status,
+          state->'studentRoom'->'teacher' AS teacher, state->'studentRoom'->'prepared' AS prepared,
+          state->'expiresAt' AS "expiresAt",
+          jsonb_array_length(state->'playerHashes') AS "playerCount"
+        FROM oyun_kulubu_rooms_v2
+        WHERE expires_at>now() AND state->'studentRoom'->'teacher'='true'::jsonb
+          AND (state->>'status' IN ('active','finished')
+            OR (state->>'status'='waiting' AND state->'studentRoom'->'prepared'='true'::jsonb))
+        ORDER BY CASE state->>'status' WHEN 'active' THEN 0 WHEN 'waiting' THEN 1 ELSE 2 END, expires_at DESC, id
+        LIMIT ${PUBLIC_FIXTURE_LIMIT}` as FixtureDirectoryRow[];
+      const ownIds=normalizeStudentFixtureIds(data.ownIds);
+      const ownRows=ownIds.length ? await db`SELECT id, state->>'game' AS game, state->>'status' AS status,
+          state->'studentRoom'->'teacher' AS teacher, state->'studentRoom'->'prepared' AS prepared,
+          state->'expiresAt' AS "expiresAt",
+          jsonb_array_length(state->'playerHashes') AS "playerCount"
+        FROM oyun_kulubu_rooms_v2
+        WHERE id=ANY(${ownIds}::text[]) AND expires_at>now()
+          AND jsonb_typeof(state->'studentRoom')='object'
+          AND state->'studentRoom'->'teacher' IS DISTINCT FROM 'true'::jsonb
+          AND state->>'status' IN ('active','finished')
+        ORDER BY CASE state->>'status' WHEN 'active' THEN 0 ELSE 1 END, expires_at DESC, id` as FixtureDirectoryRow[] : [];
+      return send(res,200,{
+        fixtures:rows.map(row=>projectPublicFixture(row)).filter(item=>item!==null),
+        ownFixtures:ownRows.map(row=>projectRememberedStudentFixture(row,ownIds)).filter(item=>item!==null),
+      });
+    }
     if(data.kind==='create'&&Object.hasOwn(data,'accessKey'))return send(res,410,{error:'Eski yönetim anahtarlı sistem kapatıldı. Ana sayfadan öğrenci odası aç.'});
     if(data.kind==='create'){
       if(typeof data.game!=='string'||!isBoardGame(data.game)||typeof data.players!=='number')return send(res,400,{error:'Oyun veya oda kapasitesi geçersiz.'});

@@ -65,7 +65,7 @@
   width:100%;justify-items:center;gap:.45rem;
 }
 .screen-play[data-play-only]:is(:fullscreen,[data-screen-mode]) .fullscreen-turn{
-  display:block;margin:0;text-align:center;color:#f9e5bb;font-size:.9rem;font-weight:750;line-height:1.2;
+  display:block;margin:0;max-width:100%;width:max-content;
 }
 .screen-play[data-play-only]:is(:fullscreen,[data-screen-mode]) .non-chess-play>div{max-width:min(100%,var(--board-fit))}
 .screen-play[data-play-only]:is(:fullscreen,[data-screen-mode]) .non-chess-play>div>p{color:#f9edda}
@@ -76,7 +76,7 @@
 .screen-play[data-play-only]:is(:fullscreen,[data-screen-mode]) .path-play-actions{max-width:none!important;justify-content:center}
 @media (orientation:landscape) and (max-height:500px){
   .screen-play[data-play-only]:is(:fullscreen,[data-screen-mode]) [data-play-game="path"]{
-    --board-fit:calc(var(--play-height) - 1.9rem);
+    --board-fit:calc(var(--play-height) - 2.7rem);
     width:min(100%,calc(var(--board-fit) + 11rem));grid-template-columns:minmax(0,1fr) minmax(7rem,10rem);
   }
   .screen-play[data-play-only]:is(:fullscreen,[data-screen-mode]) [data-play-game="path"]>.fullscreen-turn{grid-column:1/-1}
@@ -105,3 +105,6 @@
 .screen-play[data-play-only]:is(:fullscreen,[data-screen-mode]) .puzzle-board>button{
   min-height:0;line-height:1;font-size:clamp(.85rem,min(4.5vw,4dvh),1.35rem);
 }
+
+.screen-play-feedback{position:absolute;z-index:13;inset:max(.27rem,env(safe-area-inset-top)) auto auto max(.55rem,env(safe-area-inset-left));max-width:min(25rem,calc(100% - max(4rem,calc(env(safe-area-inset-right) + 3.4rem))));pointer-events:none}
+.screen-play[data-board-only][data-screen-mode] .screen-play-feedback .game-notice-text{padding-block:.22rem}

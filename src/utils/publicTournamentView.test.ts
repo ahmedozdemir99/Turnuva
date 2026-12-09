@@ -69,3 +69,61 @@ test('student page renders fixtures and standings without private names or edit 
     else Reflect.deleteProperty(globalThis,'location');
   }
 });
+
+
+test('fixture directory renders a direct viewer link without an invitation, sign-in or edit controls', async()=>{
+  const { createElement }=await import('react');
+  const { renderToStaticMarkup }=await import('react-dom/server');
+  const { PublicFixtureDirectory }=await import('../components/PublicTournamentPage');
+  const id='R'.repeat(22);
+  const html=renderToStaticMarkup(createElement(PublicFixtureDirectory,{state:{state:'ready',
+    fixtures:[{id,game:'chess',status:'active',createdAt:date.getTime(),playerCount:4}],
+  }}));
+  assert.match(html,/Satranç Turnuvası/);
+  assert.match(html,/Oynanıyor/);
+  assert.match(html,/4 oyuncu/);
+  assert.match(html,new RegExp('href="/\\?turnuva=canli&amp;id='+id+'"'));
+  assert.doesNotMatch(html,/<form|<input|<button|token=|davet=|kip=/);
+});
+
+
+test('remembered student fixture storage keeps a bounded list of opaque IDs and ignores invalid values', async()=>{
+  const { rememberStudentFixture, readRememberedStudentFixtures, normalizeStudentFixtureIds, STUDENT_FIXTURE_LIMIT } = await import('../live/publicFixtures');
+  const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  const items=new Map<string,string>();
+  try{
+    Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+      getItem:(key:string)=>items.get(key)??null,
+      setItem:(key:string,value:string)=>items.set(key,value),
+    }});
+    const id='S'.repeat(22);
+    assert.deepEqual(normalizeStudentFixtureIds([id,id,'1234',{name:'PRIVATE_NAME'},'A'.repeat(22)]),[id,'A'.repeat(22)]);
+    for(let i=0;i<25;i++)rememberStudentFixture(String(i).padStart(22,'0'));
+    rememberStudentFixture(id);
+    rememberStudentFixture(id);
+    rememberStudentFixture('incorrect-token-123');
+    const saved=readRememberedStudentFixtures();
+    assert.equal(saved.length,STUDENT_FIXTURE_LIMIT);
+    assert.equal(saved[0],id);
+    assert.equal(new Set(saved).size,STUDENT_FIXTURE_LIMIT);
+    assert.doesNotMatch([...items.values()].join(),/PRIVATE_NAME|incorrect-token/);
+  }finally{
+    if(original)Object.defineProperty(globalThis,'localStorage',original);
+    else Reflect.deleteProperty(globalThis,'localStorage');
+  }
+});
+
+test('remembered student results are visually separate from school fixtures', async()=>{
+  const { createElement }=await import('react');
+  const { renderToStaticMarkup }=await import('react-dom/server');
+  const { PublicFixtureDirectory }=await import('../components/PublicTournamentPage');
+  const id='S'.repeat(22);
+  const state={state:'ready' as const,fixtures:[],ownFixtures:[
+    {id,game:'mangala' as const,status:'finished' as const,createdAt:date.getTime(),playerCount:2},
+  ]};
+  const own=renderToStaticMarkup(createElement(PublicFixtureDirectory,{state,own:true}));
+  assert.match(own,/Bu cihazdaki öğrenci turnuvaları/);
+  assert.match(own,/Mangala Turnuvası/);
+  assert.match(own,new RegExp('href="/\\?turnuva=canli&amp;id='+id+'"'));
+  assert.doesNotMatch(renderToStaticMarkup(createElement(PublicFixtureDirectory,{state})),new RegExp(id));
+});

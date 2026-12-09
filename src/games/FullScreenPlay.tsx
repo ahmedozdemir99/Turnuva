@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Maximize, Minimize } from 'lucide-react';
 import './fullScreenPlay.css';
 
-export function FullScreenPlay({title, children, active=true,boardOnly=false,playOnly=false}:{title:string; children:ReactNode; active?:boolean; boardOnly?:boolean; playOnly?:boolean}) {
+export function FullScreenPlay({title, children, active=true,boardOnly=false,playOnly=false,feedback}:{title:string; children:ReactNode; active?:boolean; boardOnly?:boolean; playOnly?:boolean; feedback?:ReactNode}) {
   const surface=useRef<HTMLDivElement>(null);
   const button=useRef<HTMLButtonElement>(null);
   const [mode,setMode]=useState<'native'|'focus'|null>(null);
@@ -58,6 +58,7 @@ export function FullScreenPlay({title, children, active=true,boardOnly=false,pla
         <span>{mode?'Tam Ekrandan Çık':'Tam Ekran'}</span>
       </button>
     </div>
+    {mode&&feedback&&<div className="screen-play-feedback">{feedback}</div>}
     <div className="screen-play-content">{children}</div>
   </div>;
 }

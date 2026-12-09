@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLiveTournament, LIVE_GAMES, LIVE_TTL_MS, LiveError, mutateLive, projectLive } from './liveTournamentRules.ts';
+import { createLiveTournament, LIVE_GAMES, LIVE_TTL_MS, LiveError, mutateLive, projectLive, projectPublicFixture, projectRememberedStudentFixture } from './liveTournamentRules.ts';
 import type { LiveState } from './liveTournamentRules.ts';
 
 const firstMat = ['f2f3', 'e7e5', 'g2g4', 'd8h4'];
@@ -213,4 +213,39 @@ test('teacher fixture shows real labels only to its organizer and confirmed play
   assert.equal(approved?.[0].member,undefined);
   assert.equal(projectLive(prepared).roster,undefined);
   assert.doesNotMatch(JSON.stringify(projectLive(prepared)),/Deniz|Mavi|7\/B|8-A|Örnek/);
+});
+
+
+test('code-free directory publishes only teacher fixtures and allowlists every returned field', ()=>{
+  const now=1_800_000_000_000;
+  const row={id:'P'.repeat(22),game:'chess',status:'waiting',teacher:true,prepared:true,
+    expiresAt:now+LIVE_TTL_MS,playerCount:2,inviteCode:'9367',studentLabels:['PRIVATE_NAME','PRIVATE_CLASS'],hostHash:'PRIVATE_TOKEN'};
+  assert.deepEqual(projectPublicFixture(row,now),{
+    id:row.id,game:'chess',status:'prepared',createdAt:now,playerCount:2,
+  });
+  for(const status of ['active','finished']){
+    assert.equal(projectPublicFixture({...row,status},now)?.status,status);
+  }
+  for(const invalid of [
+    {...row,teacher:false}, {...row,teacher:'true'}, {...row,prepared:false},
+    {...row,status:'cancelled'}, {...row,status:'prepared'}, {...row,expiresAt:now},
+    {...row,id:'unsafe/route'}, {...row,game:'__proto__'}, {...row,playerCount:0},
+  ])assert.equal(projectPublicFixture(invalid,now),null);
+});
+
+
+test('remembered student fixtures are available only for matching requested IDs, active or finished', ()=>{
+  const now=1_800_000_000_000, id='S'.repeat(22);
+  const row={id,game:'chess',status:'active',teacher:undefined,prepared:false,expiresAt:now+LIVE_TTL_MS,playerCount:2,
+    privateNames:['SECRET_STUDENT'],inviteCode:'1122'};
+  assert.deepEqual(projectRememberedStudentFixture(row,[id],now),{
+    id,game:'chess',status:'active',createdAt:now,playerCount:2,
+  });
+  assert.equal(projectRememberedStudentFixture({...row,status:'finished'},[id],now)?.status,'finished');
+  assert.equal(projectPublicFixture(row,now),null);
+  assert.equal(projectRememberedStudentFixture(row,[],now),null);
+  assert.equal(projectRememberedStudentFixture(row,['W'.repeat(22)],now),null);
+  for(const invalid of [{...row,teacher:true},{...row,status:'waiting',prepared:true},{...row,status:'cancelled'},{...row,expiresAt:now}]){
+    assert.equal(projectRememberedStudentFixture(invalid,[id],now),null);
+  }
 });

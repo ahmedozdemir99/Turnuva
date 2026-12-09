@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Chess, PieceSymbol, Square } from 'chess.js';
-import { Crown, Equal, Footprints, Shield, Trophy } from 'lucide-react';
+import { Shield } from 'lucide-react';
+import { GameNotice } from '../GameNotice';
 import type { Player } from '../boardGames';
 import { turkishNotation } from './ChessNotation';
 import { ChessPiece, pieceNames } from './ChessPiece';
@@ -19,9 +20,9 @@ function offset(from: Square, to: Square, side: Player) {
 }
 
 const motionProfiles: Record<ChessPreferences['motion'], { duration: number; easing: string; lift: number }> = {
-  smooth: { duration: 220, easing: 'cubic-bezier(.22,.72,.25,1)', lift: 1.05 },
-  spring: { duration: 290, easing: 'cubic-bezier(.34,1.42,.64,1)', lift: 1.11 },
-  glide: { duration: 320, easing: 'cubic-bezier(.16,1,.3,1)', lift: 1.04 },
+  smooth: { duration: 185, easing: 'cubic-bezier(.2,.7,.3,1)', lift: 1.025 },
+  spring: { duration: 230, easing: 'cubic-bezier(.3,1.12,.55,1)', lift: 1.055 },
+  glide: { duration: 265, easing: 'cubic-bezier(.16,.88,.35,1)', lift: 1.025 },
   fast: { duration: 115, easing: 'cubic-bezier(.2,0,0,1)', lift: 1.02 },
   none: { duration: 0, easing: 'linear', lift: 1 },
 };
@@ -40,14 +41,9 @@ function movePiece(
   ], { duration: profile.duration, easing: profile.easing });
 }
 
-const momentIcons = { castle: Shield, queen: Crown, 'en-passant': Footprints, mate: Trophy, draw: Equal };
-const momentAnimations = {
-  castle: [{ opacity: 0, scale: '0.75' }, { opacity: 1, scale: '1.08', offset: .37 }, { opacity: 0, scale: '1.35' }],
-  queen: [{ opacity: 0, transform: 'scale(.55) rotate(-20deg)' }, { opacity: 1, offset: .38 }, { opacity: 0, transform: 'scale(1.65) rotate(28deg)' }],
-  'en-passant': [{ opacity: 0, scale: '0.45' }, { opacity: 1, offset: .26 }, { opacity: 0, scale: '1.18' }],
-  mate: [{ opacity: 0, scale: '1.4' }, { opacity: 1, scale: '0.9', offset: .4 }, { opacity: .7, scale: '1' }, { opacity: 0, scale: '1.1' }],
-  draw: [{ opacity: 0, scale: '0.72' }, { opacity: .88, scale: '1.08', offset: .38 }, { opacity: 0, scale: '1.28' }],
-};
+const momentFrames = [
+  { opacity: 0, scale: '.94' }, { opacity: .92, scale: '1', offset: .32 }, { opacity: 0, scale: '1.06' },
+];
 
 const letters = 'abcdefgh';
 const arrowSteps: Record<string, [number, number]> = {
@@ -64,6 +60,7 @@ export function ChessBoard({
   status,
   finished,
   resultInParent = false,
+  suppressTerminalNotice = false,
   onSquare,
   onDropMove,
   playSound,
@@ -78,6 +75,7 @@ export function ChessBoard({
   status: string;
   finished: boolean;
   resultInParent?: boolean;
+  suppressTerminalNotice?: boolean;
   onSquare: (square: Square) => void;
   onDropMove?: (from: Square, to: Square) => void;
   playSound: (sound: ChessSound, delay: number, captured: boolean) => void;
@@ -109,7 +107,7 @@ export function ChessBoard({
   const moments = useMemo(() => chessMoments(position, lastMove), [position, lastMove]);
   const terminal = moments.find(({ kind }) => kind === 'mate' || kind === 'draw');
   // Puzzle feedback owns the outcome announcement; keep special-move cues and audio.
-  const visibleMoments = resultInParent ? moments.filter(moment => moment !== terminal) : moments;
+  const visibleMoments = resultInParent || suppressTerminalNotice ? moments.filter(moment => moment !== terminal) : moments;
 
   useEffect(() => {
     if (!drag) return;
@@ -184,30 +182,16 @@ export function ChessBoard({
       }
       const arrival = effectEnabled && board.querySelector(`[data-square="${lastMove.to}"] .chess-arrival`);
       if (arrival) {
-        const arrivalKeyframes =
-          preferences.effectStyle === 'shockwave'
-            ? [{ opacity: .9, transform: 'scale(.45)' }, { opacity: .65, transform: 'scale(1.12)', offset: .45 }, { opacity: 0, transform: 'scale(1.5)' }]
-            : preferences.effectStyle === 'royal'
-              ? [{ opacity: .88, transform: 'scale(.6) rotate(-18deg)' }, { opacity: .55, transform: 'scale(1.22) rotate(12deg)', offset: .5 }, { opacity: 0, transform: 'scale(1.38) rotate(24deg)' }]
-              : preferences.effectStyle === 'classic'
-                ? [{ opacity: .5, transform: 'scale(.92)' }, { opacity: 0, transform: 'scale(1.06)' }]
-                : [{ opacity: .8, transform: 'scale(.7)' }, { opacity: 0, transform: 'scale(1.28)' }];
-        motions.push(arrival.animate?.(arrivalKeyframes, {
-          duration: preferences.effectStyle === 'classic' ? 220 : 340,
-          delay: Math.max(40, duration - 90),
-          easing: 'ease-out',
-        }));
+        const arrivalFrames = preferences.effectStyle === 'shockwave'
+          ? [{ opacity: .8, scale: '.82' }, { opacity: .6, scale: '1', offset: .4 }, { opacity: 0, scale: '1.17' }]
+          : [{ opacity: .84, scale: '.94' }, { opacity: .58, scale: '1', offset: .36 }, { opacity: 0, scale: '1.07' }];
+        motions.push(arrival.animate?.(arrivalFrames, {duration:230,delay:Math.max(0,duration-62),easing:'ease-out'}));
       }
-      for (const { kind } of effectEnabled ? moments : []) {
-        for (const effect of board.querySelectorAll(`[data-chess-effect="${kind}"]`)) {
-          motions.push(effect.animate?.(momentAnimations[kind], {
-            duration: kind === 'mate' || kind === 'draw' ? 950 : 660, delay: Math.max(0, duration - 30), easing: 'ease-out',
-          }));
+      if(effectEnabled){
+        for(const effect of board.querySelectorAll('[data-chess-effect]')) {
+          motions.push(effect.animate?.(momentFrames,{duration:380,delay:Math.max(0,duration-45),easing:'ease-out'}));
         }
       }
-      const momentBar = board.parentElement?.querySelector('.chess-moments');
-      motions.push(momentBar?.animate?.([{ opacity: .65, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }],
-        { duration: 330, easing: 'ease-out' }));
     }
     const sound = terminal?.kind ?? moments[0]?.kind ?? (checked ? 'check' : captured ? 'capture' : 'move');
     playSound(sound, duration * 0.0008, Boolean(captured));
@@ -318,16 +302,11 @@ export function ChessBoard({
         </div>
       )}
       {visibleMoments.length > 0 && (
-        <div className="chess-moments" role="status">
-          {visibleMoments.map(({ kind, title, detail }) => {
-            const Icon = momentIcons[kind];
-            return (
-              <div key={kind} data-moment={kind} className="chess-moment">
-                <Icon aria-hidden="true" className="chess-moment-icon" />
-                <span><strong>{title}</strong><small>{detail}</small></span>
-              </div>
-            );
-          })}
+        <div className="chess-moments" role="status" aria-atomic="true">
+          {visibleMoments.map(({ kind, title, detail }) =>
+            <GameNotice key={kind} label="TAHTADA" title={title} detail={detail}
+              tone={kind==='mate'?'award':kind==='queen'?'success':'info'} announce={false} compact />
+          )}
         </div>
       )}
     </div>

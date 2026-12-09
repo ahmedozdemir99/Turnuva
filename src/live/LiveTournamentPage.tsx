@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, Check, Clipboard, Gamepad2, LockKeyhole, Play, Radio, Trophy } from 'lucide-react';
+import { ArrowLeft, Clipboard, Gamepad2, LockKeyhole, Play, Radio, Trophy } from 'lucide-react';
+import { rememberStudentFixture } from './publicFixtures';
+import { GameNotice } from '../games/GameNotice';
 import { BoardDesk } from '../games/BoardDesk';
 import { boardTitles, isBoardGame, type Action, type BoardGame } from '../games/boardGames';
 import { useChessPreferences } from '../games/chess/chessPreferences';
@@ -82,6 +84,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
       try {
         const r=await liveRequest({kind:'read',id,token},abort.signal);
         if(abort.signal.aborted||busyRef.current||version!==operationVersion.current)return;
+        if(r.view.role==='host'&&!r.view.teacherRoom)rememberStudentFixture(r.view.id);
         setView(current=>{
           const p=current?.playing, next=r.view.playing;
           if(p&&next&&p.id===next.id&&p.revision>next.revision)return current;
@@ -125,6 +128,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
     finally{operationVersion.current++;busyRef.current=false;setBusy(false)}
   },[onTeacherRequired]);
   function enter(r:{view:LiveView;token:string}){
+    if(r.view.role==='host'&&!r.view.teacherRoom)rememberStudentFixture(r.view.id);
     history.replaceState(null,'',liveUrl(location.origin,r.view.id,r.token,r.view.teacherRoom&&r.view.role==='host'));
     setView(r.view);setTarget({id:r.view.id,token:r.token});
   }
@@ -174,7 +178,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
   return <div className="play-club">
     <header className="play-club-top"><div className="play-top-inner">
       <a className="play-brand" href="/"><img src="/icons/oyun-kulubu.svg" alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
-      <div className="play-top-actions"><a className="play-quiet" href="/#turnuvalar"><ArrowLeft size={16} aria-hidden="true"/> Turnuvalar</a></div>
+      <div className="play-top-actions"><a className="play-quiet" href="/?turnuva=ogrenci"><ArrowLeft size={16} aria-hidden="true"/> Fikstür ve Sonuçlar</a></div>
     </div></header>
     <main className="play-shell live-shell">
       <section className="play-studio-intro">
@@ -213,8 +217,8 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
         </section>}
       </div>}
       {id&&!view&&!error&&<p className="play-studio-card" role="status">Canlı turnuva açılıyor…</p>}
-      {error&&<p className="play-studio-card live-error" role="alert">{error}</p>}
-      {connectionNote&&<p className="play-studio-card live-error" role="status">{connectionNote}</p>}
+      {error&&<GameNotice tone="warning" urgent label="TURNUVA" title={error}/>}
+      {connectionNote&&<GameNotice tone="warning" label="BAĞLANTI" title={connectionNote}/>}
       {view&&<div className="live-stack">
         {podium.length>0&&<section className="play-studio-card live-card live-podium" aria-labelledby="live-podium-title">
           <div className="live-eyebrow"><Trophy size={18} aria-hidden="true"/> TURNUVA TAMAMLANDI</div>
@@ -272,7 +276,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
           </div>
           {teacherMode&&<p>Özel yönetim bağlantısını öğrencilerle paylaşma. Davet kodu oyuncular içindir. İzleyici bağlantısı ad ve sınıf göstermez.</p>}
           {uncopied&&<label>Paylaşılacak bilgi<input readOnly aria-label="Paylaşılacak bilgi" value={uncopied} onFocus={e=>e.target.select()}/></label>}
-          {copied&&<p role="status"><Check size={15} aria-hidden="true"/> {copied}</p>}
+          {copied&&<GameNotice compact tone={uncopied?'info':'success'} title={copied}/>}
         </section>}
         <section className="play-studio-card live-card" aria-labelledby="live-fixtures">
           <h2 id="live-fixtures">Fikstür ve sonuçlar</h2>
