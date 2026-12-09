@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 export const chessBoards = {
+  'ceviz-fildisi': 'Ceviz ve Fildişi',
   'bordo-mavi': 'Bordo Mavi',
   yesil: 'Turnuva Yeşili',
   ceviz: 'Ceviz',
@@ -16,6 +17,7 @@ export const chessBoards = {
 } as const;
 
 export const chessPieces = {
+  signature: 'Turnuva İmza · Fildişi ve Abanoz',
   classic: 'Klasik Staunton',
   neo: 'Modern Neo',
   carved: 'El Oyması Ahşap',
@@ -59,9 +61,11 @@ export type ChessPreferences = {
   volume: number;
 };
 
+const clubDefault = import.meta.env?.MODE === 'vercel';
+
 export const defaultChessPreferences: ChessPreferences = {
-  board: 'bordo-mavi',
-  pieces: 'classic',
+  board: clubDefault ? 'ceviz-fildisi' : 'bordo-mavi',
+  pieces: clubDefault ? 'signature' : 'classic',
   sound: 'wood',
   motion: 'smooth',
   effectStyle: 'spark',
@@ -84,8 +88,8 @@ function readPreferences(): ChessPreferences {
       ? saved.effectStyle
       : legacyEffectsDisabled ? 'none' : defaults.effectStyle;
     return {
-      board: Object.hasOwn(chessBoards, saved.board) ? saved.board : defaults.board,
-      pieces: Object.hasOwn(chessPieces, rawPieces) ? rawPieces : defaults.pieces,
+      board: Object.hasOwn(chessBoards, saved.board) && !(clubDefault && !saved.visualPresetChosen && saved.board === 'bordo-mavi') ? saved.board : defaults.board,
+      pieces: Object.hasOwn(chessPieces, rawPieces) && !(clubDefault && !saved.visualPresetChosen && rawPieces === 'classic') ? rawPieces : defaults.pieces,
       sound: Object.hasOwn(chessSounds, saved.sound) ? saved.sound : defaults.sound,
       motion: Object.hasOwn(chessMotion, saved.motion) ? saved.motion : defaults.motion,
       effectStyle,
@@ -112,7 +116,11 @@ export function useChessPreferences() {
           ? (previous.effectStyle === 'none' ? 'spark' : previous.effectStyle)
           : 'none';
       }
-      try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch {}
+      try {
+        const stored = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
+        const visualPresetChosen = key === 'board' || key === 'pieces' || stored?.visualPresetChosen === true;
+        localStorage.setItem(storageKey, JSON.stringify({ ...next, visualPresetChosen }));
+      } catch {}
       return next;
     });
   }

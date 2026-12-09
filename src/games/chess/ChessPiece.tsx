@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { SignaturePiece } from './SignaturePiece';
 import type { ChessPreferences } from './chessPreferences';
 import type { Color, PieceSymbol } from 'chess.js';
 
@@ -215,6 +216,8 @@ function renderStauntonPiece(
 export function ChessPiece({ type, color, style = 'classic' }: { type: PieceSymbol; color: Color; style?: ChessPreferences['pieces'] }) {
   const gradient = useId();
   const ivory = color === 'w';
+
+  if (style === 'signature') return <SignaturePiece type={type} color={color} />;
 
   if (style === 'classic') {
     return (

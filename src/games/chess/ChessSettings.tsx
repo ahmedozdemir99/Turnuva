@@ -11,6 +11,10 @@ export function ChessSettings({ preferences, update }: ChessSettingsState) {
       <span className="inline-flex items-center gap-2"><Settings2 className="size-4" aria-hidden="true" /> Tahta, taş, animasyon ve ses ayarları</span>
     </summary>
     <div className="space-y-4 border-t border-indigo-100 px-4 py-4">
+      <button type="button" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950"
+        onClick={() => { update('board', 'ceviz-fildisi'); update('pieces', 'signature'); }}>
+        <Sparkles className="size-4 shrink-0" aria-hidden="true" /> Turnuva İmza görünümünü uygula
+      </button>
       <div className="grid grid-cols-2 gap-3">
         <label className="grid min-w-0 gap-1 text-sm font-semibold">Tahta
           <select className={selectClass} aria-label="Tahta" value={preferences.board} onChange={e => update('board', e.target.value as keyof typeof chessBoards)}>
@@ -47,11 +51,11 @@ export function ChessSettings({ preferences, update }: ChessSettingsState) {
         <label className="inline-flex items-center gap-2"><input type="checkbox" checked={preferences.targets} onChange={e => update('targets', e.target.checked)} /> Hamle işaretleri</label>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div aria-hidden="true" className="grid grid-cols-6 overflow-hidden rounded-md border border-slate-200" data-board-theme={preferences.board}>
-          {(['k', 'q', 'r', 'b', 'n', 'p'] as const).map((piece, i) =>
-            <span key={piece} data-dark={i % 2 === 1} className="chess-square grid size-9 place-items-center">
-              <ChessPiece type={piece} color={i % 2 ? 'b' : 'w'} style={preferences.pieces} />
-            </span>)}
+        <div aria-hidden="true" className="grid w-full max-w-72 grid-cols-6 overflow-hidden rounded-md border border-slate-200" data-board-theme={preferences.board}>
+          {(['k', 'q', 'r', 'b', 'n', 'p'] as const).flatMap((piece, i) => (['w', 'b'] as const).map((color, row) =>
+            <span key={color+piece} data-dark={(i+row)%2===1} className="chess-square grid aspect-square w-full place-items-center" style={{ gridRow: row+1, gridColumn: i+1 }}>
+              <ChessPiece type={piece} color={color} style={preferences.pieces} />
+            </span>))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
