@@ -132,10 +132,11 @@
 .play-home-nav a{white-space:nowrap}
 .play-home-nav :is(a,button):focus-visible{outline:2px solid #f2d39c;outline-offset:3px}
 .play-home-nav .play-teacher-entry{font-weight:800}
-@media(max-width:560px){
+@media(max-width:760px){
   .play-home-top{grid-template-columns:minmax(0,1fr) auto;row-gap:.55rem}
-  .play-home-nav{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.5rem}
-  .play-home-nav :is(.play-primary,.play-quiet){min-height:44px;font-size:.78rem;padding-inline:.32rem}
+  .play-home-nav{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+  .play-home-nav :is(.play-primary,.play-quiet){min-height:44px;min-width:0;font-size:clamp(.7rem,2.85vw,.78rem);padding-inline:.24rem;gap:.24rem;white-space:normal;text-align:center;text-wrap:balance}
+  .play-home-nav svg{width:14px;height:14px}
   .play-home-nav .play-quiet svg{display:block}
   .play-top-install{grid-row:1;grid-column:2}
 }
@@ -148,6 +149,3 @@
 .play-hero-actions .play-quiet:hover{background:#47345d}
 @media(max-width:360px){.play-hero-actions > a,.play-options .play-guide-actions>a,.play-tournament-actions>a{padding-inline:.32rem;gap:.28rem}
  .play-hero-actions svg,.play-options .play-guide-actions svg,.play-tournament-actions svg,.play-guide-tabs svg{width:14px;height:14px}}
-
-.play-library-links{display:flex;flex-wrap:wrap;gap:.15rem .8rem;align-items:center}
-.play-library-links > a{min-height:44px}

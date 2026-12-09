@@ -1,26 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="icon-title">
+  <title id="icon-title">Oyun Kulübü</title>
   <defs>
-    <linearGradient id="night" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#432e61"/><stop offset=".55" stop-color="#231734"/><stop offset="1" stop-color="#151123"/></linearGradient>
-    <linearGradient id="gold" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffe9b7"/><stop offset=".42" stop-color="#e9bd78"/><stop offset="1" stop-color="#9e6841"/></linearGradient>
-    <linearGradient id="lilac" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#cab1e9"/><stop offset="1" stop-color="#6d509b"/></linearGradient>
+    <linearGradient id="plum" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#49325f"/><stop offset=".61" stop-color="#2c1a3c"/><stop offset="1" stop-color="#1c122a"/>
+    </linearGradient>
+    <radialGradient id="aura" cx=".375" cy=".31" r=".58">
+      <stop stop-color="#68487e" stop-opacity=".68"/><stop offset="1" stop-color="#68487e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1=".13" y1="0" x2=".85" y2="1">
+      <stop stop-color="#fff0c4"/><stop offset=".49" stop-color="#f1ca79"/><stop offset="1" stop-color="#ba8040"/>
+    </linearGradient>
   </defs>
-  <path fill="url(#night)" d="M0 0h512v512H0z"/>
-  <rect x="35" y="35" width="442" height="442" rx="100" fill="none" stroke="#c7a270" opacity=".5" stroke-width="3"/>
-  <rect x="48" y="48" width="416" height="416" rx="92" fill="none" stroke="#c7a270" opacity=".2" stroke-width="2"/>
-  <g transform="rotate(-9 256 256)">
-    <g fill="#110c1e" opacity=".7" transform="translate(0 10)">
-      <rect x="137" y="137" width="109" height="109" rx="26"/><rect x="266" y="137" width="109" height="109" rx="26"/>
-      <rect x="137" y="266" width="109" height="109" rx="26"/><rect x="266" y="266" width="109" height="109" rx="26"/>
-    </g>
-    <g stroke-width="3">
-      <rect x="137" y="137" width="109" height="109" rx="26" fill="url(#gold)" stroke="#f7dca1"/>
-      <rect x="266" y="137" width="109" height="109" rx="26" fill="url(#lilac)" stroke="#ddc7f2"/>
-      <rect x="137" y="266" width="109" height="109" rx="26" fill="url(#lilac)" stroke="#ddc7f2"/>
-      <rect x="266" y="266" width="109" height="109" rx="26" fill="url(#gold)" stroke="#f7dca1"/>
-    </g>
-    <g fill="#302040"><circle cx="175" cy="175" r="7"/><circle cx="191.5" cy="191.5" r="7"/><circle cx="208" cy="208" r="7"/></g>
-    <path d="M319 167c3 19 6 23 23 24-17 4-20 8-22 25-4-17-8-20-24-24 16-2 21-7 23-25Z" fill="#fff0c7"/>
-    <path d="M173 302h37v36h-37zM191.5 302v36M173 320h37" fill="none" stroke="#fff0d5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="320" cy="320" r="23" fill="none" stroke="#392747" stroke-width="6"/><circle cx="320" cy="320" r="10" fill="#392747"/>
+  <rect id="background" width="512" height="512" rx="106" fill="url(#plum)"/>
+  <rect width="512" height="512" rx="106" fill="url(#aura)"/>
+  <rect x="12" y="12" width="488" height="488" rx="95" fill="none" stroke="#c5a3d4" stroke-opacity=".24" stroke-width="2"/>
+  <g>
+    <path d="M256 106 L370 173 Q387 183 387 204 V311 Q387 330 369 341 L271 398 Q256 407 241 398 L143 341 Q125 330 125 311 V204 Q125 183 142 173Z" fill="#110a19" opacity=".43" transform="translate(0 12)"/>
+    <path d="M256 106 L370 173 Q387 183 387 204 V311 Q387 330 369 341 L271 398 Q256 407 241 398 L143 341 Q125 330 125 311 V204 Q125 183 142 173Z" fill="url(#gold)" stroke="#f7dea0" stroke-width="2"/>
+    <path d="M256 117 L363 180 Q376 188 376 205 V310 Q376 323 363 332 L266 389 Q256 395 245 389 L149 332 Q136 324 136 310 V205 Q136 188 149 180Z" fill="none" stroke="#fff3cb" stroke-opacity=".62" stroke-width="1.8"/>
+    <path d="M205 183 H221 Q227 183 227 190 V243 L293 188 Q298 183 304 183 H322 Q333 183 325 191 L263 248 L327 319 Q334 328 323 328 H299 Q294 328 291 324 L227 255 V321 Q227 328 220 328 H205 Q198 328 198 321 V190 Q198 183 205 183Z" fill="#2b1939"/>
   </g>
 </svg>

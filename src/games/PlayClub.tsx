@@ -36,6 +36,7 @@ export function PlayClub(){
         : <>
           <nav className="play-top-actions play-home-nav" aria-label="Oyun Kulübü ana menüsü">
             <a className="play-quiet" href="#turnuvalar"><Trophy aria-hidden="true" size={16}/> Turnuvalar</a>
+            <a className="play-quiet" href="/?arsiv=1"><Archive aria-hidden="true" size={16}/> Oyun Arşivi</a>
             <a className="play-primary play-teacher-entry" href="/?turnuva=canli&amp;kip=ogretmen"><LockKeyhole aria-hidden="true" size={16}/> Öğretmen Girişi</a>
           </nav>
           <div className="play-top-actions play-top-install"><InstallButton/></div>
@@ -67,7 +68,7 @@ export function PlayClub(){
       </section>
       <section className="play-library" id="oyunlar" aria-labelledby="library-title">
         <div className="play-section-title">
-          <div><p className="play-kicker">KULÜP KOLEKSİYONU · {gameCatalog.length} OYNANABİLİR OYUN</p><h2 id="library-title">Oyunlar ve bulmacalar</h2><div className="play-library-links"><a className="play-guide-entry" href={clubGuideUrl('satranc')}><BookOpen size={16} aria-hidden="true"/> Tüm rehberler ve videolar</a><a className="play-guide-entry" href="/?arsiv=1"><Archive size={16} aria-hidden="true"/> Oyun Arşivi</a></div></div>
+          <div><p className="play-kicker">KULÜP KOLEKSİYONU · {gameCatalog.length} OYNANABİLİR OYUN</p><h2 id="library-title">Oyunlar ve bulmacalar</h2><a className="play-guide-entry" href={clubGuideUrl('satranc')}><BookOpen size={16} aria-hidden="true"/> Tüm rehberler ve videolar</a></div>
           <div className="play-filters" role="group" aria-label="Oyun kategorileri">
             {filters.map(f=><button type="button" key={f.id} onClick={()=>setFilter(f.id)} aria-pressed={filter===f.id}>{f.label}</button>)}
           </div>
