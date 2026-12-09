@@ -69,3 +69,15 @@
 .live-card label.live-teacher-confirm{grid-template-columns:auto minmax(0,1fr);align-items:start;gap:.45rem}
 .live-card label.live-teacher-confirm input{width:1.1rem;min-height:1.1rem;accent-color:#624371;margin-top:.14rem}
 .live-teacher-subtitle{overflow-wrap:anywhere}
+
+.teacher-session-bar a[aria-current=page]{color:#ffe1a0;text-decoration:underline;text-underline-offset:.25em}
+@media(max-width:560px){.teacher-session-bar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.publication-list{list-style:none;margin:0;padding:0;display:grid;gap:.65rem}
+.publication-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.65rem;padding:.75rem;border:1px solid #ded1e7;background:#f7eff8;border-radius:.7rem;min-width:0}
+.publication-item strong{font-size:1rem;color:#39234d}
+.publication-item p{margin:.2rem 0;font-size:.8rem}
+.publication-status{display:inline-flex;min-height:24px;align-items:center;padding:0 .45rem;font-size:.73rem;font-weight:750;border-radius:1rem;background:#ecdbf0;color:#513264}
+.publication-status[data-hidden=true]{background:#f3e1e5;color:#793d56}
+.publication-confirm{grid-column:1/-1;padding:.55rem;border:1px solid #e5c8d0;border-radius:.55rem;background:#fff6f6}
+.publication-confirm p{margin:0 0 .4rem;color:#742c45;font-weight:750}
+@media(max-width:560px){.publication-item{grid-template-columns:minmax(0,1fr)}}

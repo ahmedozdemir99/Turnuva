@@ -7,6 +7,7 @@ import './liveTournament.css';
 
 export const onlineTeacherPath='/?turnuva=canli&kip=ogretmen';
 export const localTeacherPath='/?turnuva=yonetim';
+export const publicationTeacherPath='/?turnuva=yayin';
 const errorText=(e:unknown)=>e instanceof Error && !(e instanceof TypeError)?e.message:'Bağlantı kurulamadı. Tekrar dene.';
 
 export function TeacherGate({children}:{children:ReactNode}) {
@@ -56,6 +57,7 @@ export function TeacherGate({children}:{children:ReactNode}) {
     <nav className="teacher-session-bar" aria-label="Öğretmen menüsü">
       <a href={onlineTeacherPath}>Çevrimiçi Turnuva</a>
       <a href={localTeacherPath}>Yerel Turnuvalar</a>
+      <a href={publicationTeacherPath} aria-current={new URLSearchParams(location.search).get('turnuva')==='yayin'?'page':undefined}>Sonuç Yayınları</a>
       <button type="button" onClick={()=>void logout()} disabled={busy}><LogOut size={16} aria-hidden="true"/> Çıkış yap</button>
       {error&&<GameNotice compact urgent tone="warning" title={error}/>}
     </nav>

@@ -1,3 +1,4 @@
+import type { TeacherPublication } from './publicFixtures';
 import type { Action, BoardGame, Player } from '../games/boardGames';
 
 export type LiveView = {
@@ -14,6 +15,8 @@ type ArchiveResult = {pgn:string;plies:number;decision:number};
 type Availability = {enabled:boolean;games?:BoardGame[]};
 type TeacherRequest = {kind:'teacher-session'|'teacher-logout'}|{kind:'teacher-login';code:string};
 type TeacherResult = {authorized:boolean};
+type PublicationListRequest = {kind:'publication-list'};
+type PublicationSetRequest = {kind:'publication-set';id:string;hidden:boolean};
 type AvailabilityRequest = {kind:'availability'};
 type RoomRequest = {kind:'create';game:BoardGame;players:number;mode?:'teacher';title?:string;name?:string;classroom?:string}|{kind:'join-room';code:string;name:string;classroom:string};
 type ViewRequest = {kind:'read'|'start'|'cancel'|'prepare'|'reopen'|'reshuffle';id:string;token?:string} |
@@ -26,12 +29,14 @@ type ViewRequest = {kind:'read'|'start'|'cancel'|'prepare'|'reopen'|'reshuffle';
 export class LiveRequestError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
 }
+export function liveRequest(input: PublicationListRequest, signal?:AbortSignal): Promise<{publications:TeacherPublication[]}>;
+export function liveRequest(input: PublicationSetRequest, signal?:AbortSignal): Promise<{hidden:boolean}>;
 export function liveRequest(input: ArchiveRequest, signal?:AbortSignal): Promise<ArchiveResult>;
 export function liveRequest(input: TeacherRequest, signal?:AbortSignal): Promise<TeacherResult>;
 export function liveRequest(input: AvailabilityRequest, signal?:AbortSignal): Promise<Availability>;
 export function liveRequest(input: RoomRequest, signal?:AbortSignal): Promise<RoomResult>;
 export function liveRequest(input: ViewRequest, signal?:AbortSignal): Promise<ViewResult>;
-export async function liveRequest(input: AvailabilityRequest|RoomRequest|ViewRequest|TeacherRequest|ArchiveRequest, signal?:AbortSignal):Promise<Availability|RoomResult|ViewResult|TeacherResult|ArchiveResult>{
+export async function liveRequest(input: AvailabilityRequest|RoomRequest|ViewRequest|TeacherRequest|ArchiveRequest|PublicationListRequest|PublicationSetRequest, signal?:AbortSignal):Promise<Availability|RoomResult|ViewResult|TeacherResult|ArchiveResult|{publications:TeacherPublication[]}|{hidden:boolean}>{
   const response = await fetch('/api/live-tournament', {method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify(input), cache:'no-store', signal, credentials:'same-origin'});
   if (!response.headers.get('Content-Type')?.includes('application/json')) {

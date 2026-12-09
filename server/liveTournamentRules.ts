@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import { boardTitles, chessOutcome, gamePosition, isBoardGame, validTurn } from '../src/games/boardGames.ts';
 import type { Action, BoardGame, Outcome, Player } from '../src/games/boardGames.ts';
 import { archiveChessPgn } from '../src/games/chess/archiveNotation.ts';
-import { isPublicFixture, type PublicFixture } from '../src/live/publicFixtures.ts';
+import { isPublicFixture, type PublicFixture, type TeacherPublication } from '../src/live/publicFixtures.ts';
 
 export const LIVE_GAMES = Object.freeze(Object.keys(boardTitles) as BoardGame[]);
 export const LIVE_MIN_PLAYERS = 2;
@@ -29,6 +29,7 @@ export type LiveState = {
   expiresAt: number;
   hostHash: string;
   teacherTitle?: string;
+  publicationHidden?: boolean;
   studentRoom?: { inviteCode: string; capacity: number; joinUntil: number; teacher?: boolean; prepared?: boolean };
   playerHashes: string[];
   studentLabels?: (StudentLabel|null)[];
@@ -197,14 +198,21 @@ export type FixtureDirectoryRow = {
   prepared: unknown;
   expiresAt: unknown;
   playerCount: unknown;
+  hidden?: unknown;
 };
 
 export function projectPublicFixture(row: FixtureDirectoryRow, now = Date.now()): PublicFixture | null {
-  if(row.teacher!==true || typeof row.expiresAt!=='number' || row.expiresAt<=now)return null;
+  if(row.teacher!==true || row.hidden===true || typeof row.expiresAt!=='number' || row.expiresAt<=now)return null;
   const status=row.status==='waiting'&&row.prepared===true?'prepared':
     row.status==='active'||row.status==='finished'?row.status:null;
   const fixture={id:row.id,game:row.game,status,createdAt:row.expiresAt-LIVE_TTL_MS,playerCount:row.playerCount};
   return isPublicFixture(fixture)?fixture:null;
+}
+
+export function projectTeacherPublication(row: FixtureDirectoryRow, now=Date.now()):TeacherPublication|null {
+  if(row.status!=='finished')return null;
+  const entry=projectPublicFixture({...row,hidden:false},now);
+  return entry?{...entry,status:'finished',hidden:row.hidden===true}:null;
 }
 
 export function projectRememberedStudentFixture(row: FixtureDirectoryRow, ownIds: readonly string[], now = Date.now()): PublicFixture | null {
@@ -217,6 +225,8 @@ export function projectRememberedStudentFixture(row: FixtureDirectoryRow, ownIds
 
 export function projectLive(state: LiveState, token?: string): LiveView {
   const identity = identify(state, token);
+  if(identity.role==='viewer'&&state.publicationHidden===true&&state.studentRoom?.teacher&&state.status==='finished')
+    throw new LiveError(410,'Bu turnuvanın sonuçları yayından kaldırıldı.');
   const standings = state.playerHashes.map((_, i) => ({ player: i + 1, played: 0, points: 0 }));
   for (const m of state.matches) {
     if (m.status !== 'done') continue;

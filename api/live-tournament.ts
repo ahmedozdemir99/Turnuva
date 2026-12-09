@@ -3,7 +3,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { cookieHeader, createTeacherCookie, hasTeacherSession, matchesTeacherSecret, teacherConfigured } from '../server/teacherSession.ts';
 import { neon } from '@neondatabase/serverless';
 import { isBoardGame, type Action } from '../src/games/boardGames.ts';
-import { createStudentRoom, createTeacherRoom, joinStudentRoom, parseStudentLabel, LIVE_GAMES, LiveError, mutateLive, projectChessArchive, projectLive, projectPublicFixture, projectRememberedStudentFixture, requiresTeacherSession, type FixtureDirectoryRow, type LiveMutation, type LiveState } from '../server/liveTournamentRules.ts';
+import { createStudentRoom, createTeacherRoom, joinStudentRoom, parseStudentLabel, LIVE_GAMES, LiveError, mutateLive, projectChessArchive, projectLive, projectPublicFixture, projectTeacherPublication, projectRememberedStudentFixture, requiresTeacherSession, type FixtureDirectoryRow, type LiveMutation, type LiveState } from '../server/liveTournamentRules.ts';
 
 import { normalizeStudentFixtureIds, PUBLIC_FIXTURE_LIMIT } from '../src/live/publicFixtures.ts';
 
@@ -13,7 +13,7 @@ const maxBody = 4096;
 const tournamentId = /^[A-Za-z0-9_-]{22}$/u;
 const capability = /^[A-Za-z0-9_-]{22,64}$/u;
 const operations = new Set(['start','move','cancel','prepare','reopen','remove-player','edit-teacher-room','rename-player','set-result','reshuffle']);
-const teacherOperations=new Set(['edit-teacher-room','rename-player','set-result','reshuffle']);
+const teacherOperations=new Set(['edit-teacher-room','rename-player','set-result','reshuffle','publication-list','publication-set']);
 const url = process.env.LIVE_DATABASE_URL || process.env.LIVE_POSTGRES_URL;
 const teacherSecret=process.env.TEACHER_PANEL_SECRET;
 const rateSalt = process.env.ROOM_RATE_SALT;
@@ -114,6 +114,30 @@ export default async function handler(req: Request, res: ServerResponse) {
     }
     if((data.kind==='create'&&data.mode==='teacher'||typeof data.kind==='string'&&teacherOperations.has(data.kind))&&!teacher)return teacherRequired();
     if(!db)return send(res,503,{error:'Öğrenci odaları şu anda kullanılamıyor.'});
+    if(data.kind==='publication-list'){
+      await schema();
+      const rows=await db`SELECT id, state->>'game' AS game, state->>'status' AS status,
+          state->'studentRoom'->'teacher' AS teacher, state->'studentRoom'->'prepared' AS prepared,
+          state->'expiresAt' AS "expiresAt", state->'publicationHidden' AS hidden,
+          jsonb_array_length(state->'playerHashes') AS "playerCount"
+        FROM oyun_kulubu_rooms_v2
+        WHERE expires_at>now() AND state->'studentRoom'->'teacher'='true'::jsonb AND state->>'status'='finished'
+        ORDER BY expires_at DESC, id
+        LIMIT 96` as FixtureDirectoryRow[];
+      return send(res,200,{publications:rows.map(row=>projectTeacherPublication(row)).filter(item=>item!==null)});
+    }
+    if(data.kind==='publication-set'){
+      if(typeof data.id!=='string'||!tournamentId.test(data.id)||typeof data.hidden!=='boolean')
+        return send(res,400,{error:'Turnuva veya yayın durumu geçersiz.'});
+      await schema();
+      const rows=await db`UPDATE oyun_kulubu_rooms_v2
+        SET state=jsonb_set(state,'{publicationHidden}',to_jsonb(${data.hidden}::boolean),true),revision=revision+1
+        WHERE id=${data.id} AND expires_at>now() AND state->'studentRoom'->'teacher'='true'::jsonb
+          AND state->>'status'='finished'
+        RETURNING id`;
+      if(!rows.length)return send(res,404,{error:'Yönetilebilir, tamamlanmış bir öğretmen turnuvası bulunamadı.'});
+      return send(res,200,{hidden:data.hidden});
+    }
     if(data.kind==='public-fixtures'){
       await schema();
       const rows=await db`SELECT id, state->>'game' AS game, state->>'status' AS status,
@@ -122,6 +146,7 @@ export default async function handler(req: Request, res: ServerResponse) {
           jsonb_array_length(state->'playerHashes') AS "playerCount"
         FROM oyun_kulubu_rooms_v2
         WHERE expires_at>now() AND state->'studentRoom'->'teacher'='true'::jsonb
+          AND state->'publicationHidden' IS DISTINCT FROM 'true'::jsonb
           AND (state->>'status' IN ('active','finished')
             OR (state->>'status'='waiting' AND state->'studentRoom'->'prepared'='true'::jsonb))
         ORDER BY CASE state->>'status' WHEN 'active' THEN 0 WHEN 'waiting' THEN 1 ELSE 2 END, expires_at DESC, id

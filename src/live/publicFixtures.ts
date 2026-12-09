@@ -9,6 +9,11 @@ export type PublicFixture = {
   createdAt: number;
   playerCount: number;
 };
+export type TeacherPublication = PublicFixture & {status:'finished';hidden:boolean};
+export function isTeacherPublication(value:unknown):value is TeacherPublication {
+  return isPublicFixture(value)&&value.status==='finished'&&'hidden' in value&&typeof value.hidden==='boolean';
+}
+
 export const publicFixtureStatuses: Record<PublicFixtureStatus, string> = {
   prepared: 'Fikstür hazır',
   active: 'Oynanıyor',

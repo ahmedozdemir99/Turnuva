@@ -355,3 +355,26 @@ test('a student room organizer cannot retrieve another pair’s notation',async(
   }
   assert.throws(()=>projectChessArchive(state,match.id,room.token),{status:403});
 });
+
+test('unpublishing a finished teacher result removes directory and public detail without touching participant history',async()=>{
+  const {createTeacherRoom,joinStudentRoom,mutateLive,projectTeacherPublication,projectPublicFixture,
+    projectLive,projectChessArchive}=await import('./liveTournamentRules.ts');
+  const room=createTeacherRoom('chess',2);
+  const a=joinStudentRoom(room.state,Date.now(),{name:'Deneme Bir',classroom:'8-A'});
+  const b=joinStudentRoom(a.state,Date.now(),{name:'Deneme İki',classroom:'8-B'});
+  const started=mutateLive(mutateLive(b.state,{kind:'prepare',token:room.token}),{kind:'start',token:room.token});
+  const match=started.matches[0];
+  const done=mutateLive(started,{kind:'set-result',token:room.token,matchId:match.id,winner:match.players[0],expectedDecision:0,expectedStatus:'active'});
+  const hidden={...done,publicationHidden:true};
+  const row={id:done.id,game:done.game,status:done.status,expiresAt:done.expiresAt,playerCount:2,teacher:true,prepared:true,hidden:true};
+  assert.equal(projectPublicFixture(row),null);
+  assert.equal(projectTeacherPublication(row)?.hidden,true);
+  assert.equal(projectTeacherPublication({...row,teacher:false}),null);
+  assert.equal(projectTeacherPublication({...row,status:'active'}),null);
+  assert.throws(()=>projectLive(hidden),{status:410});
+  assert.deepEqual(projectLive(hidden,room.token).standings,projectLive(done,room.token).standings);
+  assert.deepEqual(projectLive(hidden,a.token).matches,projectLive(done,a.token).matches);
+  assert.deepEqual(projectChessArchive(hidden,match.id,a.token),projectChessArchive(done,match.id,a.token));
+  assert.equal(projectLive({...hidden,publicationHidden:false}).status,'finished');
+  assert.equal(projectPublicFixture({...row,hidden:false})?.id,done.id);
+});

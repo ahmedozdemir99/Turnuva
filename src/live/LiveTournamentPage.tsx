@@ -106,7 +106,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
         if(e instanceof LiveRequestError && [400,401,403,404,410,503].includes(e.status)){
           stopped=true;
           if(e.status===401&&onTeacherRequired){onTeacherRequired();return;}
-          if(e.status===401)setView(undefined);
+          if(e.status===401||e.status===410)setView(undefined);
           setError(showError(e));
         }else{
           failures++;
