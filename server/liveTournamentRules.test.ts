@@ -378,3 +378,30 @@ test('unpublishing a finished teacher result removes directory and public detail
   assert.equal(projectLive({...hidden,publicationHidden:false}).status,'finished');
   assert.equal(projectPublicFixture({...row,hidden:false})?.id,done.id);
 });
+
+test('authenticated teacher management reaches a school room without its old organizer link, not a student room',async()=>{
+  const {createTeacherRoom,createStudentRoom,joinStudentRoom,projectLive,mutateLive}=await import('./liveTournamentRules.ts');
+  const room=createTeacherRoom('chess',2);
+  const first=joinStudentRoom(room.state);
+  const second=joinStudentRoom(first.state);
+  const managed=mutateLive(second.state,{kind:'prepare'},true);
+  assert.equal(projectLive(managed,undefined,true).role,'host');
+  assert.equal(projectLive(managed,first.token).role,'player');
+  assert.equal(projectLive(managed).role,'viewer');
+  assert.throws(()=>mutateLive(managed,{kind:'reopen',token:first.token}),/düzenleyene/);
+  assert.throws(()=>mutateLive(managed,{kind:'reopen'}),/salt okunur/);
+  assert.throws(()=>projectLive(createStudentRoom('chess',2).state,undefined,true),/okul ve sınıf/);
+});
+
+test('teacher directory can manage unpublished, empty and cancelled rooms without leaking those to the public directory',async()=>{
+  const {createTeacherRoom,projectManagedFixture,projectPublicFixture}=await import('./liveTournamentRules.ts');
+  const room=createTeacherRoom('chess',2);
+  const row={id:room.state.id,game:'chess',status:'waiting',teacher:true,prepared:false,expiresAt:room.state.expiresAt,playerCount:0,title:'Özel test başlığı'};
+  assert.equal(projectManagedFixture(row)?.title,row.title);
+  assert.equal(projectPublicFixture(row),null);
+  assert.equal(projectManagedFixture({...row,status:'cancelled'})?.status,'cancelled');
+  const hidden={...row,playerCount:2,status:'finished',hidden:true};
+  assert.equal(projectManagedFixture(hidden)?.hidden,true);
+  assert.equal(projectPublicFixture(hidden),null);
+  assert.equal(projectManagedFixture({...row,teacher:false}),null);
+});

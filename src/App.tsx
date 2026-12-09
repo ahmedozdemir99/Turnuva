@@ -304,7 +304,7 @@ export default function App() {
           }}
           className="tournament-brand flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-indigo-950 font-display whitespace-nowrap cursor-pointer"
         >
-          <img src={STATIC_CLUB ? "/icons/oyun-kulubu.svg" : "/icons/matris-favicon.png"} width="36" height="36" className="rounded-lg" alt="" />
+          <img src={STATIC_CLUB ? "/icons/turnuva-chess.svg?v=3" : "/icons/matris-favicon.png"} width="36" height="36" className="rounded-lg" alt="" />
           <span>{STATIC_CLUB ? "Oyun Kulübü" : "Yap Hamleni"}{STATIC_CLUB && <small>Turnuva Merkezi</small>}</span>
         </button>
       </div>

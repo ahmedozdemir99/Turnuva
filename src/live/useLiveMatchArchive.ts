@@ -9,11 +9,11 @@ function archiveMatches(view:LiveView|undefined){
     (view.teacherRoom&&view.role==='host'||view.player!==undefined&&m.players.includes(view.player)));
 }
 
-export function useLiveMatchArchive(view:LiveView|undefined, token:string|undefined){
+export function useLiveMatchArchive(view:LiveView|undefined, token:string|undefined,manage=false){
   const games=archiveMatches(view);
   const version=games.map(m=>[m.id,m.winner,m.teacherDecision??0].join(':')).join('|');
   useEffect(()=>{
-    if(!view||!token||!games.length)return;
+    if(!view||(!token&&!manage)||!games.length)return;
     const abort=new AbortController();
     const mode=view.teacherRoom||view.playerCount>2?'tournament':'online';
     const records=games.map(match=>{
@@ -31,7 +31,7 @@ export function useLiveMatchArchive(view:LiveView|undefined, token:string|undefi
         if(findGameArchiveEntry(paper.id)?.pgn?.includes(`[Result "${tag}"]`))continue;
         for(let attempt=0;attempt<2;attempt++){
           try{
-            const score=await liveRequest({kind:'archive-match',id:view!.id,token:token!,matchId:match.id},abort.signal);
+            const score=await liveRequest({kind:'archive-match',id:view!.id,token,manage,matchId:match.id},abort.signal);
             if(abort.signal.aborted||score.decision!==(match.teacherDecision??0))break;
             saveGameArchive({...paper,pgn:score.pgn});
             if(view!.player!==undefined&&score.plies>0){
@@ -52,5 +52,5 @@ export function useLiveMatchArchive(view:LiveView|undefined, token:string|undefi
     void storeNotation();
     return ()=>abort.abort();
     // Polls without any change in confirmed outcomes do not refetch score sheets.
-  },[view?.id,view?.game,view?.role,view?.player,token,version]);
+  },[view?.id,view?.game,view?.role,view?.player,token,manage,version]);
 }

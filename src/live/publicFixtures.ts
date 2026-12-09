@@ -14,6 +14,18 @@ export function isTeacherPublication(value:unknown):value is TeacherPublication 
   return isPublicFixture(value)&&value.status==='finished'&&'hidden' in value&&typeof value.hidden==='boolean';
 }
 
+export type ManagedFixture = Omit<PublicFixture,'status'> & {
+  status:PublicFixtureStatus|'waiting'|'cancelled'; title:string; hidden:boolean;
+};
+export function isManagedFixture(value:unknown):value is ManagedFixture {
+  if(!value||typeof value!=='object')return false;
+  const row=value as Record<string,unknown>;
+  return ['waiting','prepared','active','finished','cancelled'].includes(String(row.status)) &&
+    typeof row.title==='string'&&row.title.length<=60&&typeof row.hidden==='boolean'&&
+    typeof row.playerCount==='number'&&Number.isInteger(row.playerCount)&&row.playerCount>=0&&row.playerCount<=16&&
+    isPublicFixture({...row,status:'active',playerCount:2});
+}
+
 export const publicFixtureStatuses: Record<PublicFixtureStatus, string> = {
   prepared: 'Fikstür hazır',
   active: 'Oynanıyor',

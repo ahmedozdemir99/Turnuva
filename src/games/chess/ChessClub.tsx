@@ -78,7 +78,7 @@ export function ChessClub({ invitation='', onlineAllowed=import.meta.env.MODE!==
     {!compact&&<header className="club-topbar">
       <div className="club-top-inner">
         <a className="club-brand" href="/">
-          <img src="/icons/oyun-kulubu.svg" width="47" height="47" alt=""/>
+          <img src="/icons/turnuva-chess.svg?v=3" width="47" height="47" alt=""/>
           <span><strong>Oyun Kulübü</strong><small>SATRANÇ</small></span>
         </a>
         <div className="club-top-actions"><a className="club-other" href="/"><ArrowLeft size={15} aria-hidden="true"/> Tüm Oyunlar</a><div className="club-install"><InstallButton/></div></div>

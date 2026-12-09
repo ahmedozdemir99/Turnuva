@@ -17,7 +17,7 @@ import './playClub.css';
 type Filter = 'all'|'board'|'puzzle';
 const filters = [{id:'all', label:'Tümü'}, {id:'board', label:'Masa Oyunları'}, {id:'puzzle', label:'Bulmacalar'}] as const;
 const isPuzzle = (id:string) => !isBoardGame(id);
-const brand = '/icons/oyun-kulubu.svg';
+const brand = '/icons/turnuva-chess.svg?v=3';
 function savePuzzleResult(result:GameResult){
   recordClubProgress(result);
   saveGameArchive(result);
@@ -35,9 +35,9 @@ export function PlayClub(){
       {entry ? <div className="play-top-actions"><a className="play-quiet" href="/"><Grid2X2 aria-hidden="true" size={16}/> Tüm Oyunlar</a><InstallButton/></div>
         : <>
           <nav className="play-home-nav" aria-label="Oyun Kulübü ana menüsü">
-            <a className="play-quiet" href="#turnuvalar"><Trophy aria-hidden="true" size={16}/><span>Turnuvalar</span></a>
+            <a className="play-quiet" href="/?turnuva=ogrenci"><Trophy aria-hidden="true" size={16}/><span>Turnuvalar</span></a>
             <a className="play-quiet" href="/?arsiv=1"><Archive aria-hidden="true" size={16}/><span>Oyun Arşivi</span></a>
-            <a className="play-primary play-teacher-entry" href="/?turnuva=canli&amp;kip=ogretmen"><LockKeyhole aria-hidden="true" size={16}/><span>Öğretmen Girişi</span></a>
+            <a className="play-primary play-teacher-entry" href="/?turnuva=canli&amp;kip=ogretmen&amp;giris=1"><LockKeyhole aria-hidden="true" size={16}/><span>Öğretmen Girişi</span></a>
           </nav>
           <div className="play-top-actions play-top-install"><InstallButton/></div>
         </>}
@@ -62,7 +62,7 @@ export function PlayClub(){
           <p>Öğrenci odalarında davet koduyla oyna; fikstür ve sonuçları takip et.</p>
         </div>
         <div className="play-tournament-actions">
-          <a className="play-primary" href="/?turnuva=canli"><Trophy size={16} aria-hidden="true"/> Öğrenci Odaları</a>
+          <a className="play-primary" href="/?turnuva=canli"><Trophy size={16} aria-hidden="true"/> Oyun Odaları</a>
           <a className="play-quiet" href="/?turnuva=ogrenci"><CalendarDays size={16} aria-hidden="true"/> Fikstür ve Sonuçlar</a>
         </div>
       </section>

@@ -3,7 +3,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { cookieHeader, createTeacherCookie, hasTeacherSession, matchesTeacherSecret, teacherConfigured } from '../server/teacherSession.ts';
 import { neon } from '@neondatabase/serverless';
 import { isBoardGame, type Action } from '../src/games/boardGames.ts';
-import { createStudentRoom, createTeacherRoom, joinStudentRoom, parseStudentLabel, LIVE_GAMES, LiveError, mutateLive, projectChessArchive, projectLive, projectPublicFixture, projectTeacherPublication, projectRememberedStudentFixture, requiresTeacherSession, type FixtureDirectoryRow, type LiveMutation, type LiveState } from '../server/liveTournamentRules.ts';
+import { createStudentRoom, createTeacherRoom, joinStudentRoom, parseStudentLabel, LIVE_GAMES, LiveError, mutateLive, projectChessArchive, projectLive, projectManagedFixture, projectPublicFixture, projectTeacherPublication, projectRememberedStudentFixture, requiresTeacherSession, type FixtureDirectoryRow, type LiveMutation, type LiveState } from '../server/liveTournamentRules.ts';
 
 import { normalizeStudentFixtureIds, PUBLIC_FIXTURE_LIMIT } from '../src/live/publicFixtures.ts';
 
@@ -93,6 +93,7 @@ export default async function handler(req: Request, res: ServerResponse) {
     if(req.headers.origin && new URL(req.headers.origin).host!==req.headers.host) return send(res,403,{error:'Bu kaynaktan işlem yapılamaz.'});
     const data=await parse(req);
     const teacher=hasTeacherSession(req.headers.cookie,teacherSecret);
+    const managing=data.manage===true;
     const teacherRequired=()=>send(res,401,{error:'Bu işlem için öğretmen girişi gerekli.'});
     if(data.kind==='teacher-session')return send(res,200,{authorized:teacher});
     if(data.kind==='teacher-logout'){
@@ -113,6 +114,7 @@ export default async function handler(req: Request, res: ServerResponse) {
       catch{return send(res,503,{enabled:false,error:'Veritabanı bağlantısı hazır değil.'});}
     }
     if((data.kind==='create'&&data.mode==='teacher'||typeof data.kind==='string'&&teacherOperations.has(data.kind))&&!teacher)return teacherRequired();
+    if((managing||data.kind==='delete-teacher-room')&&!teacher)return teacherRequired();
     if(!db)return send(res,503,{error:'Öğrenci odaları şu anda kullanılamıyor.'});
     if(data.kind==='publication-list'){
       await schema();
@@ -140,6 +142,14 @@ export default async function handler(req: Request, res: ServerResponse) {
     }
     if(data.kind==='public-fixtures'){
       await schema();
+      const managed=teacher?await db`SELECT id, state->>'game' AS game, state->>'status' AS status,
+          state->'studentRoom'->'teacher' AS teacher, state->'studentRoom'->'prepared' AS prepared,
+          state->'expiresAt' AS "expiresAt", state->'publicationHidden' AS hidden, state->>'teacherTitle' AS title,
+          jsonb_array_length(state->'playerHashes') AS "playerCount"
+        FROM oyun_kulubu_rooms_v2
+        WHERE expires_at>now() AND state->'studentRoom'->'teacher'='true'::jsonb
+        ORDER BY CASE state->>'status' WHEN 'active' THEN 0 WHEN 'waiting' THEN 1 ELSE 2 END, expires_at DESC, id
+        LIMIT 96` as FixtureDirectoryRow[]:undefined;
       const rows=await db`SELECT id, state->>'game' AS game, state->>'status' AS status,
           state->'studentRoom'->'teacher' AS teacher, state->'studentRoom'->'prepared' AS prepared,
           state->'expiresAt' AS "expiresAt",
@@ -163,6 +173,7 @@ export default async function handler(req: Request, res: ServerResponse) {
           AND state->>'status' IN ('active','finished')
         ORDER BY CASE state->>'status' WHEN 'active' THEN 0 ELSE 1 END, expires_at DESC, id` as FixtureDirectoryRow[] : [];
       return send(res,200,{
+        ...(managed&&{managedFixtures:managed.map(row=>projectManagedFixture(row)).filter(item=>item!==null)}),
         fixtures:rows.map(row=>projectPublicFixture(row)).filter(item=>item!==null),
         ownFixtures:ownRows.map(row=>projectRememberedStudentFixture(row,ownIds)).filter(item=>item!==null),
       });
@@ -213,21 +224,28 @@ export default async function handler(req: Request, res: ServerResponse) {
     if(data.token!==undefined && (typeof data.token!=='string'||!capability.test(data.token)))return send(res,403,{error:'Bu bağlantının yetkisi geçersiz.'});
     const token=typeof data.token==='string'?data.token:undefined;
     await schema();
+    if(data.kind==='delete-teacher-room'){
+      if(data.confirm!==true)return send(res,400,{error:'Kalıcı silmeyi onayla.'});
+      const deleted=await db`DELETE FROM oyun_kulubu_rooms_v2
+        WHERE id=${data.id} AND state->'studentRoom'->'teacher'='true'::jsonb RETURNING id`;
+      if(!deleted.length)return send(res,404,{error:'Silinebilir okul turnuvası bulunamadı.'});
+      return send(res,200,{deleted:true});
+    }
     if(data.kind==='archive-match'){
-      if(!token)return send(res,403,{error:'Maç notasyonu için oyuncu veya öğretmen bağlantısı gerekli.'});
+      if(!token&&!managing)return send(res,403,{error:'Maç notasyonu için oyuncu veya öğretmen bağlantısı gerekli.'});
       if(typeof data.matchId!=='string'||!/^r[0-9]{1,2}m[0-9]{1,2}$/.test(data.matchId))
         return send(res,400,{error:'Maç bağlantısı geçersiz.'});
       const [result]=await db`SELECT state FROM oyun_kulubu_rooms_v2 WHERE id=${data.id} AND expires_at>now()` as Row[];
       if(!result)return send(res,404,{error:'Turnuva bulunamadı veya bağlantının süresi doldu.'});
       if(requiresTeacherSession(result.state,token)&&!teacher)return teacherRequired();
-      return send(res,200,projectChessArchive(result.state,data.matchId,token));
+      return send(res,200,projectChessArchive(result.state,data.matchId,token,managing));
     }
     if(data.kind==='read'){
       const [result]=await db`SELECT state FROM oyun_kulubu_rooms_v2 WHERE id=${data.id} AND expires_at>now()` as Row[];
       if(result&&requiresTeacherSession(result.state,token)&&!teacher)return teacherRequired();
-      return result ? send(res,200,{view:projectLive(result.state,token)}) : send(res,404,{error:'Turnuva bulunamadı veya bağlantının süresi doldu.'});
+      return result ? send(res,200,{view:projectLive(result.state,token,managing)}) : send(res,404,{error:'Turnuva bulunamadı veya bağlantının süresi doldu.'});
     }
-    if(typeof data.kind!=='string'||!operations.has(data.kind)||!token)return send(res,403,{error:'Bu işlem için oyuncu veya düzenleyici bağlantısı gerekli.'});
+    if(typeof data.kind!=='string'||!operations.has(data.kind)||(!token&&!managing))return send(res,403,{error:'Bu işlem için oyuncu veya düzenleyici bağlantısı gerekli.'});
     if(data.kind==='move' && (typeof data.matchId!=='string'||!/^r[0-9]{1,2}m[0-9]{1,2}$/.test(data.matchId)||!Number.isSafeInteger(data.revision)||
       (typeof data.move!=='number'&&typeof data.move!=='string')||(typeof data.move==='string'&&data.move.length>24)))return send(res,400,{error:'Hamle bilgisi geçersiz.'});
     for(let attempt=0;attempt<3;attempt++){
@@ -239,10 +257,10 @@ export default async function handler(req: Request, res: ServerResponse) {
         matchId:data.matchId as string|undefined, revision:data.revision as number|undefined, move:data.move as Action|undefined,
         title:data.title, game:data.game, capacity:data.capacity, name:data.name, classroom:data.classroom,
         winner:data.winner, expectedDecision:data.expectedDecision, expectedStatus:data.expectedStatus,
-      });
-      if(next===result.state)return send(res,200,{view:projectLive(next,token)});
+      },managing);
+      if(next===result.state)return send(res,200,{view:projectLive(next,token,managing)});
       const changed=await db`UPDATE oyun_kulubu_rooms_v2 SET state=${JSON.stringify(next)}::jsonb, revision=revision+1 WHERE id=${data.id} AND revision=${result.revision} AND expires_at>now() RETURNING revision`;
-      if(changed.length)return send(res,200,{view:projectLive(next,token)});
+      if(changed.length)return send(res,200,{view:projectLive(next,token,managing)});
     }
     return send(res,409,{error:'Turnuva değişti. Güncel durumu görüp tekrar dene.'});
   } catch(error) {

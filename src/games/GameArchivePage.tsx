@@ -62,7 +62,7 @@ export function GameArchivePage(){
   const filtered=useMemo(()=>entries.filter(entry=>(game==='all'||entry.game===game)&&(mode==='all'||entry.mode===mode)),[entries,game,mode]);
   return <div className="play-club">
     <header className="play-club-top"><div className="play-top-inner">
-      <a className="play-brand" href="/"><img src="/icons/oyun-kulubu.svg" alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
+      <a className="play-brand" href="/"><img src="/icons/turnuva-chess.svg?v=3" alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
       <a className="play-quiet" href="/#oyunlar"><ArrowLeft size={16} aria-hidden="true"/> Oyunlara dön</a>
     </div></header>
     <main className="play-shell game-archive-shell">

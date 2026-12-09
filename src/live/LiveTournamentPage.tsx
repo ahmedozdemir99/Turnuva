@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, Clipboard, Gamepad2, LockKeyhole, Play, Radio, Trophy } from 'lucide-react';
+import { ArrowLeft, Clipboard, Gamepad2, LockKeyhole, Play, Radio, Trash2, Trophy } from 'lucide-react';
 import { useLiveMatchArchive } from './useLiveMatchArchive';
 import { TeacherTournamentTools } from './TeacherTournamentTools';
 import { TournamentProgress } from './TournamentProgress';
 import { recordClubProgress } from '../games/clubProgress';
+import { removeLiveArchive } from '../games/gameArchive';
 import { rememberStudentFixture } from './publicFixtures';
 import { GameNotice } from '../games/GameNotice';
 import { BoardDesk } from '../games/BoardDesk';
@@ -38,9 +39,9 @@ function StudentFields({identity,onChange}:{identity:StudentIdentity;onChange:(v
   </>;
 }
 
-export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>void}){
+export function LiveTournamentPage({onTeacherRequired,teacherAuthorized=false}:{onTeacherRequired?:()=>void;teacherAuthorized?:boolean}){
   const [{id,token},setTarget]=useState(readTarget);
-  const [teacherEntry]=useState(()=>new URLSearchParams(location.search).get('kip')==='ogretmen');
+  const teacherEntry=teacherAuthorized;
   const [availability,setAvailability]=useState<boolean|null>(null);
   const [games,setGames]=useState<BoardGame[]>(fallbackGames);
   const [roomTitle,setRoomTitle]=useState('');
@@ -49,7 +50,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
   const [identity,setIdentity]=useState<StudentIdentity>({name:'',classroom:''});
   const [code,setCode]=useState(()=>new URLSearchParams(location.search).get('katil')??'');
   const [view,setView]=useState<LiveView>();
-  useLiveMatchArchive(view,token);
+  useLiveMatchArchive(view,token,teacherEntry);
   const [busy,setBusy]=useState(false);
   const busyRef=useRef(false);
   const operationVersion=useRef(0);
@@ -72,7 +73,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
     return ()=>a.abort();
   },[id]);
 
-  const terminal=Boolean(view&&(view.status==='cancelled'||(view.status==='finished'&&!view.teacherRoom)));
+  const terminal=Boolean(view&&(!view.teacherRoom&&(view.status==='cancelled'||view.status==='finished')));
   const role=view?.role;
   const playing=Boolean(view?.playing);
   useEffect(()=>{
@@ -89,7 +90,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
       polling=true;
       const version=operationVersion.current;
       try {
-        const r=await liveRequest({kind:'read',id,token},abort.signal);
+        const r=await liveRequest({kind:'read',id,token,manage:teacherEntry},abort.signal);
         if(abort.signal.aborted||busyRef.current||version!==operationVersion.current)return;
         if(r.view.role==='host'&&!r.view.teacherRoom)rememberStudentFixture(r.view.id);
         setView(current=>{
@@ -106,7 +107,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
         if(e instanceof LiveRequestError && [400,401,403,404,410,503].includes(e.status)){
           stopped=true;
           if(e.status===401&&onTeacherRequired){onTeacherRequired();return;}
-          if(e.status===401||e.status===410)setView(undefined);
+          if([401,403,404,410].includes(e.status))setView(undefined);
           setError(showError(e));
         }else{
           failures++;
@@ -124,7 +125,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
     document.addEventListener('visibilitychange',visibility);
     void poll();
     return ()=>{abort.abort();window.clearTimeout(timer);document.removeEventListener('visibilitychange',visibility)};
-  },[id,token,terminal,role,playing,onTeacherRequired]);
+  },[id,token,terminal,role,playing,onTeacherRequired,teacherEntry]);
 
   const run=useCallback(async (action:()=>Promise<void>)=>{
     if(busyRef.current)return;
@@ -150,12 +151,22 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
     void run(async()=>enter(await liveRequest({kind:'join-room',code:invited,...identity})));
   }
   function manage(kind:'start'|'cancel'|'prepare'|'reopen'|'reshuffle'){
-    if(!id||!token)return;
-    void run(async()=>{const r=await liveRequest({kind,id,token});setView(r.view);setConfirmCancel(false);if(kind==='reshuffle')setSavedManagement('Fikstür yeniden eşleştirildi.');});
+    if(!id||(!token&&!teacherEntry))return;
+    void run(async()=>{const r=await liveRequest({kind,id,token,manage:teacherEntry});setView(r.view);setConfirmCancel(false);if(kind==='reshuffle')setSavedManagement('Fikstür yeniden eşleştirildi.');});
   }
   function removePlayer(member:string){
-    if(!id||!token||!window.confirm('Bu oyuncu odadan çıkarılsın mı?'))return;
-    void run(async()=>{const r=await liveRequest({kind:'remove-player',id,token,member});setView(r.view);});
+    if(!id||(!token&&!teacherEntry)||!window.confirm('Bu oyuncu odadan çıkarılsın mı?'))return;
+    void run(async()=>{const r=await liveRequest({kind:'remove-player',id,token,manage:teacherEntry,member});setView(r.view);});
+  }
+  function deleteTournament(){
+    if(!view?.teacherRoom||view.role!=='host'||!teacherEntry)return;
+    if(!window.confirm('Turnuva, fikstür ve tüm maç sonuçları kalıcı olarak silinecek. Bu işlem geri alınamaz. Silinsin mi?'))return;
+    void run(async()=>{
+      await liveRequest({kind:'delete-teacher-room',id,confirm:true});
+      removeLiveArchive(id,view.matches.map(match=>match.id));
+      setView(undefined);
+      location.replace('/?turnuva=ogrenci&silindi=1');
+    });
   }
   function play(move:Action){
     const match=view?.playing;
@@ -194,14 +205,14 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
   const waitingForStart=view?.status==='waiting';
   return <div className="play-club">
     <header className="play-club-top"><div className="play-top-inner">
-      <a className="play-brand" href="/"><img src="/icons/oyun-kulubu.svg" alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
+      <a className="play-brand" href="/"><img src="/icons/turnuva-chess.svg?v=3" alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
       <div className="play-top-actions"><a className="play-quiet" href="/?turnuva=ogrenci"><ArrowLeft size={16} aria-hidden="true"/> Fikstür ve Sonuçlar</a></div>
     </div></header>
     <main className="play-shell live-shell">
       <section className="play-studio-intro">
         <span className="play-studio-icon"><Trophy size={25} aria-hidden="true"/></span>
-        <div><p className="play-kicker"><Radio size={14} aria-hidden="true"/> {teacherMode&&(!id||isHost)?'ÖĞRETMEN YÖNETİMİ':'ÖĞRENCİ OYUN ODALARI'}</p>
-          <h1 className="live-teacher-subtitle">{view?(view.teacherTitle||boardTitles[view.game]+' Turnuvası') :teacherMode?'Öğretmen Çevrimiçi Turnuvası':'Öğrenci Odaları'}</h1>
+        <div><p className="play-kicker"><Radio size={14} aria-hidden="true"/> {id?'CANLI TURNUVA':'OYUN ODALARI'}</p>
+          <h1 className="live-teacher-subtitle">{view?(view.teacherTitle||boardTitles[view.game]+' Turnuvası') :'Oyun Odaları'}</h1>
           <p>{view?statusLabels[view.status]+(view.round?' · '+view.round+'. tur':'') :teacherMode?'Oyuncu olmadan fikstürü hazırla, maçları başlat ve sınıfın sonuçlarını takip et.':'Oda aç veya arkadaşının davet koduyla katıl.'}</p></div>
       </section>
       {!id&&<div className={teacherMode?"live-teacher-form":"live-room-forms"}>
@@ -279,10 +290,13 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
             </>}
           </div>}
         </section>
-        {isHost&&teacherMode&&token&&view.status!=='cancelled'&&<TeacherTournamentTools key={view.id} view={view} busy={busy} seatName={seatName}
-          onSettings={value=>void run(async()=>{const r=await liveRequest({kind:'edit-teacher-room',id,token,...value});setView(r.view);setSavedManagement('Turnuva ayarları kaydedildi.');})}
-          onLabel={value=>void run(async()=>{const r=await liveRequest({kind:'rename-player',id,token,...value});setView(r.view);setSavedManagement('Öğrenci bilgisi güncellendi.');})}
-          onDecision={value=>void run(async()=>{const r=await liveRequest({kind:'set-result',id,token,...value});setView(r.view);setSavedManagement('Sonuç ve puan durumu güncellendi.');})}/>}
+        {isHost&&teacherMode&&teacherEntry&&view.status!=='cancelled'&&<TeacherTournamentTools key={view.id} view={view} busy={busy} seatName={seatName}
+          onSettings={value=>void run(async()=>{const r=await liveRequest({kind:'edit-teacher-room',id,token,manage:teacherEntry,...value});setView(r.view);setSavedManagement('Turnuva ayarları kaydedildi.');})}
+          onLabel={value=>void run(async()=>{const r=await liveRequest({kind:'rename-player',id,token,manage:teacherEntry,...value});setView(r.view);setSavedManagement('Öğrenci bilgisi güncellendi.');})}
+          onDecision={value=>void run(async()=>{const r=await liveRequest({kind:'set-result',id,token,manage:teacherEntry,...value});setView(r.view);setSavedManagement('Sonuç ve puan durumu güncellendi.');})}/>}
+        {isHost&&teacherMode&&teacherEntry&&<div className="live-actions">
+          <button className="play-quiet live-danger" type="button" disabled={busy} onClick={deleteTournament}><Trash2 size={16} aria-hidden="true"/> Turnuvayı kalıcı sil</button>
+        </div>}
         {savedManagement&&<GameNotice compact tone="success" label="TURNUVA" title={savedManagement}/>}
         {isPlayer&&view.status==='active'&&view.playing&&<section className="play-studio-card live-card" aria-label="Canlı maç">
           <h2>Maç masası</h2>
@@ -291,7 +305,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
         {isHost&&<section className="play-studio-card live-card" aria-labelledby="live-invites">
           <h2 id="live-invites">{teacherMode?'Öğrencileri davet et':'Arkadaşlarını davet et'}</h2>
           {inviteCode&&waitingForStart&&!view.prepared&&<>
-            <p>{teacherMode?'Öğrenciler bu kodla Öğrenci Odaları bölümünden katılır. Kod 30 dakika geçerlidir ve fikstürü oluşturduğunda katılım kapanır.':'Oyuncular bu 4 haneli kodla odaya girer. Kod 30 dakika geçerlidir; maç başlatılınca yeni oyuncu katılamaz.'}</p>
+            <p>{teacherMode?'Öğrenciler bu kodla Oyun Odaları bölümünden katılır. Kod 30 dakika geçerlidir ve fikstürü oluşturduğunda katılım kapanır.':'Oyuncular bu 4 haneli kodla odaya girer. Kod 30 dakika geçerlidir; maç başlatılınca yeni oyuncu katılamaz.'}</p>
             <output className="live-invite-code" aria-label="Odanın davet kodu">{inviteCode}</output>
             <div className="live-actions">
               <button type="button" className="play-primary" onClick={()=>void share('Davet kodu',inviteCode)}><Clipboard size={16} aria-hidden="true"/> Davet kodunu kopyala</button>

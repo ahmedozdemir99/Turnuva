@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowLeft, LockKeyhole, LogOut } from 'lucide-react';
+import { ArrowLeft, LockKeyhole } from 'lucide-react';
 import { GameNotice } from '../games/GameNotice';
 import { liveRequest } from './liveClient';
 import '../games/playClub.css';
 import './liveTournament.css';
 
-export const onlineTeacherPath='/?turnuva=canli&kip=ogretmen';
-export const localTeacherPath='/?turnuva=yonetim';
-export const publicationTeacherPath='/?turnuva=yayin';
 const errorText=(e:unknown)=>e instanceof Error && !(e instanceof TypeError)?e.message:'Bağlantı kurulamadı. Tekrar dene.';
 
 export function TeacherGate({children}:{children:ReactNode}) {
+  const returnToFixtures=new URLSearchParams(location.search).get('giris')==='1';
   const [authorized,setAuthorized]=useState<boolean|null>(null);
   const [code,setCode]=useState('');
   const [busy,setBusy]=useState(false);
@@ -46,26 +44,13 @@ export function TeacherGate({children}:{children:ReactNode}) {
     }catch(e){setError(errorText(e));}
     finally{checking.current=false;setBusy(false);}
   }
-  async function logout(){
-    checking.current=true;version.current++;
-    setBusy(true);setError('');
-    try{await liveRequest({kind:'teacher-logout'});setAuthorized(false);location.replace('/');}
-    catch(e){setError(errorText(e));}
-    finally{checking.current=false;setBusy(false);}
-  }
-  if(authorized)return <>
-    <nav className="teacher-session-bar" aria-label="Öğretmen menüsü">
-      <a href={onlineTeacherPath}>Çevrimiçi Turnuva</a>
-      <a href={localTeacherPath}>Yerel Turnuvalar</a>
-      <a href={publicationTeacherPath} aria-current={new URLSearchParams(location.search).get('turnuva')==='yayin'?'page':undefined}>Sonuç Yayınları</a>
-      <button type="button" onClick={()=>void logout()} disabled={busy}><LogOut size={16} aria-hidden="true"/> Çıkış yap</button>
-      {error&&<GameNotice compact urgent tone="warning" title={error}/>}
-    </nav>
-    {children}
-  </>;
+  useEffect(()=>{
+    if(authorized&&returnToFixtures)location.replace('/?turnuva=ogrenci');
+  },[authorized,returnToFixtures]);
+  if(authorized)return returnToFixtures?<p role="status">Turnuvalar açılıyor…</p>:<>{children}</>;
   return <div className="play-club">
     <header className="play-club-top"><div className="play-top-inner">
-      <a className="play-brand" href="/"><img src="/icons/oyun-kulubu.svg" alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
+      <a className="play-brand" href="/"><img src="/icons/turnuva-chess.svg?v=3" alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
     </div></header>
     <main className="play-shell live-shell">
       <section className="play-studio-card live-card teacher-login" aria-labelledby="teacher-login-title">
@@ -79,7 +64,7 @@ export function TeacherGate({children}:{children:ReactNode}) {
           <button type="submit" className="play-primary" disabled={busy}>{busy?'Giriş yapılıyor…':'Giriş yap'}</button>
           {error&&<GameNotice compact urgent tone="warning" title={error}/>}
         </form>}
-        <a className="play-quiet" href="/?turnuva=canli"><ArrowLeft size={16} aria-hidden="true"/> Öğrenci odalarına dön</a>
+        <a className="play-quiet" href="/?turnuva=ogrenci"><ArrowLeft size={16} aria-hidden="true"/> Turnuvalara dön</a>
       </section>
     </main>
   </div>;

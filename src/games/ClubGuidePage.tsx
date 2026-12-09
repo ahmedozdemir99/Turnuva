@@ -19,7 +19,7 @@ export function ClubGuidePage(){
   };
   return <div className="play-club">
     <header className="play-club-top"><div className="play-top-inner">
-      <a className="play-brand" href="/"><img src="/icons/oyun-kulubu.svg" alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
+      <a className="play-brand" href="/"><img src="/icons/turnuva-chess.svg?v=3" alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
       <div className="play-top-actions"><InstallButton/></div>
     </div></header>
     <main className="play-shell play-guide-page">

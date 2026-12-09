@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import { boardTitles, chessOutcome, gamePosition, isBoardGame, validTurn } from '../src/games/boardGames.ts';
 import type { Action, BoardGame, Outcome, Player } from '../src/games/boardGames.ts';
 import { archiveChessPgn } from '../src/games/chess/archiveNotation.ts';
-import { isPublicFixture, type PublicFixture, type TeacherPublication } from '../src/live/publicFixtures.ts';
+import { isManagedFixture, isPublicFixture, type ManagedFixture, type PublicFixture, type TeacherPublication } from '../src/live/publicFixtures.ts';
 
 export const LIVE_GAMES = Object.freeze(Object.keys(boardTitles) as BoardGame[]);
 export const LIVE_MIN_PLAYERS = 2;
@@ -58,7 +58,7 @@ export type LiveView = {
 };
 export type LiveMutation = {
   kind: 'start' | 'move' | 'join' | 'cancel' | 'prepare' | 'reopen' | 'remove-player' | 'edit-teacher-room' | 'rename-player' | 'set-result' | 'reshuffle';
-  token: string;
+  token?: string;
   member?: string;
   matchId?: string;
   revision?: number;
@@ -170,7 +170,12 @@ export function joinStudentRoom(state: LiveState, now=Date.now(), label?: Studen
     ...(label||state.studentLabels ? {studentLabels:[...(state.studentLabels ?? state.playerHashes.map(()=>null)),label??null]} : {})},token};
 }
 
-function identify(state: LiveState, token?: string): Pick<LiveView, 'role' | 'player'> {
+export function requireTeacherRoom(state: LiveState) {
+  if(state.studentRoom?.teacher!==true)throw new LiveError(403,'Yalnızca okul ve sınıf turnuvaları öğretmen tarafından yönetilebilir.');
+}
+
+function identify(state: LiveState, token?: string, manageTeacher=false): Pick<LiveView, 'role' | 'player'> {
+  if(manageTeacher){requireTeacherRoom(state);return {role:'host'};}
   if (!token) return { role: 'viewer' };
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new LiveError(403, 'Turnuva anahtarı geçersiz.');
   const candidate = Buffer.from(hash(token), 'hex');
@@ -199,6 +204,7 @@ export type FixtureDirectoryRow = {
   expiresAt: unknown;
   playerCount: unknown;
   hidden?: unknown;
+  title?: unknown;
 };
 
 export function projectPublicFixture(row: FixtureDirectoryRow, now = Date.now()): PublicFixture | null {
@@ -207,6 +213,14 @@ export function projectPublicFixture(row: FixtureDirectoryRow, now = Date.now())
     row.status==='active'||row.status==='finished'?row.status:null;
   const fixture={id:row.id,game:row.game,status,createdAt:row.expiresAt-LIVE_TTL_MS,playerCount:row.playerCount};
   return isPublicFixture(fixture)?fixture:null;
+}
+
+export function projectManagedFixture(row:FixtureDirectoryRow, now=Date.now()):ManagedFixture|null {
+  if(row.teacher!==true||typeof row.expiresAt!=='number'||row.expiresAt<=now)return null;
+  const status=row.status==='waiting'&&row.prepared===true?'prepared':row.status;
+  const fixture={id:row.id,game:row.game,status,createdAt:row.expiresAt-LIVE_TTL_MS,playerCount:row.playerCount,
+    hidden:row.hidden===true,title:typeof row.title==='string'?row.title:''};
+  return isManagedFixture(fixture)?fixture:null;
 }
 
 export function projectTeacherPublication(row: FixtureDirectoryRow, now=Date.now()):TeacherPublication|null {
@@ -223,8 +237,8 @@ export function projectRememberedStudentFixture(row: FixtureDirectoryRow, ownIds
   return isPublicFixture(fixture)?fixture:null;
 }
 
-export function projectLive(state: LiveState, token?: string): LiveView {
-  const identity = identify(state, token);
+export function projectLive(state: LiveState, token?: string, manageTeacher=false): LiveView {
+  const identity = identify(state, token, manageTeacher);
   if(identity.role==='viewer'&&state.publicationHidden===true&&state.studentRoom?.teacher&&state.status==='finished')
     throw new LiveError(410,'Bu turnuvanın sonuçları yayından kaldırıldı.');
   const standings = state.playerHashes.map((_, i) => ({ player: i + 1, played: 0, points: 0 }));
@@ -262,7 +276,7 @@ export function projectLive(state: LiveState, token?: string): LiveView {
 }
 
 /** Return a chess score sheet only to a participant in this match or its teacher organizer. */
-export function projectChessArchive(state:LiveState,matchId:string,token?:string){
+export function projectChessArchive(state:LiveState,matchId:string,token?:string,manageTeacher=false){
   const identity=identify(state,token);
   const match=state.matches.find(m=>m.id===matchId);
   if(!match||state.game!=='chess'||match.status!=='done'||match.winner===undefined)
@@ -294,8 +308,8 @@ function appendAction(state: LiveState, match: StoredMatch, move: Action) {
     beginRound(state, state.round + 1);
 }
 
-export function mutateLive(state: LiveState, input: LiveMutation): LiveState {
-  const identity = identify(state, input.token);
+export function mutateLive(state: LiveState, input: LiveMutation, manageTeacher=false): LiveState {
+  const identity = identify(state, input.token, manageTeacher);
   if (identity.role === 'viewer') throw new LiveError(403, 'Bu bağlantı salt okunurdur.');
   if (input.kind === 'join') {
     if (identity.role !== 'player') throw new LiveError(403, 'Yalnızca oyuncu bağlantısı kullanılabilir.');

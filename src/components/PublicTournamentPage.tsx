@@ -1,16 +1,22 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, CalendarDays, ChevronRight, LockKeyhole, Trophy } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChevronRight, Gamepad2, LockKeyhole, LogOut, Plus, Trophy } from 'lucide-react';
 import { GAMES } from '../constants/games';
 import { decodePublicTournament, publicPlayerCode } from '../utils/publicTournamentView';
 import { boardTitles } from '../games/boardGames';
-import { fixtureViewerHref, isPublicFixture, PUBLIC_FIXTURE_LIMIT, STUDENT_FIXTURE_LIMIT, publicFixtureStatuses, readRememberedStudentFixtures, type PublicFixture } from '../live/publicFixtures';
+import { fixtureViewerHref, isManagedFixture, isPublicFixture, PUBLIC_FIXTURE_LIMIT, STUDENT_FIXTURE_LIMIT, publicFixtureStatuses, readRememberedStudentFixtures, type ManagedFixture, type PublicFixture } from '../live/publicFixtures';
 
-type DirectoryState = {state:'loading'|'error'} | {state:'ready'; fixtures:PublicFixture[]; ownFixtures?:PublicFixture[]};
+import { liveRequest } from '../live/liveClient';
+
+const teacherLogin='/?turnuva=canli&kip=ogretmen&giris=1';
+const teacherCreate='/?turnuva=canli&kip=ogretmen';
+const teacherStatuses={...publicFixtureStatuses,waiting:'Katılım açık',cancelled:'Kapatıldı'};
+type DirectoryState = {state:'loading'|'error'} | {state:'ready'; fixtures:PublicFixture[]; ownFixtures?:PublicFixture[]; managedFixtures?:ManagedFixture[]};
 const dateFormatter=new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'});
 
 export function PublicFixtureDirectory({state, own=false}: {state:DirectoryState; own?:boolean}) {
   const headingId=own?'own-fixtures-title':'live-fixtures-title';
-  const fixtures=state.state==='ready'?(own?state.ownFixtures??[]:state.fixtures):[];
+  const managing=!own&&state.state==='ready'&&state.managedFixtures!==undefined;
+  const fixtures: (PublicFixture|ManagedFixture)[]=state.state==='ready'?(own?state.ownFixtures??[]:state.managedFixtures??state.fixtures):[];
   return <section aria-labelledby={headingId} className="min-w-0 space-y-3 rounded-2xl bg-[#fcf8ef] p-3 text-[#2d2240] sm:p-5">
     <h2 id={headingId} className="flex items-center gap-2 text-xl font-bold">
       <CalendarDays size={21} aria-hidden="true"/> {own?'Bu cihazdaki öğrenci turnuvaları':'Okul ve sınıf turnuvaları'}
@@ -21,28 +27,40 @@ export function PublicFixtureDirectory({state, own=false}: {state:DirectoryState
       ? <ul className="grid min-w-0 gap-2 sm:grid-cols-2">
         {fixtures.map(fixture=>{
           const time=dateFormatter.format(fixture.createdAt);
+          const managed=isManagedFixture(fixture)?fixture:undefined;
           return <li key={fixture.id} className="min-w-0">
-            <a href={fixtureViewerHref(fixture.id)}
+            <a href={fixtureViewerHref(fixture.id)+(managed?'&kip=ogretmen':'')}
               className="flex h-full min-h-16 items-center justify-between gap-2 rounded-xl border border-[#d6c6e0] bg-[#f4edf8] px-3 py-2.5 text-sm hover:bg-[#ece0f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#72518a]">
               <span className="grid min-w-0 gap-1">
-                <strong className="text-base">{boardTitles[fixture.game]} Turnuvası</strong>
+                <strong className="break-words text-base">{managed?.title||boardTitles[fixture.game]+' Turnuvası'}</strong>
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="rounded-full bg-[#e4d5ea] px-2 py-0.5 text-xs font-bold text-[#432955]">{publicFixtureStatuses[fixture.status]}</span>
+                  <span className="rounded-full bg-[#e4d5ea] px-2 py-0.5 text-xs font-bold text-[#432955]">{teacherStatuses[fixture.status]}</span>
+                  {managed?.hidden&&<span className="font-bold text-[#773451]">Yayında değil</span>}
                   <span>{fixture.playerCount} oyuncu · <time dateTime={new Date(fixture.createdAt).toISOString()}>{time}</time></span>
                 </span>
               </span>
+              {managed&&<span className="shrink-0 text-xs font-bold text-[#67487b]">Yönet</span>}
               <ChevronRight className="shrink-0 text-[#67487b]" size={18} aria-hidden="true"/>
             </a>
           </li>;
         })}
       </ul>
-      : <p className="rounded-lg bg-[#f3edf6] p-3 text-sm" role="status">{own?'Bu tarayıcıda başlattığın öğrenci turnuvaları burada görünür.':'Henüz yayında bir öğretmen turnuvası yok. Öğretmenin fikstürü hazırladığında burada görünür.'}</p>)}
+      : <p className="rounded-lg bg-[#f3edf6] p-3 text-sm" role="status">{own?'Bu tarayıcıda başlattığın öğrenci turnuvaları burada görünür.':managing?'Henüz okul turnuvası oluşturulmadı.':'Henüz yayında bir öğretmen turnuvası yok. Öğretmenin fikstürü hazırladığında burada görünür.'}</p>)}
   </section>;
 }
 
 
 export function PublicTournamentPage(){
   const [directory,setDirectory]=useState<DirectoryState>({state:'loading'});
+  const [logoutError,setLogoutError]=useState(false);
+  const [logoutBusy,setLogoutBusy]=useState(false);
+  const teacher=directory.state==='ready'&&directory.managedFixtures!==undefined;
+  const deleted=new URLSearchParams(location.search??'').get('silindi')==='1';
+  async function logout(){
+    setLogoutBusy(true);setLogoutError(false);
+    try{await liveRequest({kind:'teacher-logout'});location.replace('/?turnuva=ogrenci');}
+    catch{setLogoutError(true);setLogoutBusy(false);}
+  }
   const [snapshot,setSnapshot]=useState(()=>decodePublicTournament(location.hash));
   useEffect(()=>{
     const read=()=>setSnapshot(decodePublicTournament(location.hash));
@@ -59,15 +77,16 @@ export function PublicTournamentPage(){
       try{
         const ownIds=readRememberedStudentFixtures();
         const response=await fetch('/api/live-tournament',{method:'POST',headers:{'Content-Type':'application/json'},
-          credentials:'omit',cache:'no-store',body:JSON.stringify({kind:'public-fixtures',...(ownIds.length>0&&{ownIds})}),signal:controller.signal});
+          credentials:'same-origin',cache:'no-store',body:JSON.stringify({kind:'public-fixtures',...(ownIds.length>0&&{ownIds})}),signal:controller.signal});
         if(!response.ok)throw new Error('Public fixtures unavailable');
         const packet=await response.json();
         if(!Array.isArray(packet.fixtures))throw new TypeError('Invalid public fixture response');
         if(!controller.signal.aborted)setDirectory({state:'ready',fixtures:packet.fixtures.slice(0,PUBLIC_FIXTURE_LIMIT).filter(isPublicFixture),
+          ...(Array.isArray(packet.managedFixtures)&&{managedFixtures:packet.managedFixtures.slice(0,96).filter(isManagedFixture)}),
           ownFixtures:Array.isArray(packet.ownFixtures)?packet.ownFixtures.slice(0,STUDENT_FIXTURE_LIMIT).filter(isPublicFixture).filter((fixture:PublicFixture)=>ownIds.includes(fixture.id)):[],
         });
       }catch{
-        if(!controller.signal.aborted)setDirectory(current=>current.state==='ready'?current:{state:'error'});
+        if(!controller.signal.aborted)setDirectory({state:'error'});
       }finally{busy=false;}
     }
     void refresh();
@@ -85,16 +104,23 @@ export function PublicTournamentPage(){
         <ArrowLeft aria-hidden="true" size={17}/> Oyun Kulübü
       </a>
       <header className="rounded-2xl border border-[#8f75a1] bg-[#342448] p-4 sm:p-6">
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#efd091]"><LockKeyhole aria-hidden="true" size={16}/> Salt okunur turnuva bilgileri</p>
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#efd091]"><LockKeyhole aria-hidden="true" size={16}/> {snapshot||!teacher?'Salt okunur turnuva bilgileri':'Öğretmen oturumu açık'}</p>
         <h1 className="mt-1 text-3xl font-bold">{snapshot ? (snapshot.game==='diger'?'Oyun':GAMES[snapshot.game].label)+' Turnuvası':'Fikstür ve Sonuçlar'}</h1>
         <p className="mt-2 text-sm leading-relaxed text-[#e9dced]">{snapshot
           ? 'Öğretmeninin paylaştığı bu kopyada fikstürü, sonuçları ve puan tablosunu görebilirsin. Yeni sonuçlar için güncel bağlantıyı iste.'
-          : 'Bir turnuva seçip fikstürü, maç sonuçlarını ve puan durumunu izle. İzlemek için kod veya şifre gerekmez.'}</p>
-        {!snapshot&&<a href="/?turnuva=canli" className="mt-3 inline-flex min-h-10 items-center rounded-lg border border-[#997eaa] px-3 text-sm font-bold text-[#efd091]">Davet kodun varsa Öğrenci Odalarına git</a>}
+          : teacher?'Turnuva oluştur veya listeden bir turnuva seçip fikstürü ve sonuçları yönet.':'Bir turnuva seçip fikstürü, maç sonuçlarını ve puan durumunu izle. İzlemek için kod veya şifre gerekmez.'}</p>
+        {!snapshot&&<div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <a href="/?turnuva=canli" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#997eaa] px-2 text-center text-sm font-bold text-[#efd091]"><Gamepad2 className="shrink-0" size={16} aria-hidden="true"/> Oyun Odaları</a>
+          {teacher?<><a href={teacherCreate} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#efd091] px-2 text-center text-sm font-bold text-[#342448]"><Plus className="shrink-0" size={16} aria-hidden="true"/> Turnuva oluştur</a>
+            <button type="button" disabled={logoutBusy} onClick={()=>void logout()} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#997eaa] px-2 text-center text-sm font-bold"><LogOut className="shrink-0" size={16} aria-hidden="true"/> Öğretmen oturumunu kapat</button></>:
+            <a href={teacherLogin} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#997eaa] px-2 text-center text-sm font-bold"><LockKeyhole className="shrink-0" size={16} aria-hidden="true"/> Öğretmen Girişi</a>}
+        </div>}
+        {logoutError&&<p className="mt-2" role="alert">Çıkış yapılamadı. Tekrar dene.</p>}
         {snapshot&&<p className="mt-2 text-sm text-[#efd091]">{snapshot.format==='swiss'?'İsviçre sistemi':'Eleme'} · {snapshot.playerCount} oyuncu · {snapshot.status==='active'?'Devam ediyor':'Tamamlandı'} · {new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(snapshot.date))}</p>}
       </header>
       {!snapshot&&location.hash&&<p role="status" className="rounded-xl bg-[#fff8ee] p-3 text-sm font-semibold text-[#542f24]">Bağlantı geçersiz ya da eksik. Öğretmeninden yeni bir bağlantı iste.</p>}
       {!snapshot&&<>
+        {deleted&&<p role="status" className="rounded-xl bg-[#f5e5ae] p-3 font-semibold text-[#342448]">Turnuva, fikstür ve sonuçlar kalıcı olarak silindi.</p>}
         <PublicFixtureDirectory state={directory}/>
         <PublicFixtureDirectory state={directory} own/>
       </>}

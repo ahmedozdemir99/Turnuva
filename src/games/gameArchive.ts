@@ -1,5 +1,5 @@
 import { gameNames, type GameResult } from '../classroom/protocol';
-import { readClubGames } from './chess/chessClubData';
+import { clubGamesKey, readClubGames } from './chess/chessClubData';
 
 export const gameArchiveKey = 'oyun-kulubu-arsiv-v1';
 export const gameArchiveChanged = 'oyun-kulubu-arsiv-guncellendi';
@@ -86,6 +86,16 @@ export function saveGameArchive(entry:GameArchiveInput):void {
     if(typeof window!=='undefined')window.dispatchEvent(new Event(gameArchiveChanged));
   }catch{/* Disabled storage should not interrupt the game. */}
 }
+export function removeLiveArchive(roomId:string,matchIds:string[]):void {
+  const rawIds=new Set(matchIds.map(id=>`live:${roomId}:${id}`));
+  const ids=new Set([...rawIds].map(archiveId));
+  try {
+    localStorage.setItem(gameArchiveKey,JSON.stringify(readNative().filter(record=>!ids.has(record.id))));
+    localStorage.setItem(clubGamesKey,JSON.stringify(readClubGames().filter(record=>!rawIds.has(record.id))));
+    if(typeof window!=='undefined')window.dispatchEvent(new Event(gameArchiveChanged));
+  }catch{/* The server deletion does not depend on cached games. */}
+}
+
 export function readGameArchive():GameArchiveRecord[] {
   const native=readNative(), byId=new Map(native.map(r=>[r.id,r]));
   const ids=new Set(byId.keys());

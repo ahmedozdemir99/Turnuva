@@ -127,3 +127,18 @@ test('remembered student results are visually separate from school fixtures', as
   assert.match(own,new RegExp('href="/\\?turnuva=canli&amp;id='+id+'"'));
   assert.doesNotMatch(renderToStaticMarkup(createElement(PublicFixtureDirectory,{state})),new RegExp(id));
 });
+
+test('the same fixture list exposes a manage link only for an authenticated teacher projection', async()=>{
+  const { createElement }=await import('react');
+  const { renderToStaticMarkup }=await import('react-dom/server');
+  const { PublicFixtureDirectory }=await import('../components/PublicTournamentPage');
+  const id='T'.repeat(22);
+  const html=renderToStaticMarkup(createElement(PublicFixtureDirectory,{state:{state:'ready',fixtures:[],
+    managedFixtures:[{id,game:'chess',status:'waiting',createdAt:date.getTime(),playerCount:0,title:'Sınıf Ligi',hidden:false}],
+  }}));
+  assert.match(html,/Okul ve sınıf turnuvaları/);
+  assert.match(html,/Sınıf Ligi/);
+  assert.match(html,/Yönet/);
+  assert.match(html,/kip=ogretmen/);
+  assert.doesNotMatch(html,/token=/);
+});

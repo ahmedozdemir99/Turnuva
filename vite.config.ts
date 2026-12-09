@@ -18,8 +18,8 @@ export default defineConfig(({mode}) => {
             .replaceAll('#781e48', '#21182f')
             .replaceAll('Satranç, Mangala ve bulmacalar oyna. Arkadaşlarınla oda kur, okul turnuvalarını ve oyun sonuçlarını takip et.', 'Satranç, Mangala, Türk Daması, Sudoku ve daha fazlası: 14 oyun ve bulmaca.')
             .replace('/manifest.webmanifest', '/manifest-turnuva.webmanifest')
-            .replace('type="image/png" sizes="48x48" href="/icons/matris-favicon.png"', 'type="image/svg+xml" href="/icons/oyun-kulubu.svg?v=2"')
-            .replace('/icons/matris-apple-180.png', '/icons/oyun-kulubu-180.png?v=2');
+            .replace('type="image/png" sizes="48x48" href="/icons/matris-favicon.png"', 'type="image/svg+xml" href="/icons/turnuva-chess.svg?v=3"')
+            .replace('/icons/matris-apple-180.png', '/icons/turnuva-chess-180.png?v=3');
         },
       }] : []),
       // Copies src/assets into dist/ so root-relative URLs like
