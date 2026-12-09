@@ -8,6 +8,7 @@ import { capturedSquare, castleRook, chessMoments } from './chessMoments';
 import type { ChessSound } from './useChessAudio';
 import { defaultChessPreferences, type ChessPreferences } from './chessPreferences';
 import './chess.css';
+import '../gameMotion.css';
 
 function offset(from: Square, to: Square, side: Player) {
   const direction = side === 0 ? 1 : -1;
@@ -210,9 +211,9 @@ export function ChessBoard({
   }, [moveCount, lastMove, side, rookFrom, rookTo, checked, captured, moments, terminal, playSound, preferences.motion, preferences.effects, preferences.effectStyle]);
 
   return (
-    <div className="chess-frame" data-result={terminal?.kind} data-board-theme={preferences.board} data-effect-style={preferences.effectStyle}>
+    <div className="chess-frame" data-result={terminal?.kind} data-check-state={checked && !finished} data-board-theme={preferences.board} data-effect-style={preferences.effectStyle}>
       <div className="chess-status">
-        <p role="status">{status}{checked && !finished && ' · Şah tehdidi'}</p>
+        <p role="status">{status}{checked && !finished && <> <span className="chess-check-note"><Shield size={12} aria-hidden="true"/> Şah tehdidi</span></>}</p>
         {lastMove && <span aria-label={'Son hamle ' + turkishNotation(lastMove.san)} className="chess-notation">{turkishNotation(lastMove.san)}</span>}
       </div>
       <div className="chess-board" ref={frame} role="group" aria-label="Satranç tahtası">

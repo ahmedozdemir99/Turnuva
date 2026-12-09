@@ -1,3 +1,4 @@
+import { GameNotice } from './GameNotice';
 import type { GameResult } from '../classroom/protocol';
 import { newResultId } from '../classroom/client';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -709,34 +710,19 @@ export function BoardDesk({
                   </div>
                 )}
 
-                {result !== null && (
-                  <div className="space-y-2.5 rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 text-emerald-950" role="status">
-                    <p className="flex items-center gap-2 text-sm font-bold">
-                      <Trophy className="size-4 shrink-0 text-amber-600" aria-hidden="true" />
-                      {result === 'draw' ? 'Berabere!' : `${playerName('chess', result)} kazandı!`}
-                    </p>
-                    <p className="text-xs text-emerald-900">
-                      {flagged != null ? 'Süre doldu.' : chess.isCheckmate() ? 'Şah mat ile oyun tamamlandı.' : 'Oyun sona erdi.'}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {mode !== 'online' ? (
-                        <button type="button" className={primaryButton} onClick={() => reset()}>
-                          Yeni maç başlat
-                        </button>
-                      ) : (
-                        <button type="button" className={primaryButton} onClick={rematchOnline} disabled={online.busy}>
-                          Yeni oda ile rövanş
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
+                <GameNotice tone={result === 'draw' ? 'info' : 'award'} label="MAÇ SONU" announce={false}
+                  title={result === null ? undefined : result === 'draw' ? 'Berabere!' : `${playerName('chess', result)} kazandı!`}
+                  detail={flagged != null ? 'Süre doldu.' : chess.isCheckmate() ? 'Şah mat ile oyun tamamlandı.' : 'Oyun sona erdi.'}
+                  actions={mode !== 'online'
+                    ? <button type="button" className={primaryButton} onClick={()=>reset()}>Yeni maç başlat</button>
+                    : <button type="button" className={primaryButton} onClick={rematchOnline} disabled={online.busy}>Yeni oda ile rövanş</button>}
+                />
 
                 {chess && moves.length>0 && onChessAnalyze && (
                   <div className="club-inline-actions">
                     <button type="button" className={secondaryButton} onClick={()=>onChessAnalyze(chess.pgn())}>Oyunu Analiz Et</button>
                     <button type="button" className={secondaryButton} onClick={()=>saveChess(chess.pgn(),false)}>Oyunu Kaydet</button>
-                    {savedStatus&&<p role="status" className="text-xs text-slate-600">{savedStatus}</p>}
+                    <GameNotice tone="success" label="MAÇ ARŞİVİ" title={savedStatus||undefined}/>
                   </div>
                 )}
                 {moves.length > 0 && (
@@ -748,7 +734,8 @@ export function BoardDesk({
           ) : (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p role="status" className="text-base font-semibold text-slate-900">{status}</p>
+                <GameNotice tone={result === 'draw' ? 'info' : result !== null ? 'award' : canPlay ? 'turn' : 'info'}
+                  label={result === null ? 'OYUN DURUMU' : 'MAÇ SONU'} title={status}/>
                 {result !== null && mode === 'online' && room && (
                   <button type="button" className={primaryButton} onClick={rematchOnline} disabled={online.busy}>
                     Yeni oda ile rövanş
@@ -782,7 +769,7 @@ export function BoardDesk({
                   className={`flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border py-2 text-white shadow-inner sm:rounded-xl sm:px-2 ${colors[player]}`}
                 >
                   <span className="hidden text-xs font-bold sm:inline">{playerName(game, player)}</span>
-                  <span className="font-mono text-sm font-extrabold tabular-nums sm:text-2xl">{count}</span>
+                  <span key={count} className="game-value-enter font-mono text-sm font-extrabold tabular-nums sm:text-2xl">{count}</span>
                   <span className="text-[9px] font-semibold [writing-mode:vertical-rl] sm:text-[10px] sm:[writing-mode:horizontal-tb]">Hazine</span>
                 </div>
               );
@@ -804,7 +791,7 @@ export function BoardDesk({
                         onClick={() => play(pit)}
                         className={`flex min-h-12 min-w-0 flex-col items-center justify-center rounded-full border font-bold tabular-nums text-white shadow-inner enabled:cursor-pointer enabled:ring-1 enabled:ring-white/65 enabled:hover:brightness-125 disabled:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white sm:min-h-14 ${colors[player]}`}
                       >
-                        <span className="text-sm leading-none sm:text-base">{count}</span>
+                        <span key={count} className="game-value-enter text-sm leading-none sm:text-base">{count}</span>
                         {count > 0 && <span aria-hidden="true" className="mt-1 flex max-w-6 flex-wrap justify-center gap-0.5">
                           {Array.from({ length: Math.min(count, 6) }, (_, idx) =>
                             <span key={idx} className="size-1 rounded-full bg-white/90" />)}

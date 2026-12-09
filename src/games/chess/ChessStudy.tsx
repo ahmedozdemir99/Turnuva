@@ -1,3 +1,4 @@
+import { GameNotice } from '../GameNotice';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, type PieceSymbol, type Square } from 'chess.js';
 import { ArrowUpDown, Crosshair, FileUp, RotateCcw } from 'lucide-react';
@@ -83,7 +84,7 @@ export function ChessStudy({settings,initialPgn=''}:{settings:ChessSettingsState
         placeholder={format==='pgn'?'Örn. 1. e4 e5 2. Nf3 Nc6':'Bir FEN konumu yapıştır'} maxLength={100000}/>
       <div className="club-inline-actions"><button className="club-action club-gold-action" type="button" onClick={()=>load()} disabled={!input.trim()}>Konumu Yükle</button>
       <button type="button" className="club-action" onClick={()=>{setGame(new Chess());setPly(null);setError('');setInput('')}}><RotateCcw aria-hidden="true" size={16}/>Başlangıç</button></div>
-      {error&&<p role="alert" className="club-feedback">{error}</p>}
+      <GameNotice tone="warning" label="KONUM YÜKLENEMEDİ" title={error || undefined}/>
     </section>
     <div className="club-study-layout" onPointerDownCapture={audio.unlock} onKeyDownCapture={audio.unlock}>
       <div className="min-w-0 space-y-2">
@@ -105,7 +106,7 @@ export function ChessStudy({settings,initialPgn=''}:{settings:ChessSettingsState
             <button type="button" className="club-action club-gold-action" onClick={recommend} disabled={busy||!canPlay}>{busy?'Hesaplanıyor…':'Hamle Öner'}</button>
             <button type="button" className="club-action" onClick={()=>setFlipped(v=>!v)}><ArrowUpDown aria-hidden="true" size={16}/>Çevir</button>
           </div>
-          {engine&&<p className="club-feedback good" role="status">{recommended?`Yerel motor önerisi: ${recommended} · Derinlik ${engine.depth}`:'Bu konumda öneri bulunamadı.'}</p>}
+          <GameNotice tone={recommended?'hint':'info'} label="ANALİZ MOTORU" title={engine ? recommended ? `Önerilen hamle: ${recommended}` : 'Bu konumda öneri bulunamadı.' : undefined} detail={engine&&recommended ? `Derinlik: ${engine.depth}` : undefined}/>
           {engine?.uci&&recommended&&<button type="button" className="club-action" onClick={()=>apply(engine.uci!)}>Öneriyi Oyna</button>}
         </section>
         <ChessNotation position={game} viewPly={ply} onSelectPly={setPly}/>

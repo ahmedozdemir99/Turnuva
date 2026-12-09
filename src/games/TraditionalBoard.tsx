@@ -5,7 +5,7 @@ import type { Action, Player } from './boardGames';
 
 function stone(piece: number) {
   if (!piece) return null;
-  return <span data-club-stone={piece%2===1?1:2} className={`grid aspect-square w-[70%] place-items-center rounded-full border-2 border-white/60 text-white shadow-sm ${piece % 2 === 1
+  return <span key={piece} data-club-stone={piece%2===1?1:2} className={`game-stone-enter grid aspect-square w-[70%] place-items-center rounded-full border-2 border-white/60 text-white shadow-sm ${piece % 2 === 1
     ? 'bg-gradient-to-br from-sky-400 to-blue-800' : 'bg-gradient-to-br from-rose-400 to-[#711a41]'}`}>
     {piece >= 3 && <Crown aria-hidden="true" className="w-1/2" />}
   </span>;

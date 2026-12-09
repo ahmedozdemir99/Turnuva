@@ -1,6 +1,7 @@
+import { GameNotice, type NoticeTone } from '../GameNotice';
 import { useEffect, useMemo, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
-import { CalendarDays, CheckCircle2, ChevronRight, Flame, Lightbulb, Puzzle, RotateCcw } from 'lucide-react';
+import { CalendarDays, ChevronRight, Flame, Lightbulb, Puzzle, RotateCcw } from 'lucide-react';
 import { ChessBoard } from './ChessBoard';
 import { ChessPiece, pieceNames } from './ChessPiece';
 import { useChessAudio } from './useChessAudio';
@@ -52,6 +53,7 @@ export function ChessTactics({settings}: {settings:ChessSettingsState}) {
         <button type="button" className="club-action club-gold-action" onClick={()=>{const stamp=Date.now();setNow(stamp);setIndex(0);setAttempt(n=>n+1);setRush({until:stamp+180000,correct:0,wrong:0,finished:false})}}>{rushActive?'Yeniden Başlat':'Turu Başlat'}</button>
         <p className="club-subtext">{rush&&rushActive?`${seconds} sn · ${rush.correct} doğru · ${rush.wrong}/3 hata`:rush?`Tur tamamlandı: ${rush.correct} doğru · En iyi: ${progress.best}`:`180 saniye, üç hata hakkı · En iyi: ${progress.best}`}</p>
       </div>}
+      {mode==='rush'&&rush&&!rushActive&&<GameNotice tone={rush.correct>0?'award':'info'} label="TUR SONU" title={`${rush.correct} doğru hamle`} detail={`En iyi skor: ${progress.best}`}/>}
     </section>
     {(mode!=='rush'||rushActive)&&<PuzzlePosition key={challenge.id+':'+attempt} puzzle={challenge} settings={settings} showHints={mode!=='rush'}
       onWrong={()=>{
@@ -75,18 +77,19 @@ function PuzzlePosition({puzzle,settings,showHints,onWrong,onSolved,onNext,onRes
   const [from,setFrom]=useState<Square|null>(null);
   const [promotion,setPromotion]=useState<string[]>([]);
   const [feedback,setFeedback]=useState('');
+  const [tone,setTone]=useState<NoticeTone>('info');
   const position=useMemo(()=>{const c=new Chess(puzzle.fen);moves.forEach(m=>playCode(c,m));return c},[puzzle,moves]);
   const done=moves.length>=puzzle.solution.length;
   const legal=(s:Square)=>position.moves({square:s,verbose:true}).map(moveCode);
   function apply(code:string) {
     if(done)return;
     setPromotion([]);setFrom(null);
-    if(!checkPuzzleMove(puzzle,moves.length,code)){setFeedback('Bu hamle hedefi karşılamıyor. Yeniden dene.');onWrong();return}
+    if(!checkPuzzleMove(puzzle,moves.length,code)){setTone('warning');setFeedback('Bu hamle hedefi karşılamıyor. Yeniden dene.');onWrong();return}
     const next=[...moves,code];
     if(puzzle.solution[next.length])next.push(puzzle.solution[next.length]);
     setMoves(next);
-    if(next.length>=puzzle.solution.length){setFeedback('Doğru! '+puzzle.note);onSolved()}
-    else setFeedback('Doğru. Rakibin cevabından sonra sıradaki hamleyi bul.');
+    if(next.length>=puzzle.solution.length){setTone('award');setFeedback('Doğru! '+puzzle.note);onSolved()}
+    else {setTone('success');setFeedback('Doğru. Rakibin cevabından sonra sıradaki hamleyi bul.');}
   }
   function target(start:Square,end:Square){
     const candidates=legal(start).filter(m=>m.slice(2,4)===end);
@@ -109,10 +112,10 @@ function PuzzlePosition({puzzle,settings,showHints,onWrong,onSolved,onNext,onRes
       {promotion.length>0&&<div className="club-inline-actions" aria-label="Piyon terfisi">{promotion.map(m=>{
         const t=m[4] as 'q'|'r'|'n'|'b';return <button key={m} type="button" className="club-action" onClick={()=>apply(m)}><span className="club-promotion"><ChessPiece type={t} color={position.turn()} style={settings.preferences.pieces}/></span>{pieceNames[t]}</button>
       })}<button className="club-action" onClick={()=>setPromotion([])}>İptal</button></div>}
-      {feedback&&<p className={done?'club-feedback good':'club-feedback'} role="status">{done&&<CheckCircle2 size={17} aria-hidden="true"/>}{feedback}</p>}
+      <GameNotice tone={tone} title={feedback || undefined}/>
       <div className="club-inline-actions">{showHints&&!done&&<button type="button" className="club-action" onClick={()=>{
         const square=puzzle.solution[moves.length]?.slice(0,2) as Square|undefined;
-        if(square){setFrom(square);setFeedback('Bu taşın tehdit edebileceği kareleri incele.')}
+        if(square){setFrom(square);setTone('hint');setFeedback('Bu taşın tehdit edebileceği kareleri incele.')}
       }}><Lightbulb aria-hidden="true" size={16}/>İpucu</button>}
       {showHints&&<button type="button" className="club-action" onClick={onReset}><RotateCcw aria-hidden="true" size={15}/>Baştan</button>}
       {onNext&&<button type="button" className="club-action club-gold-action" onClick={onNext}>Sonraki<ChevronRight aria-hidden="true" size={16}/></button>}</div>

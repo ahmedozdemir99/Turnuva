@@ -1,3 +1,4 @@
+import { GameNotice } from './GameNotice';
 import type { GameResult } from '../classroom/protocol';
 import { newResultId } from '../classroom/client';
 import { useEffect, useState } from 'react';
@@ -19,6 +20,7 @@ export function PuzzleDesk({ kind, difficulty, onResult }: { kind: PuzzleKind; d
   const [selected, select] = useState(() => puzzle.givens.indexOf(0));
   const [checked, setChecked] = useState(false);
   const [message, setMessage] = useState('');
+  const [noticeTone, setNoticeTone] = useState<'hint'|'success'|'warning'>('hint');
   const [hinted, setHinted] = useState<number[]>([]);
   const { size, clues, givens, cages, solution } = puzzle;
   const valuesComplete = values.every(Boolean);
@@ -55,6 +57,7 @@ export function PuzzleDesk({ kind, difficulty, onResult }: { kind: PuzzleKind; d
     select(index);
     enter(solution[index], index);
     setHinted((previous) => [...new Set([...previous, index])]);
+    setNoticeTone('hint');
     setMessage('Bir hücreye doğru sayı yerleştirildi.');
   }
 
@@ -104,7 +107,7 @@ export function PuzzleDesk({ kind, difficulty, onResult }: { kind: PuzzleKind; d
             ${invalid ? 'bg-red-100 text-red-900' : givens[index] ? 'bg-[var(--game-bg)] text-[var(--game-ink)]' : 'bg-white text-indigo-800'}
             ${selected === index ? 'ring-2 ring-inset ring-blue-600' : ''}`}>
           {cageLabel && <span className="absolute left-1 top-0.5 text-[10px] font-bold leading-none text-slate-800 sm:text-xs">{cageLabel}</span>}
-          <span className={hinted.includes(index) ? 'text-teal-700' : ''}>{values[index] || ''}</span>
+          <span key={values[index]} className={`${values[index] && !givens[index] ? 'game-value-enter ' : ''}${hinted.includes(index) ? 'text-teal-700' : ''}`}>{values[index] || ''}</span>
         </button>;
       })}
     </div>
@@ -115,13 +118,14 @@ export function PuzzleDesk({ kind, difficulty, onResult }: { kind: PuzzleKind; d
     <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
       <button type="button" className={`${primaryButton} col-span-2 w-full sm:col-span-1 sm:w-auto`} disabled={complete} onClick={() => {
         setChecked(true);
-        if (values.some((v, i) => v && !validCell(puzzle, values, i))) setMessage('Kırmızı hücreleri yeniden kontrol edin.');
-        else setMessage('Şu ana kadar kural ihlali yok. Boş hücreleri doldurmaya devam edin.');
+        const invalid = values.some((v, i) => v && !validCell(puzzle, values, i));
+        setNoticeTone(invalid ? 'warning' : 'success');
+        setMessage(invalid ? 'Kırmızı hücreleri yeniden kontrol edin.' : 'Şu ana kadar kural ihlali yok. Boş hücreleri doldurmaya devam edin.');
       }}>Kontrol et</button>
       <button type="button" className={`${secondaryButton} w-full sm:w-auto`} disabled={complete} onClick={hint}>Bir ipucu</button>
       <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={restart}>Yeni bulmaca</button>
     </div>
-    <p className={complete ? 'font-semibold text-emerald-800' : 'text-sm text-slate-700'} role="status">{complete ? 'Bulmacayı tamamladınız!' : message}</p>
+    <GameNotice tone={complete?'award':noticeTone} label={complete?'BULMACA SONU':noticeTone==='success'?'KONTROL':undefined} title={complete?'Bulmacayı tamamladınız!':message}/>
   </section>;
 }
 
@@ -156,7 +160,7 @@ export function RebusDesk({ difficulty, onResult }: { difficulty: Difficulty; on
       </p>
     </div>
     <figure className="flex min-h-44 items-center justify-center overflow-hidden rounded-2xl border border-sky-200 bg-white p-3 sm:min-h-56 sm:p-5">
-      <img key={item.id} src={`/games/resfebe/${item.id}.webp`} alt={item.alt} className="max-h-64 w-full object-contain" />
+      <img key={item.id} src={`/games/resfebe/${item.id}.webp`} alt={item.alt} className="game-picture-enter max-h-64 w-full object-contain" />
     </figure>
     <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => {
       event.preventDefault();
@@ -177,15 +181,12 @@ export function RebusDesk({ difficulty, onResult }: { difficulty: Difficulty; on
       <button className={`${secondaryButton} w-full sm:w-auto`} type="button" onClick={() => changeCard(-1)}>Önceki</button>
       <button className={`${secondaryButton} w-full sm:w-auto`} type="button" onClick={() => changeCard(1)}>Sonraki resfebe</button>
     </div>
-    <div id="rebus-hints" aria-live="polite" className="space-y-1 text-sm text-slate-700">
-      {hintLevel >= 1 && <p>{item.hint}</p>}
-      {hintLevel >= 2 && <p>{item.approach}</p>}
+    <div id="rebus-hints">
+      <GameNotice tone="hint" title={hintLevel>=1?item.hint:undefined} detail={hintLevel>=2?item.approach:undefined}/>
     </div>
-    {status === 'wrong' && <p role="status" className="text-sm font-semibold text-red-800">Bir daha dene. Görsellerin sırası ve yönü ipucu olabilir.</p>}
-    {resolved && <div role="status" className="space-y-1 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-slate-800">
-      <p className="font-bold text-[#781e48]">{status === 'right' ? 'Doğru yanıt! ' : 'Yanıt: '}{item.answer}</p>
-      <p>{item.explanation}</p>
-    </div>}
+    <GameNotice tone={status==='right'?'award':status==='wrong'?'warning':'info'}
+      title={status==='wrong'?'Bir daha dene.':resolved?(status==='right'?'Doğru yanıt! ':'Yanıt: ')+item.answer:undefined}
+      detail={status==='wrong'?'Görsellerin sırası ve yönü ipucu olabilir.':resolved?item.explanation:undefined}/>
     {item.page ? <details className="rounded-xl border border-slate-200 p-3 text-xs leading-relaxed text-slate-600">
       <summary className="cursor-pointer font-semibold text-slate-700">Görselin kaynağı ve lisansı</summary>
       <p className="mt-2">{rebusSource.authors} ({rebusSource.year}). {rebusSource.title} Tablo 2, s. {item.page}. Görsel soru alanına göre kırpıldı. İpuçları ve çözüm açıklaması Yap Hamleni için hazırlandı.</p>
