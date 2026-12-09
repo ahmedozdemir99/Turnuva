@@ -1,28 +1,52 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { isBoardGame, type Action } from '../src/games/boardGames.ts';
-import { createLiveTournament, LIVE_GAMES, LiveError, mutateLive, projectLive, type LiveState } from '../server/liveTournamentRules.ts';
+import { createStudentRoom, joinStudentRoom, LIVE_GAMES, LiveError, mutateLive, projectLive, type LiveState } from '../server/liveTournamentRules.ts';
 
 type Request = IncomingMessage & { body?: unknown };
 type Row = { state: LiveState; revision: number };
 const maxBody = 4096;
 const tournamentId = /^[A-Za-z0-9_-]{22}$/u;
 const capability = /^[A-Za-z0-9_-]{22,64}$/u;
-const operations = new Set(['start','move','join','cancel']);
+const operations = new Set(['start','move','cancel']);
 const url = process.env.LIVE_DATABASE_URL || process.env.LIVE_POSTGRES_URL;
-const hostKey = process.env.LIVE_TOURNAMENT_KEY;
-const db = url && hostKey ? neon(url) : undefined;
+const rateSalt = process.env.ROOM_RATE_SALT;
+const db = url && rateSalt ? neon(url) : undefined;
 let prepared: Promise<unknown> | undefined;
 
 function schema() {
   if (!prepared && db) {
-    prepared = db`CREATE TABLE IF NOT EXISTS oyun_kulubu_live_v1 (
-      id text PRIMARY KEY, state jsonb NOT NULL, revision integer NOT NULL DEFAULT 0,
-      expires_at timestamptz NOT NULL
-    )`.catch(error=>{ prepared=undefined; throw error; });
+    prepared = db.transaction([
+      db`SELECT pg_advisory_xact_lock(20261209)`,
+      db`CREATE TABLE IF NOT EXISTS oyun_kulubu_rooms_v2 (
+        id text PRIMARY KEY, invitation text UNIQUE NOT NULL, state jsonb NOT NULL,
+        revision integer NOT NULL DEFAULT 0, expires_at timestamptz NOT NULL
+      )`,
+      db`CREATE TABLE IF NOT EXISTS oyun_kulubu_room_limits_v2 (
+        bucket text PRIMARY KEY, hits integer NOT NULL, expires_at timestamptz NOT NULL
+      )`,
+    ]).catch(error=>{ prepared=undefined; throw error; });
   }
   return prepared;
+}
+
+const inviteHash = (code:string) => createHash('sha256').update(code).digest('hex');
+
+async function canUseRoomAction(req:Request, action:'create'|'join'){
+  if(!db || !rateSalt)return false;
+  // Vercel controls the forwarded-for header on its public edge. Unknown sources share one bucket.
+  const edgeIP=req.headers['x-vercel-forwarded-for'] ?? req.headers['x-forwarded-for'];
+  const ip=(typeof edgeIP==='string'?edgeIP.split(',')[0].slice(0,64):'unknown').trim();
+  const windowMs=action==='create'?900_000:600_000;
+  const window=Math.floor(Date.now()/windowMs);
+  const expiry=new Date((window+2)*windowMs).toISOString();
+  const key=createHmac('sha256',rateSalt).update(action+':'+window+':'+ip).digest('hex');
+  const cap=action==='create'?24:60;
+  const row=await db`INSERT INTO oyun_kulubu_room_limits_v2 (bucket,hits,expires_at) VALUES (${key},1,${expiry}::timestamptz)
+    ON CONFLICT (bucket) DO UPDATE SET hits=oyun_kulubu_room_limits_v2.hits+1
+    WHERE oyun_kulubu_room_limits_v2.hits < ${cap} RETURNING hits`;
+  return row.length>0;
 }
 
 function send(res: ServerResponse,status: number,data: object) {
@@ -32,11 +56,6 @@ function send(res: ServerResponse,status: number,data: object) {
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
   res.end(JSON.stringify(data));
-}
-
-function equalSecret(input: unknown, expected: string) {
-  if(typeof input!=='string'||input.length>128)return false;
-  return timingSafeEqual(createHash('sha256').update(input).digest(),createHash('sha256').update(expected).digest());
 }
 
 async function parse(req: Request): Promise<Record<string,unknown>> {
@@ -73,35 +92,62 @@ export default async function handler(req: Request, res: ServerResponse) {
       try{await db`SELECT 1`;return send(res,200,{enabled:true,games:LIVE_GAMES});}
       catch{return send(res,503,{enabled:false,error:'Veritabanı bağlantısı hazır değil.'});}
     }
-    if(!db||!hostKey)return send(res,503,{error:'Canlı turnuva henüz etkin değil.'});
+    if(!db)return send(res,503,{error:'Öğrenci odaları şu anda kullanılamıyor.'});
+    if(data.kind==='create'&&Object.hasOwn(data,'accessKey'))return send(res,410,{error:'Eski yönetim anahtarlı sistem kapatıldı. Ana sayfadan öğrenci odası aç.'});
     if(data.kind==='create'){
-      if(!equalSecret(data.accessKey,hostKey))return send(res,403,{error:'Düzenleyici anahtarı geçersiz.'});
-      if(typeof data.game!=='string'||!isBoardGame(data.game)||typeof data.players!=='number')return send(res,400,{error:'Oyun veya oyuncu sayısı geçersiz.'});
-      const created=createLiveTournament(data.game,data.players);
-      const saved=await schema(); void saved;
-      await db`DELETE FROM oyun_kulubu_live_v1 WHERE expires_at <= now()`;
-      const [row]=await db`SELECT count(*)::int AS count FROM oyun_kulubu_live_v1`;
-      if((row?.count ?? 0)>=48)return send(res,429,{error:'Geçici canlı turnuva sınırı dolu.'});
-      await db`INSERT INTO oyun_kulubu_live_v1 (id,state,expires_at) VALUES (${created.state.id},${JSON.stringify(created.state)}::jsonb,${new Date(created.state.expiresAt).toISOString()}::timestamptz)`;
-      return send(res,201,{view:projectLive(created.state,created.hostToken),hostToken:created.hostToken,playerTokens:created.playerTokens});
+      if(typeof data.game!=='string'||!isBoardGame(data.game)||typeof data.players!=='number')return send(res,400,{error:'Oyun veya oda kapasitesi geçersiz.'});
+      let created=createStudentRoom(data.game,data.players);
+      await schema();
+      if(!await canUseRoomAction(req,'create'))return send(res,429,{error:'Bu ağdan çok fazla oda açıldı. Açık bir odaya katıl veya daha sonra dene.'});
+      // Keep the cap atomic across instances. Room data contain only random codes and game state.
+      for(let attempt=0;attempt<4;attempt++){
+      const inserted=await db.transaction([
+        db`SELECT pg_advisory_xact_lock(20261210)`,
+        db`DELETE FROM oyun_kulubu_rooms_v2 WHERE expires_at <= now()`,
+        db`DELETE FROM oyun_kulubu_room_limits_v2 WHERE expires_at <= now()`,
+        db`INSERT INTO oyun_kulubu_rooms_v2 (id,invitation,state,expires_at)
+          SELECT ${created.state.id},${inviteHash(created.state.studentRoom!.inviteCode)},${JSON.stringify(created.state)}::jsonb,${new Date(created.state.expiresAt).toISOString()}::timestamptz
+          WHERE (SELECT count(*) FROM oyun_kulubu_rooms_v2 WHERE expires_at>now() AND state->>'status' IN ('waiting','active')) < 48
+          ON CONFLICT (invitation) DO NOTHING RETURNING id`,
+      ]);
+        if(inserted[3].length)return send(res,201,{view:projectLive(created.state,created.token),token:created.token});
+        created=createStudentRoom(data.game,data.players);
+      }
+      return send(res,429,{error:'Şu anda yeni oda açılamıyor. Açık bir odaya katıl veya biraz sonra dene.'});
+    }
+    if(data.kind==='join-room'){
+      if(typeof data.code!=='string'||data.code.length>12)return send(res,400,{error:'4 haneli davet kodunu gir.'});
+      const code=data.code.replace(/[ -]/gu,'').toUpperCase();
+      if(!/^\d{4}$/u.test(code))return send(res,400,{error:'4 haneli davet kodunu gir.'});
+      await schema();
+      if(!await canUseRoomAction(req,'join'))return send(res,429,{error:'Çok fazla katılma denemesi oldu. Biraz bekleyip tekrar dene.'});
+      for(let attempt=0;attempt<5;attempt++){
+        const [result]=await db`SELECT state,revision FROM oyun_kulubu_rooms_v2 WHERE invitation=${inviteHash(code)} AND expires_at>now()` as Row[];
+        if(!result)return send(res,404,{error:'Bu davet koduyla açık oda bulunamadı.'});
+        const joined=joinStudentRoom(result.state);
+        const rows=await db`UPDATE oyun_kulubu_rooms_v2 SET state=${JSON.stringify(joined.state)}::jsonb,revision=revision+1
+          WHERE id=${result.state.id} AND revision=${result.revision} AND expires_at>now() RETURNING revision`;
+        if(rows.length)return send(res,200,{view:projectLive(joined.state,joined.token),token:joined.token});
+      }
+      return send(res,409,{error:'Oda güncellendi. Tekrar katılmayı dene.'});
     }
     if(typeof data.id!=='string'||!tournamentId.test(data.id))return send(res,400,{error:'Turnuva bağlantısı geçersiz.'});
     if(data.token!==undefined && (typeof data.token!=='string'||!capability.test(data.token)))return send(res,403,{error:'Bu bağlantının yetkisi geçersiz.'});
     const token=typeof data.token==='string'?data.token:undefined;
     await schema();
     if(data.kind==='read'){
-      const [result]=await db`SELECT state FROM oyun_kulubu_live_v1 WHERE id=${data.id} AND expires_at>now()` as Row[];
+      const [result]=await db`SELECT state FROM oyun_kulubu_rooms_v2 WHERE id=${data.id} AND expires_at>now()` as Row[];
       return result ? send(res,200,{view:projectLive(result.state,token)}) : send(res,404,{error:'Turnuva bulunamadı veya bağlantının süresi doldu.'});
     }
     if(typeof data.kind!=='string'||!operations.has(data.kind)||!token)return send(res,403,{error:'Bu işlem için oyuncu veya düzenleyici bağlantısı gerekli.'});
     if(data.kind==='move' && (typeof data.matchId!=='string'||!/^r[0-9]{1,2}m[0-9]{1,2}$/.test(data.matchId)||!Number.isSafeInteger(data.revision)||
       (typeof data.move!=='number'&&typeof data.move!=='string')||(typeof data.move==='string'&&data.move.length>24)))return send(res,400,{error:'Hamle bilgisi geçersiz.'});
     for(let attempt=0;attempt<3;attempt++){
-      const [result]=await db`SELECT state, revision FROM oyun_kulubu_live_v1 WHERE id=${data.id} AND expires_at>now()` as Row[];
+      const [result]=await db`SELECT state, revision FROM oyun_kulubu_rooms_v2 WHERE id=${data.id} AND expires_at>now()` as Row[];
       if(!result)return send(res,404,{error:'Turnuva bulunamadı veya bağlantının süresi doldu.'});
-      const next=mutateLive(result.state,{kind:data.kind as 'start'|'move'|'join'|'cancel',token,matchId:data.matchId as string|undefined,revision:data.revision as number|undefined,move:data.move as Action|undefined});
+      const next=mutateLive(result.state,{kind:data.kind as 'start'|'move'|'cancel',token,matchId:data.matchId as string|undefined,revision:data.revision as number|undefined,move:data.move as Action|undefined});
       if(next===result.state)return send(res,200,{view:projectLive(next,token)});
-      const changed=await db`UPDATE oyun_kulubu_live_v1 SET state=${JSON.stringify(next)}::jsonb, revision=revision+1 WHERE id=${data.id} AND revision=${result.revision} AND expires_at>now() RETURNING revision`;
+      const changed=await db`UPDATE oyun_kulubu_rooms_v2 SET state=${JSON.stringify(next)}::jsonb, revision=revision+1 WHERE id=${data.id} AND revision=${result.revision} AND expires_at>now() RETURNING revision`;
       if(changed.length)return send(res,200,{view:projectLive(next,token)});
     }
     return send(res,409,{error:'Turnuva değişti. Güncel durumu görüp tekrar dene.'});

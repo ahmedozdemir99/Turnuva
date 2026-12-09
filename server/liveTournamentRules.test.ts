@@ -110,3 +110,44 @@ test('Mangala uses legal numeric moves and obeys extra turns',()=>{
   assert.equal(projectLive(cancelled).status,'cancelled');
   assert.equal(projectLive(cancelled,playerTokens[0]).playing,undefined);
 });
+
+test('student host is seat one, invitation is private, and fixtures use only students who joined', async () => {
+  const {createStudentRoom,joinStudentRoom,mutateLive,projectLive}=await import('./liveTournamentRules.ts');
+  const room=createStudentRoom('chess',8);
+  assert.equal(projectLive(room.state,room.token).player,1);
+  assert.match(projectLive(room.state,room.token).inviteCode??'',/^[0-9]{4}$/);
+  assert.equal(projectLive(room.state).inviteCode,undefined);
+  assert.throws(()=>mutateLive(room.state,{kind:'start',token:room.token}),/en az iki/);
+  const second=joinStudentRoom(room.state);
+  const third=joinStudentRoom(second.state);
+  assert.equal(projectLive(third.state,third.token).player,3);
+  assert.equal(projectLive(third.state,second.token).inviteCode,undefined);
+  const started=mutateLive(third.state,{kind:'start',token:room.token});
+  assert.equal(started.playerHashes.length,3);
+  assert.equal(started.matches.length,3);
+  assert.throws(()=>joinStudentRoom(started),/başlamış/);
+});
+
+test('the student who creates a room can legally play; unclaimed and full places stay unavailable',async()=>{
+  const {createStudentRoom,joinStudentRoom,mutateLive,projectLive}=await import('./liveTournamentRules.ts');
+  const room=createStudentRoom('chess',2);
+  const second=joinStudentRoom(room.state);
+  assert.throws(()=>joinStudentRoom(second.state),/dolu/);
+  const started=mutateLive(second.state,{kind:'start',token:room.token});
+  const host=projectLive(started,room.token);
+  const guest=projectLive(started,second.token);
+  assert.equal(host.playing?.id,guest.playing?.id);
+  const white=host.playing?.side===0?room.token:second.token;
+  const black=host.playing?.side===1?room.token:second.token;
+  const played=mutateLive(started,{kind:'move',token:white,matchId:host.playing?.id,revision:0,move:'e2e4'});
+  const reply=mutateLive(played,{kind:'move',token:black,matchId:guest.playing?.id,revision:1,move:'e7e5'});
+  assert.deepEqual(projectLive(reply,room.token).playing?.moves,['e2e4','e7e5']);
+  assert.equal(projectLive(reply).playing,undefined);
+});
+
+test('four-digit student invites expire after half an hour',async()=>{
+  const {createStudentRoom,joinStudentRoom}=await import('./liveTournamentRules.ts');
+  const room=createStudentRoom('chess',4,1000);
+  assert.doesNotThrow(()=>joinStudentRoom(room.state,1001));
+  assert.throws(()=>joinStudentRoom(room.state,1801000),/süresi doldu/);
+});

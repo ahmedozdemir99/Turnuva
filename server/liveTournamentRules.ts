@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { boardTitles, chessOutcome, gamePosition, isBoardGame, validTurn } from '../src/games/boardGames.ts';
 import type { Action, BoardGame, Outcome, Player } from '../src/games/boardGames.ts';
 
@@ -24,6 +24,7 @@ export type LiveState = {
   game: BoardGame;
   expiresAt: number;
   hostHash: string;
+  studentRoom?: { inviteCode: string; capacity: number; joinUntil: number };
   playerHashes: string[];
   status: TournamentStatus;
   round: number;
@@ -36,6 +37,9 @@ export type LiveView = {
   role: 'host' | 'player' | 'viewer';
   player?: number;
   playerCount: number;
+  capacity?: number;
+  inviteCode?: string;
+  joinUntil?: number;
   round: number;
   matches: MatchSummary[];
   standings: { player: number; played: number; points: number }[];
@@ -100,6 +104,23 @@ export function createLiveTournament(game: BoardGame, players: number, now = Dat
   return { state, hostToken, playerTokens };
 }
 
+/** Student room: the creator plays as seat 1; no administrator password is collected. */
+export function createStudentRoom(game: BoardGame, capacity: number, now = Date.now()) {
+  const { state, hostToken } = createLiveTournament(game, capacity, now);
+  state.studentRoom = { inviteCode: randomInt(0,10000).toString().padStart(4,'0'), capacity, joinUntil: now + 30*60*1000 };
+  state.playerHashes = [state.hostHash];
+  state.matches = [];
+  return { state, token: hostToken };
+}
+
+export function joinStudentRoom(state: LiveState, now=Date.now()) {
+  if (!state.studentRoom || state.status !== 'waiting') throw new LiveError(409, 'Oda başlamış veya kapanmış.');
+  if (now>=state.studentRoom.joinUntil) throw new LiveError(410, 'Davet kodunun süresi doldu. Yeni bir oda aç.');
+  if (state.playerHashes.length >= state.studentRoom.capacity) throw new LiveError(409, 'Oda dolu.');
+  const token = secret();
+  return {state:{...state,playerHashes:[...state.playerHashes,hash(token)]},token};
+}
+
 function identify(state: LiveState, token?: string): Pick<LiveView, 'role' | 'player'> {
   if (!token) return { role: 'viewer' };
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new LiveError(403, 'Turnuva anahtarı geçersiz.');
@@ -108,7 +129,7 @@ function identify(state: LiveState, token?: string): Pick<LiveView, 'role' | 'pl
   let player = 0;
   for (let i = 0; i < state.playerHashes.length; i++)
     if (matchesToken(candidate, state.playerHashes[i])) player = i + 1;
-  if (isHost) return { role: 'host' };
+  if (isHost) return { role: 'host', ...(state.studentRoom && {player:1}) };
   if (player) return { role: 'player', player };
   throw new LiveError(403, 'Turnuva anahtarı geçersiz.');
 }
@@ -129,6 +150,8 @@ export function projectLive(state: LiveState, token?: string): LiveView {
   return {
     id: state.id, game: state.game, status: state.status, ...identity,
     playerCount: state.playerHashes.length,
+    ...(state.studentRoom && {capacity:state.studentRoom.capacity,joinUntil:state.studentRoom.joinUntil}),
+    ...(state.studentRoom && identity.role==='host' && {inviteCode:state.studentRoom.inviteCode}),
     round: state.round,
     matches: state.matches.map(m => ({
       id: m.id, round: m.round, players: [...m.players], status: m.status,
@@ -173,7 +196,13 @@ export function mutateLive(state: LiveState, input: LiveMutation): LiveState {
     if (input.kind === 'cancel' && state.status !== 'waiting' && state.status !== 'active')
       throw new LiveError(409, 'Turnuva zaten kapatıldı.');
     const next = structuredClone(state);
-    if (input.kind === 'start') beginRound(next, 1);
+    if (input.kind === 'start') {
+      if (next.studentRoom) {
+        if (next.playerHashes.length<2)throw new LiveError(409,'Başlamak için en az iki öğrenci gerekli.');
+        next.matches=schedule(next.playerHashes.length);
+      }
+      beginRound(next, 1);
+    }
     else {
       next.status = 'cancelled';
       for (const m of next.matches) if (m.status === 'active') m.status = 'pending';
@@ -181,7 +210,7 @@ export function mutateLive(state: LiveState, input: LiveMutation): LiveState {
     return next;
   }
   if (input.kind !== 'move') throw new LiveError(400, 'Bilinmeyen işlem.');
-  if (identity.role !== 'player' || identity.player === undefined)
+  if ((identity.role !== 'player' && !(state.studentRoom && identity.role==='host')) || identity.player === undefined)
     throw new LiveError(403, 'Hamle için kendi oyuncu bağlantınla gel.');
   const match = state.matches.find(m => m.id === input.matchId);
   const side = match && sameSeat(match, identity.player);

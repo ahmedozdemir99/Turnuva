@@ -20,3 +20,7 @@
 .live-table{width:100%;table-layout:fixed;font-size:.83rem;text-align:left;overflow-wrap:anywhere}
 .live-table th,.live-table td{padding:.45rem .4rem;border-bottom:1px solid #e7dcec}
 .live-table thead{background:#eee4f5}
+
+.live-room-forms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.72rem;align-items:start}
+.live-invite-code{display:block;width:fit-content;font:800 clamp(1.25rem,6vw,2.05rem)/1.2 var(--font-mono,monospace);letter-spacing:.1em;padding:.55rem .7rem;border:1px solid #bf9d64;border-radius:.65rem;background:#f4e1b7;color:#332144;overflow-wrap:anywhere}
+@media(max-width:630px){.live-room-forms{grid-template-columns:minmax(0,1fr)}}
