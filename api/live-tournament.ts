@@ -2,14 +2,14 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createHash, createHmac } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { isBoardGame, type Action } from '../src/games/boardGames.ts';
-import { createStudentRoom, joinStudentRoom, LIVE_GAMES, LiveError, mutateLive, projectLive, type LiveState } from '../server/liveTournamentRules.ts';
+import { createStudentRoom, createTeacherRoom, joinStudentRoom, LIVE_GAMES, LiveError, mutateLive, projectLive, type LiveState } from '../server/liveTournamentRules.ts';
 
 type Request = IncomingMessage & { body?: unknown };
 type Row = { state: LiveState; revision: number };
 const maxBody = 4096;
 const tournamentId = /^[A-Za-z0-9_-]{22}$/u;
 const capability = /^[A-Za-z0-9_-]{22,64}$/u;
-const operations = new Set(['start','move','cancel']);
+const operations = new Set(['start','move','cancel','prepare','reopen']);
 const url = process.env.LIVE_DATABASE_URL || process.env.LIVE_POSTGRES_URL;
 const rateSalt = process.env.ROOM_RATE_SALT;
 const db = url && rateSalt ? neon(url) : undefined;
@@ -96,7 +96,8 @@ export default async function handler(req: Request, res: ServerResponse) {
     if(data.kind==='create'&&Object.hasOwn(data,'accessKey'))return send(res,410,{error:'Eski yönetim anahtarlı sistem kapatıldı. Ana sayfadan öğrenci odası aç.'});
     if(data.kind==='create'){
       if(typeof data.game!=='string'||!isBoardGame(data.game)||typeof data.players!=='number')return send(res,400,{error:'Oyun veya oda kapasitesi geçersiz.'});
-      let created=createStudentRoom(data.game,data.players);
+      const factory=data.mode==='teacher'?createTeacherRoom:createStudentRoom;
+      let created=factory(data.game,data.players);
       await schema();
       if(!await canUseRoomAction(req,'create'))return send(res,429,{error:'Bu ağdan çok fazla oda açıldı. Açık bir odaya katıl veya daha sonra dene.'});
       // Keep the cap atomic across instances. Room data contain only random codes and game state.
@@ -111,7 +112,7 @@ export default async function handler(req: Request, res: ServerResponse) {
           ON CONFLICT (invitation) DO NOTHING RETURNING id`,
       ]);
         if(inserted[3].length)return send(res,201,{view:projectLive(created.state,created.token),token:created.token});
-        created=createStudentRoom(data.game,data.players);
+        created=factory(data.game,data.players);
       }
       return send(res,429,{error:'Şu anda yeni oda açılamıyor. Açık bir odaya katıl veya biraz sonra dene.'});
     }
@@ -145,7 +146,7 @@ export default async function handler(req: Request, res: ServerResponse) {
     for(let attempt=0;attempt<3;attempt++){
       const [result]=await db`SELECT state, revision FROM oyun_kulubu_rooms_v2 WHERE id=${data.id} AND expires_at>now()` as Row[];
       if(!result)return send(res,404,{error:'Turnuva bulunamadı veya bağlantının süresi doldu.'});
-      const next=mutateLive(result.state,{kind:data.kind as 'start'|'move'|'cancel',token,matchId:data.matchId as string|undefined,revision:data.revision as number|undefined,move:data.move as Action|undefined});
+      const next=mutateLive(result.state,{kind:data.kind as 'start'|'move'|'cancel'|'prepare'|'reopen',token,matchId:data.matchId as string|undefined,revision:data.revision as number|undefined,move:data.move as Action|undefined});
       if(next===result.state)return send(res,200,{view:projectLive(next,token)});
       const changed=await db`UPDATE oyun_kulubu_rooms_v2 SET state=${JSON.stringify(next)}::jsonb, revision=revision+1 WHERE id=${data.id} AND revision=${result.revision} AND expires_at>now() RETURNING revision`;
       if(changed.length)return send(res,200,{view:projectLive(next,token)});

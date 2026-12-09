@@ -465,7 +465,10 @@ export default function App() {
         {activeTab !== 'games' && (
           <div className="tournament-device-note no-print flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 bg-indigo-50/80 px-4 py-2 sm:px-6">
             {DEVICE_STORAGE && <p className="text-xs text-slate-600">Turnuva yönetimi ve isimler bu tarayıcıda saklanır; ortak hesap veya otomatik eşitleme yoktur.</p>}
-            {STATIC_CLUB ? <a href="/" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-indigo-200 bg-white px-3 text-sm font-bold text-indigo-950"><Gamepad2 aria-hidden="true" size={16}/> Oyun Kulübüne Dön</a> : <button type="button" onClick={() => setActiveTab('games')}
+            {STATIC_CLUB ? <div className="flex min-w-0 flex-wrap gap-2">
+              <a href="/?turnuva=canli&kip=ogretmen" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-indigo-200 bg-white px-3 text-sm font-bold text-indigo-950"><Trophy aria-hidden="true" size={16}/> Öğretmen Çevrimiçi Turnuvası</a>
+              <a href="/" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-indigo-200 bg-white px-3 text-sm font-bold text-indigo-950"><Gamepad2 aria-hidden="true" size={16}/> Oyun Kulübüne Dön</a>
+            </div> : <button type="button" onClick={() => setActiveTab('games')}
               className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-sky-300 bg-sky-100 px-3.5 py-2 text-sm font-semibold leading-none text-sky-950 hover:bg-sky-200 cursor-pointer transition-colors">
               <Gamepad2 className="size-4 shrink-0" aria-hidden="true" /> Oyun Salonu
             </button>}

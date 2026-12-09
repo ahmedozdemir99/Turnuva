@@ -24,7 +24,7 @@ export type LiveState = {
   game: BoardGame;
   expiresAt: number;
   hostHash: string;
-  studentRoom?: { inviteCode: string; capacity: number; joinUntil: number };
+  studentRoom?: { inviteCode: string; capacity: number; joinUntil: number; teacher?: boolean; prepared?: boolean };
   playerHashes: string[];
   status: TournamentStatus;
   round: number;
@@ -40,13 +40,15 @@ export type LiveView = {
   capacity?: number;
   inviteCode?: string;
   joinUntil?: number;
+  teacherRoom?: boolean;
+  prepared?: boolean;
   round: number;
   matches: MatchSummary[];
   standings: { player: number; played: number; points: number }[];
   playing?: { id: string; side: Player; moves: Action[]; revision: number; turn: Player };
 };
 type LiveMutation = {
-  kind: 'start' | 'move' | 'join' | 'cancel';
+  kind: 'start' | 'move' | 'join' | 'cancel' | 'prepare' | 'reopen';
   token: string;
   matchId?: string;
   revision?: number;
@@ -113,8 +115,16 @@ export function createStudentRoom(game: BoardGame, capacity: number, now = Date.
   return { state, token: hostToken };
 }
 
+export function createTeacherRoom(game: BoardGame, capacity:number, now=Date.now()){
+  const room=createStudentRoom(game,capacity,now);
+  room.state.studentRoom!.teacher=true;
+  room.state.playerHashes=[];
+  return room;
+}
+
 export function joinStudentRoom(state: LiveState, now=Date.now()) {
   if (!state.studentRoom || state.status !== 'waiting') throw new LiveError(409, 'Oda başlamış veya kapanmış.');
+  if (state.studentRoom.prepared) throw new LiveError(409, 'Katılım kapandı; fikstür hazırlandı.');
   if (now>=state.studentRoom.joinUntil) throw new LiveError(410, 'Davet kodunun süresi doldu. Yeni bir oda aç.');
   if (state.playerHashes.length >= state.studentRoom.capacity) throw new LiveError(409, 'Oda dolu.');
   const token = secret();
@@ -129,7 +139,7 @@ function identify(state: LiveState, token?: string): Pick<LiveView, 'role' | 'pl
   let player = 0;
   for (let i = 0; i < state.playerHashes.length; i++)
     if (matchesToken(candidate, state.playerHashes[i])) player = i + 1;
-  if (isHost) return { role: 'host', ...(state.studentRoom && {player:1}) };
+  if (isHost) return { role: 'host', ...(state.studentRoom && !state.studentRoom.teacher && {player:1}) };
   if (player) return { role: 'player', player };
   throw new LiveError(403, 'Turnuva anahtarı geçersiz.');
 }
@@ -151,7 +161,8 @@ export function projectLive(state: LiveState, token?: string): LiveView {
     id: state.id, game: state.game, status: state.status, ...identity,
     playerCount: state.playerHashes.length,
     ...(state.studentRoom && {capacity:state.studentRoom.capacity,joinUntil:state.studentRoom.joinUntil}),
-    ...(state.studentRoom && identity.role==='host' && {inviteCode:state.studentRoom.inviteCode}),
+    ...(state.studentRoom?.teacher && {teacherRoom:true,prepared:!!state.studentRoom.prepared}),
+    ...(state.studentRoom && !state.studentRoom.teacher && identity.role==='host' && {inviteCode:state.studentRoom.inviteCode}),
     round: state.round,
     matches: state.matches.map(m => ({
       id: m.id, round: m.round, players: [...m.players], status: m.status,
@@ -190,6 +201,20 @@ export function mutateLive(state: LiveState, input: LiveMutation): LiveState {
     if (state.status === 'cancelled') throw new LiveError(409, 'Turnuva iptal edildi.');
     return state;
   }
+  if (input.kind==='prepare'||input.kind==='reopen'){
+    if(identity.role!=='host'||!state.studentRoom?.teacher)throw new LiveError(403,'Bu işlem yalnızca turnuvayı düzenleyene açık.');
+    if(state.status!=='waiting')throw new LiveError(409,'Başlamış turnuvanın fikstürü değiştirilemez.');
+    const next=structuredClone(state);
+    if(input.kind==='prepare'){
+      if(next.playerHashes.length<2)throw new LiveError(409,'Fikstür için en az iki öğrenci gerekli.');
+      next.studentRoom!.prepared=true;
+      next.matches=schedule(next.playerHashes.length);
+    }else{
+      next.studentRoom!.prepared=false;
+      next.matches=[];
+    }
+    return next;
+  }
   if (input.kind === 'start' || input.kind === 'cancel') {
     if (identity.role !== 'host') throw new LiveError(403, 'Bu işlem yalnızca düzenleyiciye açık.');
     if (input.kind === 'start' && state.status !== 'waiting') throw new LiveError(409, 'Turnuva zaten başlatıldı veya kapatıldı.');
@@ -199,7 +224,8 @@ export function mutateLive(state: LiveState, input: LiveMutation): LiveState {
     if (input.kind === 'start') {
       if (next.studentRoom) {
         if (next.playerHashes.length<2)throw new LiveError(409,'Başlamak için en az iki öğrenci gerekli.');
-        next.matches=schedule(next.playerHashes.length);
+        if(next.studentRoom.teacher && !next.studentRoom.prepared)throw new LiveError(409,'Önce fikstürü oluştur.');
+        if(!next.studentRoom.teacher)next.matches=schedule(next.playerHashes.length);
       }
       beginRound(next, 1);
     }
@@ -210,7 +236,7 @@ export function mutateLive(state: LiveState, input: LiveMutation): LiveState {
     return next;
   }
   if (input.kind !== 'move') throw new LiveError(400, 'Bilinmeyen işlem.');
-  if ((identity.role !== 'player' && !(state.studentRoom && identity.role==='host')) || identity.player === undefined)
+  if ((identity.role !== 'player' && !(state.studentRoom && !state.studentRoom.teacher && identity.role==='host')) || identity.player === undefined)
     throw new LiveError(403, 'Hamle için kendi oyuncu bağlantınla gel.');
   const match = state.matches.find(m => m.id === input.matchId);
   const side = match && sameSeat(match, identity.player);

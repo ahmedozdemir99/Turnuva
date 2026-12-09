@@ -151,3 +151,39 @@ test('four-digit student invites expire after half an hour',async()=>{
   assert.doesNotThrow(()=>joinStudentRoom(room.state,1001));
   assert.throws(()=>joinStudentRoom(room.state,1801000),/süresi doldu/);
 });
+
+test('teacher organizer is not a player, controls a visible preview and starts only prepared fixtures', async ()=>{
+  const {createTeacherRoom,joinStudentRoom,mutateLive,projectLive}=await import('./liveTournamentRules.ts');
+  const room=createTeacherRoom('chess',4);
+  assert.equal(projectLive(room.state,room.token).role,'host');
+  assert.equal(projectLive(room.state,room.token).player,undefined);
+  assert.equal(projectLive(room.state).playerCount,0);
+  assert.equal(projectLive(room.state).inviteCode,undefined);
+  const first=joinStudentRoom(room.state);
+  const second=joinStudentRoom(first.state);
+  assert.equal(projectLive(second.state,first.token).player,1);
+  assert.throws(()=>mutateLive(second.state,{kind:'prepare',token:first.token}),/yalnızca/);
+  assert.throws(()=>mutateLive(second.state,{kind:'start',token:room.token}),/Önce fikstürü/);
+  const prepared=mutateLive(second.state,{kind:'prepare',token:room.token});
+  assert.equal(projectLive(prepared,first.token).prepared,true);
+  assert.equal(projectLive(prepared).matches[0].status,'pending');
+  assert.throws(()=>joinStudentRoom(prepared),/Katılım kapandı/);
+  const reopened=mutateLive(prepared,{kind:'reopen',token:room.token});
+  assert.equal(projectLive(reopened).matches.length,0);
+  const started=mutateLive(mutateLive(reopened,{kind:'prepare',token:room.token}),{kind:'start',token:room.token});
+  const a=projectLive(started,first.token),b=projectLive(started,second.token);
+  const white=a.playing?.side===0?first.token:second.token;
+  const black=white===first.token?second.token:first.token;
+  const matchId=a.playing?.id;
+  assert.equal(a.playing?.id,b.playing?.id);
+  assert.equal(projectLive(started,room.token).playing,undefined);
+  assert.throws(()=>mutateLive(started,{kind:'move',token:room.token,matchId,revision:0,move:'f2f3'}),/kendi oyuncu/);
+  let end=started;
+  for(const [revision,move] of ['f2f3','e7e5','g2g4','d8h4'].entries())
+    end=mutateLive(end,{kind:'move',token:revision%2?black:white,matchId,revision,move});
+  const observer=projectLive(end);
+  assert.equal(observer.status,'finished');
+  assert.deepEqual(observer.standings.map(row=>row.points),[1,0]);
+  assert.equal(observer.matches[0].status,'done');
+  assert.equal(observer.playing,undefined);
+});

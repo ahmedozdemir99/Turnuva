@@ -44,3 +44,6 @@ Firestore etkin olduğunda öğrenci sonuçları, turnuvalar ve çevrimiçi odal
 
 
 **Öğrenci odaları:** Oyun Kulübü’nde **Öğrenci Odaları → Oda oluştur** ile oyun ve 2–16 kişilik kapasite seçilir. Oda sahibi de oyuncudur. Arkadaşları 30 dakika geçerli ortak 4 haneli davet koduyla katılır; ayrı yönetim anahtarı, hesap, öğrenci adı veya sınıf numarası yoktur. Oda sahibi en az 2 kişiyle maçı başlatabilir. Eşleşme, hamle doğrulaması ve sonuçlar sunucuda yapılır. Başlamış ve dolu odalara yeni oyuncu girmez. İzleme bağlantısı salt okunurdur. Bağlantılar 24 saat geçerlidir. Vercel için bu uygulamaya ayrılmış `LIVE_DATABASE_URL` ve süreli ağ sınırları için gizli `ROOM_RATE_SALT` gerekir. Önceki anahtarlı çevrimiçi sistem devre dışıdır; yerel turnuvalar korunur.
+
+
+**Öğretmen çevrimiçi turnuvası:** Turnuva Merkezi'nden öğretmen modu açıldığında düzenleyici oyuncu listesine eklenmez. Öğrenciler 4 haneli kodla katılır. Düzenleyici fikstürü oluşturduğunda katılım kapanır; başlatmadan önce geri açabilir. Maç sonuçları sunucuda doğrulanır ve sıralama güncellenir. Öğretmen düzenleme yetkisi yalnızca oluşturduğu turnuvanın özel yönetim bağlantısına aittir. Öğrenci isimleri alınmaz. Öğrenci odaları bu moddan bağımsız çalışır.
