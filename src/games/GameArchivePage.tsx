@@ -5,6 +5,7 @@ import {
   archiveModes, archiveOutcomes, gameArchiveChanged, gameArchiveKey, readGameArchive,
   type ArchiveGame, type GameArchiveRecord,
 } from './gameArchive';
+import { archivePgnDate, prepareArchiveNotation } from './chess/formatArchivePgn';
 import { clubGamesKey } from './chess/chessClubData';
 import './playClub.css';
 import './gameArchive.css';
@@ -12,14 +13,33 @@ import './gameArchive.css';
 const dateFormatter=new Intl.DateTimeFormat('tr-TR',{dateStyle:'medium',timeStyle:'short'});
 const PAGE_SIZE=20;
 
-function savePgn(entry:GameArchiveRecord) {
+function savePgn(entry:GameArchiveRecord, notation:string) {
   if(entry.game!=='chess'||!entry.pgn)return;
-  const url=URL.createObjectURL(new Blob([entry.pgn],{type:'application/x-chess-pgn;charset=utf-8'}));
+  const url=URL.createObjectURL(new Blob([notation],{type:'application/x-chess-pgn;charset=utf-8'}));
   const download=document.createElement('a');
   download.href=url;
-  download.download='oyun-kulubu-satranc-'+new Date(entry.at).toISOString().slice(0,10)+'.pgn';
+  download.download='oyun-kulubu-satranc-'+archivePgnDate(entry.at).replaceAll('.','-')+'.pgn';
   document.body.append(download);
   try{download.click();}finally{download.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);}
+}
+
+function ArchiveNotation({entry}:{entry:GameArchiveRecord}){
+  const [expanded,setExpanded]=useState(false);
+  const score=useMemo(()=>expanded?prepareArchiveNotation(entry):null,[entry,expanded]);
+  return <details className="game-archive-notation" onToggle={e=>setExpanded(e.currentTarget.open)}>
+    <summary><FileText size={16} aria-hidden="true"/> Satranç hamleleri</summary>
+    {score&&<>
+      {score.rows.length>0?<div className="archive-move-scroll" tabIndex={0} aria-label="Kaydırılabilir satranç hamleleri">
+        <table className="archive-move-table" aria-label="Satranç hamleleri">
+          <thead><tr><th scope="col">No</th><th scope="col">Beyaz</th><th scope="col">Siyah</th></tr></thead>
+          <tbody>{score.rows.map(row=><tr key={row.number}><th scope="row">{row.number}</th><td>{row.white??'–'}</td><td>{row.black??'–'}</td></tr>)}</tbody>
+        </table>
+      </div>:score.movetext?<pre>{score.movetext}</pre>:<p className="game-archive-count">Bu kayıtta hamle yok.</p>}
+      <button type="button" className="play-quiet" onClick={()=>savePgn(entry,score.download)}>
+        <Download size={16} aria-hidden="true"/> PGN indir
+      </button>
+    </>}
+  </details>;
 }
 
 export function GameArchivePage(){
@@ -75,11 +95,7 @@ export function GameArchivePage(){
               <div><h3>{gameNames[entry.game]}</h3><p>{archiveModes[entry.mode]} · <time dateTime={new Date(entry.at).toISOString()}>{dateFormatter.format(entry.at)}</time></p></div>
               <span className="game-archive-outcome" data-outcome={entry.outcome}>{archiveOutcomes[entry.outcome]}</span>
             </div>
-            {entry.pgn&&<details className="game-archive-notation">
-              <summary><FileText size={16} aria-hidden="true"/> Hamle notasyonu (PGN)</summary>
-              <pre>{entry.pgn}</pre>
-              <button type="button" className="play-quiet" onClick={()=>savePgn(entry)}><Download size={16} aria-hidden="true"/> PGN indir</button>
-            </details>}
+            {entry.pgn&&<ArchiveNotation entry={entry}/>}
           </li>)}
         </ul>}
         {filtered.length>limit&&<button type="button" className="play-quiet" onClick={()=>setLimit(limit+PAGE_SIZE)}>Daha fazla göster</button>}

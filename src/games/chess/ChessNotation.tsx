@@ -4,11 +4,8 @@ import { Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Compass,
 import { GameNotice } from '../GameNotice';
 import { analyzeChessMatch } from './chessAnalysis';
 
-const turkishPieces: Record<string, string> = { K: 'Ş', Q: 'V', R: 'K', B: 'F', N: 'A' };
-
-export function turkishNotation(san: string) {
-  return san.replace(/^[KQRBN]|(?<==)[QRBN]/g, piece => turkishPieces[piece]);
-}
+import { turkishNotation } from './formatArchivePgn';
+export { turkishNotation } from './formatArchivePgn';
 
 export function ChessNotation({ position, viewPly = null, onSelectPly }: {
   position: Chess;

@@ -20,3 +20,12 @@
 .game-archive-notation summary{font-size:.83rem;font-weight:750;cursor:pointer;padding:.32rem .08rem;min-height:38px;color:#54336a}
 .game-archive-notation summary svg{display:inline-block;vertical-align:-3px}
 .game-archive-notation pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #e0cde5;border-radius:.56rem;background:#fffaf2;color:#342447;font-size:.77rem;padding:.5rem;max-height:16rem;overflow:auto;margin:.18rem 0 .55rem}
+.archive-move-scroll{max-height:17rem;overflow:auto;border:1px solid #e0cde5;border-radius:.6rem;background:#fffaf2;margin:.12rem 0 .55rem;min-width:0}
+.archive-move-table{width:100%;table-layout:fixed;border-spacing:0;font-size:.79rem;text-align:left;color:#37254b}
+.archive-move-table th,.archive-move-table td{padding:.4rem .48rem;border-bottom:1px solid #efe4ef;overflow-wrap:anywhere}
+.archive-move-table thead{position:sticky;top:0;background:#eee1f1}
+.archive-move-table th:first-child{width:3.1rem;text-align:center}
+.archive-move-table tbody th{color:#755b88;font-variant-numeric:tabular-nums}
+.archive-move-table tbody td{font-family:var(--font-mono,monospace);font-weight:650}
+.archive-move-table tbody tr:nth-child(even){background:#faf2f6}
+.archive-move-table tbody tr:last-child>*{border-bottom:0}
