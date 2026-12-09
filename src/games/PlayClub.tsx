@@ -6,6 +6,7 @@ import { InstallButton } from '../components/InstallButton';
 import { BoardDesk } from './BoardDesk';
 import { isBoardGame, type Difficulty } from './boardGames';
 import { clubGameUrl, clubGuideUrl, findClubGame, gameCatalog } from './gameCatalog';
+import { guideVideos } from './guideVideos';
 import { FullScreenPlay } from './FullScreenPlay';
 import { PuzzleDesk, RebusDesk } from './PuzzleDesk';
 import { useChessPreferences } from './chess/chessPreferences';
@@ -65,7 +66,7 @@ export function PlayClub(){
               <div className="play-card-tools">
                 <a href={clubGameUrl(id)} aria-label={name+' oyna'}>Oyna <ArrowRight size={14} aria-hidden="true"/></a>
                 <a href={clubGuideUrl(photo)} aria-label={name+' rehberi'}><BookOpen size={14} aria-hidden="true"/> Rehber</a>
-                <a href={clubGuideUrl(photo,true)} aria-label={name+' videosu'}><CirclePlay size={14} aria-hidden="true"/> Video</a>
+                {guideVideos[photo]&&<a href={clubGuideUrl(photo,true)} aria-label={name+' videosu'}><CirclePlay size={14} aria-hidden="true"/> Video</a>}
               </div>
             </div>
           </article>)}
@@ -81,7 +82,7 @@ export function PlayClub(){
         <div className="play-options">
           <div className="play-guide-actions">
             <a className="play-quiet" href={clubGuideUrl(entry.photo)} target="_blank" rel="noopener"><BookOpen size={17} aria-hidden="true"/> Nasıl Oynanır?</a>
-            <a className="play-quiet" href={clubGuideUrl(entry.photo,true)} target="_blank" rel="noopener"><CirclePlay size={17} aria-hidden="true"/> Video Anlatım</a>
+            {guideVideos[entry.photo]&&<a className="play-quiet" href={clubGuideUrl(entry.photo,true)} target="_blank" rel="noopener"><CirclePlay size={17} aria-hidden="true"/> Video Anlatım</a>}
           </div>
           <label><span>Zorluk</span><select value={difficulty} onChange={e=>setDifficulty(e.target.value as Difficulty)} aria-label="Zorluk"><option value="easy">Kolay</option><option value="normal">Orta</option><option value="hard">Zor</option></select></label>
         </div>

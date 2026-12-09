@@ -1,8 +1,9 @@
-import { ArrowLeft, BookOpen, ExternalLink, PlayCircle } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, BookOpen } from 'lucide-react';
 import { GAME_LIST, GAMES } from '../constants/games';
 import { GameThumbnail } from '../components/GameThumbnail';
 import { gameGuides, guideSources, tableOnlyGames } from './gameGuides';
-import { guideVideos, type GuideVideo } from './guideVideos';
+import { guideVideos, type GuideSeries, type GuideVideo } from './guideVideos';
 import { primaryButton, secondaryButton } from './BoardDesk';
 import { YouTubeVideo } from './YouTubeVideo';
 
@@ -20,6 +21,7 @@ export function GameGuide({ selected, defaultOpenVideo = false, onSelect, onPlay
   const guide = gameGuides[selected];
   const details = GAMES[selected];
   const source = guideSources[selected];
+  const video = guideVideos[selected];
   return (
     <section id="oyun-rehberi" className="space-y-5 scroll-mt-4" aria-labelledby="guide-heading">
       <div className="zekalig-banner flex flex-wrap items-center justify-between gap-3 p-5 sm:p-8">
@@ -50,7 +52,7 @@ export function GameGuide({ selected, defaultOpenVideo = false, onSelect, onPlay
             </button>
           )}
         </div>
-        <div data-guide-video-first={defaultOpenVideo} className="guide-content grid gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start">
+        <div data-guide-video-first={defaultOpenVideo} className={`guide-content grid gap-6 items-start ${video?'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]':''}`}>
           <article className="guide-written space-y-4">
             <h3 className="font-display text-2xl font-bold text-indigo-950">{details.label}</h3>
             <p className="font-semibold text-[#781e48]">{guide.goal}</p>
@@ -64,53 +66,52 @@ export function GameGuide({ selected, defaultOpenVideo = false, onSelect, onPlay
               </a>
             )}
           </article>
-          <div id="video-anlatim" className="guide-video space-y-3 rounded-xl border border-sky-200 bg-sky-50/50 p-3.5">
+          {video && <div id="video-anlatim" className="guide-video space-y-3 rounded-xl border border-sky-200 bg-sky-50/50 p-3.5">
             <GuidePlayer
               key={`${selected}-${defaultOpenVideo}`}
-              video={guideVideos[selected]}
-              poster={details.imagePath}
+              video={video}
               game={details.label}
               defaultOpen={defaultOpenVideo}
             />
-            {!defaultOpenVideo && !('file' in guideVideos[selected]) && (
+            {!defaultOpenVideo && 'id' in video && (
               <GameThumbnail gameType={selected} className="aspect-video w-full rounded-xl" />
             )}
-          </div>
+          </div>}
         </div>
       </div>
     </section>
   );
 }
 
-function GuidePlayer({ video, poster, game, defaultOpen }: {
-  video: GuideVideo;
-  poster: string;
-  game: string;
-  defaultOpen: boolean;
-}) {
-  if ('file' in video) {
-    return (
-      <div className="space-y-2">
-        <h4 className="flex items-center gap-1.5 text-sm font-semibold text-indigo-950">
-          <PlayCircle className="size-4 text-sky-700" aria-hidden="true" /> Gerçek oyun ekranı kaydı
-        </h4>
-        <video
-          controls
-          playsInline
-          preload={defaultOpen ? 'metadata' : 'none'}
-          className="mx-auto h-auto w-full max-w-[33rem] rounded-xl bg-slate-950"
-          width={640}
-          height={728}
-          poster={poster}
-          aria-label={`${game} oynanış videosu`}
-        >
-          <source src={video.file} type="video/mp4" />
-          <a href={video.file}>Oynanış kaydını aç</a>
-        </video>
-        <p className="text-xs text-slate-600">Oyun içinden kaydedildi; adımlar videoda Türkçe yazıyla gösteriliyor.</p>
-        <a href={video.file} target="_blank" rel="noopener noreferrer" className="guide-watch-link"><ExternalLink size={15} aria-hidden="true"/> Videoyu doğrudan aç</a>
-      </div>
-    );
-  }
+function GuidePlayer({ video, game, defaultOpen }: { video: GuideVideo; game: string; defaultOpen: boolean }) {
+  if ('lessons' in video) return <GuideSeriesPlayer series={video} />;
   return <YouTubeVideo video={video} title={`${game} anlatım videosu`} defaultOpen={defaultOpen} />;
+}
+
+function GuideSeriesPlayer({ series }: { series: GuideSeries }) {
+  const [choice, setChoice] = useState({index:0, opened:false});
+  const lesson = series.lessons[choice.index];
+  return <div className="space-y-3">
+    <div>
+      <p className="text-xs font-bold uppercase tracking-wide text-[#781e48]">Başlangıç serisi · {series.lessons.length} ders</p>
+      <h3 className="font-display text-lg font-bold text-indigo-950">Satranç Video Dersleri</h3>
+      <p className="text-sm text-slate-600">Sırayla ilerle veya izlemek istediğin dersi seç.</p>
+    </div>
+    <ol className="grid grid-cols-1 gap-1.5 list-none m-0 p-0 sm:grid-cols-2" aria-label="Satranç video dersleri">
+      {series.lessons.map((item, index) => <li key={item.id} className="min-w-0">
+        <button type="button" aria-pressed={choice.index===index}
+          className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-[#dec8e3] bg-white px-2.5 py-2 text-left text-sm font-bold text-[#36264d] hover:bg-[#f6ebf5] aria-pressed:border-[#624675] aria-pressed:bg-[#eaddf0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#624675]"
+          onClick={()=>setChoice({index,opened:true})}>
+          <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-md bg-[#493561] text-xs font-bold text-white">{index+1}</span>
+          <span className="min-w-0 break-words">{item.title}</span>
+        </button>
+      </li>)}
+    </ol>
+    <div className="min-w-0 rounded-lg border border-[#dec8e3] bg-white p-3">
+      <p className="mb-2 text-sm text-slate-700">{lesson.description}</p>
+      <YouTubeVideo key={lesson.id+String(choice.opened)} video={lesson}
+        title={`${choice.index+1}. Ders: ${lesson.title}`} defaultOpen={choice.opened} />
+    </div>
+    <a href="/?satranc=ders" className="guide-watch-link"><BookOpen size={16} aria-hidden="true" /> Akademi’de Alıştırma Yap</a>
+  </div>;
 }

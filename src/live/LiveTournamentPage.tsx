@@ -255,10 +255,7 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
         </section>
         {isPlayer&&view.status==='active'&&view.playing&&<section className="play-studio-card live-card" aria-label="Canlı maç">
           <h2>Maç masası</h2>
-          <FullScreenPlay title={boardTitles[view.game]}>
-            <BoardDesk key={view.playing.id} selectedGame={view.game} difficulty="easy" invitation="" onlineAllowed={false}
-              chessSettings={settings} tournamentMatch={{id:view.playing.id,side:view.playing.side,moves:view.playing.moves,busy:busy||Boolean(connectionNote),onMove:play}}/>
-          </FullScreenPlay>
+          <LiveMatchDesk view={view} playing={view.playing} settings={settings} busy={busy||Boolean(connectionNote)} onMove={play}/>
         </section>}
         {isHost&&<section className="play-studio-card live-card" aria-labelledby="live-invites">
           <h2 id="live-invites">{teacherMode?'Öğrencileri davet et':'Arkadaşlarını davet et'}</h2>
@@ -298,4 +295,14 @@ export function LiveTournamentPage({onTeacherRequired}:{onTeacherRequired?:()=>v
       </div>}
     </main>
   </div>;
+}
+
+
+function LiveMatchDesk({view,playing,settings,busy,onMove}:{
+  view:LiveView; playing:NonNullable<LiveView['playing']>; settings:ReturnType<typeof useChessPreferences>;
+  busy:boolean; onMove:(move:Action)=>void;
+}) {
+  const desk=<BoardDesk key={playing.id} selectedGame={view.game} difficulty="easy" invitation="" onlineAllowed={false}
+    chessSettings={settings} tournamentMatch={{id:playing.id,side:playing.side,moves:playing.moves,busy,onMove}}/>;
+  return view.game==='chess'?desk:<FullScreenPlay title={boardTitles[view.game]}>{desk}</FullScreenPlay>;
 }

@@ -132,8 +132,8 @@ export function ChessClub({ invitation='', onlineAllowed=import.meta.env.MODE!==
           </section>
           {session&&<section id="club-board" className="club-light-panel club-board">
             <div className="club-panel-title"><div><span className="club-overline">MAÇ MASASI</span><h2>Oyun tahtası</h2></div><Trophy aria-hidden="true"/></div>
-            <FullScreenPlay title="Satranç masası" active={page==='play'}><BoardDesk key={session.id} selectedGame="chess" difficulty={session.difficulty} invitation={invitation} onResult={onResult}
-              chessSettings={settings} initialControl={session.timing} initialMode={session.opponent} onlineAllowed={onlineAllowed} onChessAnalyze={analyze}/></FullScreenPlay>
+            <BoardDesk key={session.id} selectedGame="chess" difficulty={session.difficulty} invitation={invitation} onResult={onResult}
+              chessSettings={settings} initialControl={session.timing} initialMode={session.opponent} onlineAllowed={onlineAllowed} onChessAnalyze={analyze}/>
           </section>}
         </div>
         <Suspense fallback={<p className="club-light-panel" role="status">Satranç alanı açılıyor…</p>}>

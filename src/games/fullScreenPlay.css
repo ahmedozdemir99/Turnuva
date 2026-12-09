@@ -9,3 +9,33 @@
 .screen-play[data-screen-mode] .chess-frame{max-width:min(100%,calc(100dvh - 190px));min-width:min(100%,280px);margin-inline:auto}
 .screen-play[data-screen-mode] .chess-player-strip{max-width:min(100%,calc(100dvh - 190px));min-width:min(100%,280px);margin-inline:auto}
 @media(max-height:510px) and (orientation:landscape){.screen-play[data-screen-mode] .chess-frame,.screen-play[data-screen-mode] .chess-player-strip{min-width:min(100%,260px);max-width:min(100%,60dvh)}}
+
+.chess-board-stage{display:grid;gap:.5rem;min-width:0;position:relative}
+.screen-play[data-board-only]:is(:fullscreen,[data-screen-mode]){
+  --board-top:max(2.9rem,calc(env(safe-area-inset-top) + 2.7rem));
+  --board-bottom:max(.45rem,env(safe-area-inset-bottom));
+  display:grid;place-items:center;padding:var(--board-top) max(.45rem,env(safe-area-inset-right)) var(--board-bottom) max(.45rem,env(safe-area-inset-left));
+  background:#1c1322;color:#f9edda;overflow:hidden;
+}
+.screen-play[data-board-only]:is(:fullscreen,[data-screen-mode]) .screen-play-toolbar{
+  position:absolute;inset:max(.2rem,env(safe-area-inset-top)) max(.35rem,env(safe-area-inset-right)) auto auto;
+  background:none;padding:0;margin:0;
+}
+.screen-play[data-board-only]:is(:fullscreen,[data-screen-mode]) .screen-play-toolbar>span,
+.screen-play[data-board-only]:is(:fullscreen,[data-screen-mode]) .screen-play-button>span{display:none}
+.screen-play[data-board-only]:is(:fullscreen,[data-screen-mode]) .screen-play-button{width:44px;min-height:44px;padding:.25rem}
+.screen-play[data-board-only]:is(:fullscreen,[data-screen-mode]) .screen-play-content{width:100%;max-width:none;min-width:0}
+.screen-play[data-board-only]:is(:fullscreen,[data-screen-mode]) .chess-board-stage{
+  --clock-space:0px;width:min(100%,calc(100dvh - var(--board-top) - var(--board-bottom) - var(--clock-space)));
+  margin-inline:auto;
+}
+.screen-play[data-board-only]:is(:fullscreen,[data-screen-mode]) .chess-board-stage[data-chess-start-clock]{--clock-space:3rem}
+.screen-play[data-board-only]:is(:fullscreen,[data-screen-mode]) .chess-frame{
+  min-width:0;width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;
+}
+.screen-play[data-board-only]:is(:fullscreen,[data-screen-mode]) .chess-frame :is(.chess-status,.chess-moments){
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(100%);white-space:nowrap;
+}
+.screen-play[data-board-only]:is(:fullscreen,[data-screen-mode]) .chess-stage-promotion{
+  position:absolute;inset:auto 0 0;z-index:60;max-height:100%;overflow:auto;
+}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Maximize, Minimize } from 'lucide-react';
 import './fullScreenPlay.css';
 
-export function FullScreenPlay({title, children, active=true}:{title:string; children:ReactNode; active?:boolean}) {
+export function FullScreenPlay({title, children, active=true,boardOnly=false}:{title:string; children:ReactNode; active?:boolean; boardOnly?:boolean}) {
   const surface=useRef<HTMLDivElement>(null);
   const button=useRef<HTMLButtonElement>(null);
   const [mode,setMode]=useState<'native'|'focus'|null>(null);
@@ -47,14 +47,15 @@ export function FullScreenPlay({title, children, active=true}:{title:string; chi
     }
     setMode('focus');
   }
-  return <div ref={surface} className="screen-play" data-screen-mode={mode??undefined}
+  return <div ref={surface} className="screen-play" data-screen-mode={mode??undefined} data-board-only={boardOnly?true:undefined}
     role={mode==='focus'?'dialog':undefined} aria-modal={mode==='focus'?true:undefined}
     aria-label={mode==='focus'?title:undefined}>
     <div className="screen-play-toolbar">
       <span>{title}</span>
-      <button ref={button} className="screen-play-button" type="button" onClick={()=>void toggle()} aria-pressed={Boolean(mode)}>
+      <button ref={button} className="screen-play-button" type="button" onClick={()=>void toggle()}
+        aria-label={mode?'Tam Ekrandan Çık':'Tam Ekran'} title={mode?'Tam Ekrandan Çık':undefined} aria-pressed={Boolean(mode)}>
         {mode?<Minimize size={17} aria-hidden="true"/>:<Maximize size={17} aria-hidden="true"/>}
-        {mode?'Tam Ekrandan Çık':'Tam Ekran'}
+        <span>{mode?'Tam Ekrandan Çık':'Tam Ekran'}</span>
       </button>
     </div>
     <div className="screen-play-content">{children}</div>

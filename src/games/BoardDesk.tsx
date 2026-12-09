@@ -1,9 +1,10 @@
+import { FullScreenPlay } from './FullScreenPlay';
 import { GameNotice } from './GameNotice';
 import type { GameResult } from '../classroom/protocol';
 import { newResultId } from '../classroom/client';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Chess, PieceSymbol, Square } from 'chess.js';
-import { ArrowUpDown, Bot, Check, Copy, Link2, Maximize, Minimize, RotateCcw, Swords, Timer, Trophy, Undo2, User, Volume2, VolumeX } from 'lucide-react';
+import { ArrowUpDown, Bot, Check, Copy, Link2, RotateCcw, Swords, Timer, Trophy, Undo2, User, Volume2, VolumeX } from 'lucide-react';
 import {
   boardActions, boardTitles, chessActions, chessOutcome, computerAction, gamePosition,
   type Action, type BoardGame, type Difficulty, type Player,
@@ -21,7 +22,7 @@ import { ChessSettings } from './chess/ChessSettings';
 import type { ChessPreferences, ChessSettingsState } from './chess/chessPreferences';
 import { ChessPiece, pieceNames } from './chess/ChessPiece';
 import { useChessAudio } from './chess/useChessAudio';
-import { ClockFace, PlayerClockBadge, TableClock, TimeControlPicker, useClockTick } from './chess/ChessClock';
+import { PlayerClockBadge, TableClock, TimeControlPicker, useClockTick } from './chess/ChessClock';
 import { chessTimeControls, createChessClock, flagChessClock, switchChessClock, timeoutOutcome, type ChessClockState, type TimeControl } from './chess/chessClock';
 
 export const primaryButton = 'inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg brand-action px-2.5 py-2 text-[13px] font-semibold leading-none sm:px-3.5 sm:text-sm disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors';
@@ -88,18 +89,18 @@ function playerName(game: BoardGame, side: Player) {
   return game === 'chess' ? side === 0 ? 'Beyaz' : 'Siyah' : side === 0 ? 'Mavi' : 'Bordo';
 }
 
-function ChessDialog({ title, large = false, onClose, children }: {
-  title: string; large?: boolean; onClose: () => void; children: ReactNode;
+function ChessDialog({ title, onClose, children }: {
+  title: string; onClose: () => void; children: ReactNode;
 }) {
   const element = useRef<HTMLDialogElement>(null);
   useEffect(() => { element.current?.showModal(); }, []);
   return <dialog ref={element} aria-label={title} onClose={onClose}
-    className={large ? 'chess-focus-dialog' : 'chess-clock-dialog'}>
+    className="chess-clock-dialog">
     <div className="chess-dialog-layout">
       <div className="chess-dialog-header">
         <h2 className="text-base font-bold text-indigo-950">{title}</h2>
         <button type="button" className={secondaryButton} onClick={() => element.current?.close()}>
-          {large && <Minimize className="size-4 shrink-0" aria-hidden="true" />} Kapat
+          Kapat
         </button>
       </div>
       {children}
@@ -223,7 +224,6 @@ export function BoardDesk({
   const [control, setControl] = useState<TimeControl>(initialControl);
   const [roomControl, setRoomControl] = useState<TimeControl>('untimed');
   const [local, setLocal] = useState<{ moves: Action[]; clock: ChessClockState | null }>(() => ({ moves: [], clock: createChessClock(initialControl) }));
-  const [focusBoard, setFocusBoard] = useState(false);
   const [tableClock, setTableClock] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [viewPly, setViewPly] = useState<number | null>(null);
@@ -455,57 +455,56 @@ export function BoardDesk({
 
   const chessBoardBlock = displayedChess && (
     <div className="chess-play-surface">
-      {!focusBoard && renderStrip(topPlayer)}
-      {focusBoard && clock && (
-        <div className="chess-match-clock">
-          <ClockFace clock={expired ?? clock} now={clockNow} turn={turn} side={displaySide} />
+      {renderStrip(topPlayer)}
+      <FullScreenPlay title="Satranç tahtası" boardOnly>
+        <div className="chess-board-stage" data-chess-start-clock={clockWaiting||undefined}>
+          {clockWaiting && (
+            <button
+              type="button"
+              className={primaryButton}
+              onClick={() => {
+                const at = performance.now();
+                setLocal(current => current.clock && current.clock.runningSince === null
+                  ? { ...current, clock: { ...current.clock, runningSince: at } }
+                  : current);
+              }}
+            >
+              Saati başlat ve oyuna başla
+            </button>
+          )}
+          <ChessBoard
+            key={room?.code ?? soloId}
+            position={displayedChess}
+            moveCount={reviewing ? viewPly ?? 0 : moves.length}
+            side={displaySide}
+            selected={canPlay ? from : null}
+            destinations={destinations}
+            canPlay={canPlay && !promotion.length}
+            status={status}
+            finished={result !== null}
+            onSquare={clickSquare}
+            onDropMove={dropMove}
+            playSound={audio.play}
+            preferences={chessSettings.preferences}
+          />
+          {canPlay && promotion.length > 0 && (
+            <div className="chess-stage-promotion flex flex-wrap items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 p-2.5" role="group" aria-label="Piyon terfisi">
+              <span className="text-xs font-semibold text-indigo-950">Terfi seçin:</span>
+              {promotion.map((move) => {
+                const type = move[4] as PieceSymbol;
+                return (
+                  <button type="button" key={move} className={secondaryButton} onClick={() => play(move)}>
+                    <span className="chess-promotion-piece"><ChessPiece type={type} color={displayedChess.turn()} style={chessSettings.preferences.pieces} /></span>
+                    <span>{pieceNames[type]}</span>
+                  </button>
+                );
+              })}
+              <button type="button" className={secondaryButton} onClick={() => { setPromotion([]); setFrom(null); }}>İptal</button>
+            </div>
+          )}
         </div>
-      )}
-      {clockWaiting && (
-        <button
-          type="button"
-          className={primaryButton}
-          onClick={() => {
-            const at = performance.now();
-            setLocal(current => current.clock && current.clock.runningSince === null
-              ? { ...current, clock: { ...current.clock, runningSince: at } }
-              : current);
-          }}
-        >
-          Saati başlat ve oyuna başla
-        </button>
-      )}
-      <ChessBoard
-        key={room?.code ?? soloId}
-        position={displayedChess}
-        moveCount={reviewing ? viewPly ?? 0 : moves.length}
-        side={displaySide}
-        selected={canPlay ? from : null}
-        destinations={destinations}
-        canPlay={canPlay && !promotion.length}
-        status={status}
-        finished={result !== null}
-        onSquare={clickSquare}
-        onDropMove={dropMove}
-        playSound={audio.play}
-        preferences={chessSettings.preferences}
-      />
-      {!focusBoard && renderStrip(bottomPlayer)}
-      {canPlay && promotion.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 p-2.5" role="group" aria-label="Piyon terfisi">
-          <span className="text-xs font-semibold text-indigo-950">Terfi seçin:</span>
-          {promotion.map((move) => {
-            const type = move[4] as PieceSymbol;
-            return (
-              <button type="button" key={move} className={secondaryButton} onClick={() => play(move)}>
-                <span className="chess-promotion-piece"><ChessPiece type={type} color={displayedChess.turn()} style={chessSettings.preferences.pieces} /></span>
-                <span>{pieceNames[type]}</span>
-              </button>
-            );
-          })}
-          <button type="button" className={secondaryButton} onClick={() => { setPromotion([]); setFrom(null); }}>İptal</button>
-        </div>
-      )}
+      </FullScreenPlay>
+      {renderStrip(bottomPlayer)}
     </div>
   );
 
@@ -557,11 +556,6 @@ export function BoardDesk({
               >
                 <ArrowUpDown className="size-4 shrink-0" aria-hidden="true" /> Çevir
               </button>
-              {(mode !== 'online' || room) && (
-                <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={() => setFocusBoard(true)}>
-                  <Maximize className="size-4 shrink-0" aria-hidden="true" /> Tahta modu
-                </button>
-              )}
               <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={() => setTableClock(true)}>
                 <Timer className="size-4 shrink-0" aria-hidden="true" /> Masa saati
               </button>
@@ -705,13 +699,7 @@ export function BoardDesk({
           {chess ? (
             <div className="chess-arena">
               <div className="min-w-0 space-y-2">
-                {focusBoard ? (
-                  <ChessDialog title="Tahta modu" large onClose={() => setFocusBoard(false)}>
-                    <div className="chess-focus-area" data-promotion={canPlay && promotion.length > 0} data-clock={Boolean(clock)} data-clock-waiting={clockWaiting}>
-                      {chessBoardBlock}
-                    </div>
-                  </ChessDialog>
-                ) : chessBoardBlock}
+                {chessBoardBlock}
                 <p className="text-xs text-slate-600">{instructions.chess}</p>
               </div>
 
