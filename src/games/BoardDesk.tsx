@@ -12,6 +12,7 @@ import { isClassic } from './classicGames';
 import { isTraditional } from './traditionalGames';
 import { TraditionalBoard } from './TraditionalBoard';
 import { useGameRoom } from './useGameRoom';
+import { putClubGame } from './chess/chessClubData';
 import { ChessBoard } from './chess/ChessBoard';
 import { ChessNotation } from './chess/ChessNotation';
 import { ChessSettings } from './chess/ChessSettings';
@@ -186,6 +187,8 @@ export function BoardDesk({
   onResult,
   onRoomGameChange,
   chessSettings,
+  initialMode = 'solo', initialControl = 'untimed',
+  onlineAllowed = import.meta.env.MODE !== 'vercel', onChessAnalyze,
 }: {
   selectedGame: BoardGame;
   difficulty: Difficulty;
@@ -193,14 +196,18 @@ export function BoardDesk({
   onResult?: (result: GameResult) => void;
   onRoomGameChange?: (game: BoardGame) => void;
   chessSettings: ChessSettingsState;
+  initialMode?: 'solo' | 'local';
+  initialControl?: TimeControl;
+  onlineAllowed?: boolean;
+  onChessAnalyze?: (pgn: string) => void;
 }) {
-  const online = useGameRoom();
+  const online = useGameRoom(onlineAllowed);
   const audio = useChessAudio(chessSettings.preferences);
   const [soloId, setSoloId] = useState(newResultId);
-  const [mode, setMode] = useState<'solo' | 'online'>(() => invitation || online.session ? 'online' : 'solo');
-  const [control, setControl] = useState<TimeControl>('untimed');
+  const [mode, setMode] = useState<'solo' | 'local' | 'online'>(() => onlineAllowed && (invitation || online.session) ? 'online' : initialMode);
+  const [control, setControl] = useState<TimeControl>(initialControl);
   const [roomControl, setRoomControl] = useState<TimeControl>('untimed');
-  const [local, setLocal] = useState<{ moves: Action[]; clock: ChessClockState | null }>({ moves: [], clock: null });
+  const [local, setLocal] = useState<{ moves: Action[]; clock: ChessClockState | null }>(() => ({ moves: [], clock: createChessClock(initialControl) }));
   const [focusBoard, setFocusBoard] = useState(false);
   const [tableClock, setTableClock] = useState(false);
   const [flipped, setFlipped] = useState(false);
@@ -225,13 +232,13 @@ export function BoardDesk({
   const classic = 'kind' in position ? position : null;
   const positionResult = 'outcome' in position ? position.outcome : chessOutcome(position);
   const turn = 'outcome' in position ? position.turn : position.turn() === 'w' ? 0 : 1;
-  const clock = chess ? mode === 'solo' ? local.clock : room?.clock : null;
+  const clock = chess ? mode !== 'online' ? local.clock : room?.clock : null;
   const now = useClockTick(clock?.runningSince != null && positionResult === null);
   const clockNow = room?.serverNow != null ? room.serverNow + Math.max(0, now - room.receivedAt) : now;
   const expired = clock && positionResult === null ? flagChessClock(clock, turn, clockNow) : clock;
-  const flagged = mode === 'solo' ? expired?.flagged : clock?.flagged;
+  const flagged = mode !== 'online' ? expired?.flagged : clock?.flagged;
   const result = chess && flagged != null ? timeoutOutcome(chess, flagged) : positionResult;
-  const clockWaiting = mode === 'solo' && clock?.runningSince === null && flagged == null && !moves.length;
+  const clockWaiting = mode !== 'online' && clock?.runningSince === null && flagged == null && !moves.length;
   const reviewing = chess !== null && viewPly !== null && viewPly < moves.length;
   const displayedChess = useMemo(() => {
     if (!chess) return null;
@@ -239,8 +246,8 @@ export function BoardDesk({
     const preview = gamePosition('chess', moves.slice(0, viewPly));
     return 'board' in preview ? preview : chess;
   }, [chess, viewPly, moves]);
-  const canPlay = !reviewing && result === null && !clockWaiting && expired?.flagged == null && turn === side &&
-    (mode === 'solo' || Boolean(room?.ready && !online.busy && !online.connectionError));
+  const canPlay = !reviewing && result === null && !clockWaiting && expired?.flagged == null && (mode === 'local' || turn === side) &&
+    (mode !== 'online' || Boolean(room?.ready && !online.busy && !online.connectionError));
   const material = useMemo(() => displayedChess ? computeMaterial(displayedChess) : null, [displayedChess]);
 
   useEffect(() => {
@@ -254,7 +261,7 @@ export function BoardDesk({
   }, [result, mode, Boolean(room), online.setEnded]);
 
   useEffect(() => {
-    if (!onResult || result === null || (mode === 'online' && !room?.ready)) return;
+    if (!onResult || mode === 'local' || result === null || (mode === 'online' && !room?.ready)) return;
     const id = room ? 'online-' + room.code : soloId;
     onResult({ id, game, mode, outcome: result === 'draw' ? 'draw' : result === side ? 'win' : 'loss' });
   }, [game, mode, onResult, result, room?.code, room?.ready, side, soloId]);
@@ -268,6 +275,19 @@ export function BoardDesk({
     const timer = window.setTimeout(() => setCopied(null), 2000);
     return () => window.clearTimeout(timer);
   }, [copied]);
+
+  const [savedStatus,setSavedStatus]=useState('');
+  function saveChess(pgn:string, finished:boolean) {
+    try {
+      putClubGame({id:room?'online-'+room.code:soloId,pgn,date:new Date().toISOString(),
+        label:mode==='local'?'Aynı cihaz':mode==='online'?'Çevrimiçi':'Bilgisayar · '+difficultyNames[difficulty],
+        result:finished?(result==='draw'?'Berabere':result===0?'Beyaz kazandı':'Siyah kazandı'):'İnceleme için kaydedildi',plies:moves.length});
+      if(!finished)setSavedStatus('Maç geçmişine kaydedildi.');
+    }catch{if(!finished)setSavedStatus('Tarayıcıya kaydedilemedi. PGN dosyasını indirebilirsin.');}
+  }
+  useEffect(()=>{
+    if(chess&&moves.length&&result!==null&&(mode!=='online'||room?.ready))saveChess(chess.pgn(),true);
+  },[chess,result,mode,room?.ready,soloId]);
 
   function applyLocalMove(action: Action, expected: Action[], player: Player) {
     const at = performance.now();
@@ -309,7 +329,7 @@ export function BoardDesk({
     setPromotion([]);
     setViewPly(null);
     if (mode === 'online') void online.play(action);
-    else applyLocalMove(action, moves, side);
+    else applyLocalMove(action, moves, turn);
   }
 
   function undoSoloMoves() {
@@ -323,7 +343,11 @@ export function BoardDesk({
     }));
   }
 
-  function changeMode(next: 'solo' | 'online') {
+  function changeMode(next: 'solo' | 'local' | 'online') {
+    if (next === mode || (next === 'online' && !onlineAllowed)) return;
+    if (mode !== 'online' && next !== 'online' && moves.length && result === null &&
+        !window.confirm('Oyun modu değişince yeni maç başlayacak. Devam edilsin mi?')) return;
+    if (next !== 'online') reset();
     setMode(next);
     setFrom(null);
     setBarrier(false);
@@ -374,13 +398,14 @@ export function BoardDesk({
     flagged != null ? `${playerName(game, flagged)} süreyi doldurdu. ${result === 'draw' ? 'Berabere.' : `${playerName(game, result!)} kazandı.`}` :
     result === 'draw' ? 'Oyun berabere bitti.' : result !== null ? `${playerName(game, result)} kazandı.` :
     clockWaiting ? 'Başlamak için saati başlatın.' : expired?.flagged != null ? 'Süre doldu. Sunucu bekleniyor…' :
-    canPlay ? `Sıra sizde · ${playerName(game, turn)}` :
+    canPlay ? (mode === 'local' ? 'Sıra '+playerName(game,turn)+' oyuncuda.' : `Sıra sizde · ${playerName(game,turn)}`) :
     mode === 'solo' ? 'Bilgisayar düşünüyor…' : `Sıra ${playerName(game, turn)} oyuncuda.`;
 
   const topPlayer: Player = displaySide === 0 ? 1 : 0;
   const bottomPlayer: Player = displaySide;
 
   const describePlayer = (player: Player) => {
+    if (mode === 'local') return { label: playerName('chess',player), subtitle: 'Aynı cihaz', isBot: false };
     if (mode === 'solo') {
       return player === 0
         ? { label: 'Siz', subtitle: 'Beyaz', isBot: false }
@@ -401,7 +426,7 @@ export function BoardDesk({
         subtitle={meta.subtitle}
         isBot={meta.isBot}
         player={player}
-        isTurn={result === null && turn === player && (mode === 'solo' || Boolean(room?.ready))}
+        isTurn={result === null && turn === player && (mode !== 'online' || Boolean(room?.ready))}
         captured={captured}
         advantage={material.advantage[player]}
         clock={expired ?? clock}
@@ -480,9 +505,8 @@ export function BoardDesk({
             <button type="button" aria-pressed={mode === 'solo'} className={`${mode === 'solo' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('solo')}>
               Bilgisayara karşı
             </button>
-            <button type="button" aria-pressed={mode === 'online'} className={`${mode === 'online' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('online')}>
-              Çevrimiçi
-            </button>
+            {chess && <button type="button" aria-pressed={mode === 'local'} className={`${mode === 'local' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('local')}>Aynı cihazda iki kişi</button>}
+            {onlineAllowed && <button type="button" aria-pressed={mode === 'online'} className={`${mode === 'online' ? primaryButton : secondaryButton} w-full sm:w-auto`} onClick={() => changeMode('online')}>Çevrimiçi</button>}
             {mode === 'solo' && !chess && (
               <button type="button" className={`${secondaryButton} col-span-2 w-full sm:col-span-1 sm:w-auto`} onClick={() => reset()}>
                 <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Yeniden başlat
@@ -492,7 +516,7 @@ export function BoardDesk({
 
           {chess && (
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-              {mode === 'solo' && (
+              {mode !== 'online' && (
                 <>
                   <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={() => reset()}>
                     <RotateCcw className="size-4 shrink-0" aria-hidden="true" /> Yeniden başlat
@@ -500,7 +524,7 @@ export function BoardDesk({
                   <button
                     type="button"
                     className={`${secondaryButton} w-full sm:w-auto`}
-                    disabled={result !== null || turn !== side || moves.length < 2}
+                    disabled={mode !== 'solo' || result !== null || turn !== side || moves.length < 2}
                     onClick={undoSoloMoves}
                     title="Son hamleyi geri al"
                   >
@@ -517,7 +541,7 @@ export function BoardDesk({
               >
                 <ArrowUpDown className="size-4 shrink-0" aria-hidden="true" /> Çevir
               </button>
-              {(mode === 'solo' || room) && (
+              {(mode !== 'online' || room) && (
                 <button type="button" className={`${secondaryButton} w-full sm:w-auto`} onClick={() => setFocusBoard(true)}>
                   <Maximize className="size-4 shrink-0" aria-hidden="true" /> Tahta modu
                 </button>
@@ -545,11 +569,11 @@ export function BoardDesk({
 
         {chess && (
           <div className="flex flex-wrap items-end gap-3">
-            {mode === 'solo' || !room ? (
+            {mode !== 'online' || !room ? (
               <div className="w-full sm:w-auto">
                 <TimeControlPicker
-                  value={mode === 'solo' ? control : roomControl}
-                  disabled={mode === 'solo' && (local.moves.length > 0 || local.clock?.runningSince != null) && result === null}
+                  value={mode !== 'online' ? control : roomControl}
+                  disabled={mode !== 'online' && (local.moves.length > 0 || local.clock?.runningSince != null) && result === null}
                   onChange={next => {
                     if (mode === 'online') { setRoomControl(next); return; }
                     setControl(next);
@@ -660,7 +684,7 @@ export function BoardDesk({
         </p>
       )}
 
-      {(mode === 'solo' || room) && (
+      {(mode !== 'online' || room) && (
         <>
           {chess ? (
             <div className="chess-arena">
@@ -695,7 +719,7 @@ export function BoardDesk({
                       {flagged != null ? 'Süre doldu.' : chess.isCheckmate() ? 'Şah mat ile oyun tamamlandı.' : 'Oyun sona erdi.'}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {mode === 'solo' ? (
+                      {mode !== 'online' ? (
                         <button type="button" className={primaryButton} onClick={() => reset()}>
                           Yeni maç başlat
                         </button>
@@ -708,6 +732,13 @@ export function BoardDesk({
                   </div>
                 )}
 
+                {chess && moves.length>0 && onChessAnalyze && (
+                  <div className="club-inline-actions">
+                    <button type="button" className={secondaryButton} onClick={()=>onChessAnalyze(chess.pgn())}>Oyunu Analiz Et</button>
+                    <button type="button" className={secondaryButton} onClick={()=>saveChess(chess.pgn(),false)}>Oyunu Kaydet</button>
+                    {savedStatus&&<p role="status" className="text-xs text-slate-600">{savedStatus}</p>}
+                  </div>
+                )}
                 {moves.length > 0 && (
                   <ChessNotation position={chess} viewPly={viewPly} onSelectPly={setViewPly} />
                 )}

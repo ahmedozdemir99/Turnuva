@@ -50,8 +50,8 @@ async function requestRoom(path: string, token?: string, data?: object, signal?:
   return { ...packet, room: { ...packet.room, receivedAt: (sentAt + performance.now()) / 2 } };
 }
 
-export function useGameRoom() {
-  const [session, setSession] = useState(savedSession);
+export function useGameRoom(enabled = true) {
+  const [session, setSession] = useState(() => enabled ? savedSession() : null);
   const [room, setRoom] = useState<ObservedRoom | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [connectionError, setConnectionError] = useState<string | null>(null);
@@ -59,14 +59,15 @@ export function useGameRoom() {
   const [ended, setEnded] = useState(false);
 
   useEffect(() => {
+    if (!enabled) return;
     try {
       if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
       else sessionStorage.removeItem(SESSION_KEY);
     } catch { /* Keep the session in memory for this visit. */ }
-  }, [session]);
+  }, [enabled, session]);
 
   useEffect(() => {
-    if (!session || ended) return;
+    if (!enabled || !session || ended) return;
     const abort = new AbortController();
     let timer: number | undefined;
     let interval = 1800;
@@ -94,10 +95,10 @@ export function useGameRoom() {
     }
     void poll();
     return () => { abort.abort(); window.clearTimeout(timer); };
-  }, [session, ended]);
+  }, [enabled, session, ended]);
 
   async function connect(game: BoardGame, input?: string, timeControl?: TimeControl) {
-    if (busy) return;
+    if (!enabled || busy) return;
     setBusy(true);
     setError(null);
     setConnectionError(null);

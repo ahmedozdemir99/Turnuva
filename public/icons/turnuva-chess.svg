@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Turnuva · Satranç</title>
+<defs>
+ <radialGradient id="jade" cx=".36" cy=".22" r=".88"><stop stop-color="#20604e"/><stop offset=".6" stop-color="#123b31"/><stop offset="1" stop-color="#061b17"/></radialGradient>
+ <linearGradient id="gold" x1=".19" y1=".04" x2=".82" y2="1"><stop stop-color="#fff2bb"/><stop offset=".33" stop-color="#e8be69"/><stop offset=".69" stop-color="#b77c2d"/><stop offset=".84" stop-color="#ebc777"/><stop offset="1" stop-color="#a86c2b"/></linearGradient>
+ <linearGradient id="plane" x1="0" x2="1" y2=".58"><stop stop-color="#efcb79"/><stop offset="1" stop-color="#94602b"/></linearGradient>
+ <linearGradient id="rim" x1="0" x2="1" y2="1"><stop stop-color="#e4be72" stop-opacity=".75"/><stop offset=".62" stop-color="#c89a4f" stop-opacity=".18"/><stop offset="1" stop-color="#dbbc76" stop-opacity=".55"/></linearGradient>
+ <linearGradient id="foot" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e9bf72"/><stop offset=".24" stop-color="#f9dd9c"/><stop offset=".68" stop-color="#c18b40"/><stop offset="1" stop-color="#9f6a2f"/></linearGradient>
+ <radialGradient id="fade"><stop stop-color="#faf1bf" stop-opacity=".12"/><stop offset="1" stop-color="#faf1bf" stop-opacity="0"/></radialGradient>
+ <pattern id="grain" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 .5H5M0 3H5" stroke="#fcf2c9" stroke-opacity=".18" stroke-width=".6"/></pattern>
+ <pattern id="board" width="112" height="112" patternUnits="userSpaceOnUse"><path d="M0 0H56V56H0zM56 56H112V112H56z" fill="#dbd7a4" opacity=".2"/></pattern>
+ <mask id="boardfade"><rect width="512" height="512" fill="url(#fade)"/></mask>
+ <path id="knight" d="M163 338c4-20 20-39 42-58 22-20 43-40 50-62l-17 13-26-7-26 29c-8 9-18 10-28 4l-22-15c-7-5-9-14-4-21l29-48 55-48 9-35 32 25 30-13-2 29c42 21 63 59 62 111 0 34-10 62-11 96Z"/>
+ <path id="plinth" d="M165 345h167c7 0 12 5 12 12v7l10 7c5 3 8 9 8 14v12H135v-12c0-5 3-11 8-14l10-7v-7c0-7 5-12 12-12Z"/>
+</defs>
+<rect width="512" height="512" fill="url(#jade)"/>
+<rect x="48" y="48" width="416" height="416" fill="url(#board)" mask="url(#boardfade)"/>
+<rect x="29" y="29" width="454" height="454" rx="87" fill="none" stroke="#041612" stroke-width="1.5" opacity=".72"/>
+<rect x="36" y="36" width="440" height="440" rx="80" fill="none" stroke="url(#rim)" stroke-width="2"/>
+<g id="piece" transform="translate(256 256) scale(1.02) translate(-250 -245)">
+ <g transform="translate(0 7)" fill="#061b17" stroke="#061b17" stroke-width="9" stroke-linejoin="round" opacity=".52"><use href="#knight"/><use href="#plinth"/></g>
+ <use href="#knight" fill="url(#gold)" stroke="#563a1f" stroke-width="3" stroke-linejoin="round"/>
+ <use href="#knight" fill="url(#grain)"/>
+ <path d="M284 134c41 20 63 59 62 108 0 32-10 63-10 95h-31c1-38 10-66 9-102-1-36-10-70-30-101Z" fill="#78532a" opacity=".63"/>
+ <path d="M280 155c27 27 37 56 35 92-2 23-6 39-8 56l-19 33h-78c16-17 33-36 49-54 19-23 27-46 25-71-1-23-4-42-4-56Z" fill="url(#plane)" opacity=".67"/>
+ <path d="M287 142c29 32 41 64 40 100-1 27-7 50-9 74" fill="none" stroke="#fde2a4" stroke-width="3" opacity=".37"/>
+ <path d="M137 222l29-46 53-48 8-30 30 22 25-11" fill="none" stroke="#fff2bd" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity=".71"/>
+ <path d="M247 174c7 2 12 7 15 13M191 186l19-7-10 13-8 1Z" fill="#2a2a22" stroke="#2a2a22" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+ <path d="M147 233l8-5" stroke="#654523" stroke-width="4.9" stroke-linecap="round"/>
+ <path d="M170 339h163" stroke="#ffe7ad" stroke-width="3" opacity=".58"/>
+ <use href="#plinth" fill="url(#foot)" stroke="#54381f" stroke-width="3" stroke-linejoin="round"/>
+ <use href="#plinth" fill="url(#grain)"/>
+ <path d="M154 365h190m-195 18h198" stroke="#70491f" stroke-width="3.5" opacity=".76"/>
+ <path d="M165 350h168m-188 38h206" stroke="#fff0b8" stroke-width="2" opacity=".63"/>
+</g>
+</svg>

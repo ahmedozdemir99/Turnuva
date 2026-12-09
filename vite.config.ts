@@ -4,11 +4,23 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
   return {
     plugins: [
       react(),
       tailwindcss(),
+      ...(mode === 'vercel' ? [{
+        name: 'turnuva-vercel-branding',
+        transformIndexHtml(html: string) {
+          return html.replaceAll('Yap Hamleni — Zekâ Oyunları ve Okul Turnuvaları', 'Turnuva — Satranç Kulübü')
+            .replaceAll('content="Yap Hamleni"', 'content="Turnuva"')
+            .replaceAll('#781e48', '#152b25')
+            .replaceAll('Satranç, Mangala ve bulmacalar oyna. Arkadaşlarınla oda kur, okul turnuvalarını ve oyun sonuçlarını takip et.', 'Satranç oyna, günlük bulmaca çöz, akademide öğren ve maçlarını analiz et.')
+            .replace('/manifest.webmanifest', '/manifest-turnuva.webmanifest')
+            .replace('type="image/png" sizes="48x48" href="/icons/matris-favicon.png"', 'type="image/svg+xml" href="/icons/turnuva-chess.svg"')
+            .replace('/icons/matris-apple-180.png', '/icons/turnuva-chess-180.png');
+        },
+      }] : []),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -20,6 +32,7 @@ export default defineConfig(() => {
             return;
           }
           const distDir = path.resolve(import.meta.dirname, 'dist');
+          if (mode === 'vercel') fs.rmSync(path.join(distDir, 'assets/aistudio'), {recursive: true, force: true});
           const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
