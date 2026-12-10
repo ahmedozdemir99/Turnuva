@@ -78,12 +78,12 @@ export function PhysicalBackupPanel({tournaments,onRestore,onClear}:Props) {
   return <section aria-labelledby={title} className="physical-backup-panel grid gap-3 rounded-2xl border border-violet-200 bg-white p-3 sm:p-4 no-print">
     <div>
       <h2 id={title} className="text-sm font-bold text-slate-900">Fiziksel Turnuva Arşivi</h2>
-      <p className="mt-1 text-xs text-slate-600">Turnuvalar, fikstürler ve maç sonuçları yedeğe dahildir. Dosya öğrenci bilgileri içerir; güvenli bir yerde sakla.</p>
+      <p className="mt-1 text-xs text-slate-600">Bu tarayıcıdaki fiziksel turnuvalar, fikstürler ve maç sonuçları yedeğe dahildir. Çevrimiçi turnuvalar dahil değildir. Dosya öğrenci bilgileri içerir; güvenli bir yerde sakla.</p>
     </div>
     <input ref={input} type="file" accept=".json,application/json" aria-label="Yedek dosyası seç" onChange={selectFile} hidden/>
     <div className="physical-backup-actions grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-      <button type="button" onClick={download} disabled={busy||tournaments.length===0} className="brand-action inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-center text-xs font-bold leading-tight disabled:opacity-50"><Download size={16} className="shrink-0" aria-hidden="true"/> Yedek indir</button>
-      <button type="button" onClick={()=>input.current?.click()} disabled={busy} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-violet-200 px-3 py-2 text-center text-xs font-bold leading-tight text-violet-950 disabled:opacity-50"><Upload size={16} className="shrink-0" aria-hidden="true"/> Geri yükle</button>
+      <button type="button" onClick={download} disabled={busy||tournaments.length===0} className="brand-action inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-center text-xs font-bold leading-tight disabled:opacity-50"><Download size={16} className="shrink-0" aria-hidden="true"/> Yedek Dosyasını İndir</button>
+      <button type="button" onClick={()=>input.current?.click()} disabled={busy} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-violet-200 px-3 py-2 text-center text-xs font-bold leading-tight text-violet-950 disabled:opacity-50"><Upload size={16} className="shrink-0" aria-hidden="true"/> Dosyadan Geri Yükle</button>
       <button type="button" onClick={()=>{setConfirmClear(true);setPending(null);setFeedback(null);}} disabled={busy||tournaments.length===0} className="col-span-2 inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-rose-200 px-3 py-2 text-center text-xs font-bold leading-tight text-rose-800 disabled:opacity-50 sm:col-span-1"><Trash2 size={16} className="shrink-0" aria-hidden="true"/> Arşivi sil</button>
     </div>
     {pending&&<div className="physical-backup-confirm grid gap-2.5 rounded-xl border border-violet-200 bg-violet-50 p-3 text-sm text-violet-950">
