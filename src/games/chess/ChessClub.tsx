@@ -1,7 +1,7 @@
 import { isClubBuild, supportsQuickOnlineRooms } from '../../clubMode';
 import { lazy, Suspense, useState } from 'react';
 import {
-  Archive, ArrowRight, ArrowLeft, BookOpen, CirclePlay, Clock3, Crosshair, Download, Gamepad2, History,
+  Archive, ArrowRight, ArrowLeft, BookOpen, CirclePlay, Clock3, Crosshair, Download, Gamepad2, GitBranch, History,
   Medal, MonitorPlay, Puzzle, Settings2, ShieldCheck, Swords, Trophy, Users,
 } from 'lucide-react';
 import type { GameResult } from '../../classroom/protocol';
@@ -15,10 +15,11 @@ import type { Difficulty } from '../boardGames';
 import { ChessSettings } from './ChessSettings';
 import { chessTimeControls, type TimeControl } from './chessClock';
 import { clubPuzzles, readClubGames, type ClubGame } from './chessClubData';
-import { lessons } from './chessLessons';
+import { academyLessonCount } from './chessLessons';
 import { useChessPreferences } from './chessPreferences';
 import './chessClub.css';
 
+const Center=lazy(()=>import('./ChessCenter').then(m=>({default:m.ChessCenter})));
 const Academy=lazy(()=>import('./ChessAcademy').then(m=>({default:m.ChessAcademy})));
 const Tactics=lazy(()=>import('./ChessTactics').then(m=>({default:m.ChessTactics})));
 const Study=lazy(()=>import('./ChessStudy').then(m=>({default:m.ChessStudy})));
@@ -26,13 +27,14 @@ const marks=[
   {id:'play',label:'Oyna',icon:Swords,hint:'Rakibini ve süreyi seç'},
   {id:'puzzles',label:'Bulmacalar',icon:Puzzle,hint:'Günlük, temalı, süreli'},
   {id:'learn',label:'Akademi',icon:BookOpen,hint:'Derslerle geliş'},
+  {id:'center',label:'Varyant Merkezi',icon:GitBranch,hint:'Açılış, taktik ve oyun sonu'},
   {id:'analysis',label:'Analiz',icon:Crosshair,hint:'PGN, FEN ve yerel motor'},
   {id:'history',label:'Maçlarım',icon:History,hint:'Kayıtlı oyunların'},
   {id:'settings',label:'Ayarlar',icon:Settings2,hint:'Tahtanı kişiselleştir'},
 ] as const;
 type Page=typeof marks[number]['id'];
-const pageIds:Record<string,Page>={oyna:'play',bulmaca:'puzzles',ders:'learn',analiz:'analysis',maclar:'history',ayarlar:'settings'};
-const codes:Record<Page,string>={play:'oyna',puzzles:'bulmaca',learn:'ders',analysis:'analiz',history:'maclar',settings:'ayarlar'};
+const pageIds:Record<string,Page>={oyna:'play',bulmaca:'puzzles',ders:'learn',merkez:'center',analiz:'analysis',maclar:'history',ayarlar:'settings'};
+const codes:Record<Page,string>={play:'oyna',puzzles:'bulmaca',learn:'ders',center:'merkez',analysis:'analiz',history:'maclar',settings:'ayarlar'};
 const presets:TimeControl[]=['untimed','bullet','blitz','rapid','rapid-15','classical'];
 const levels:Record<Difficulty,{label:string;hint:string}>={
   easy:{label:'Çırak',hint:'Öğrenirken hata yapmana alan açar.'},
@@ -49,6 +51,7 @@ export function ChessClub({ invitation='', onlineAllowed=supportsQuickOnlineRoom
 }) {
   const settings=useChessPreferences();
   const [page,setPage]=useState<Page>(firstPage);
+  const [lessonId,setLessonId]=useState(()=>new URLSearchParams(location.search).get('ders')??'');
   const [analysis,setAnalysis]=useState({pgn:'',key:0});
   const [games,setGames]=useState(readClubGames);
   const [opponent,setOpponent]=useState<'solo'|'local'|'online'>(invitation&&onlineAllowed?'online':'solo');
@@ -58,11 +61,15 @@ export function ChessClub({ invitation='', onlineAllowed=supportsQuickOnlineRoom
     invitation&&onlineAllowed?{id:1,opponent:'online',difficulty:'easy',timing:'untimed'}:null
   );
   const [onlineHint,setOnlineHint]=useState(false);
-  function choose(next:Page,scroll=true){
+  function choose(next:Page,scroll=true,lesson='',variant=''){
     setPage(next);
+    setLessonId(lesson);
     if(next==='history')setGames(readClubGames());
     const url=new URL(window.location.href);
-    url.searchParams.set('satranc',codes[next]);window.history.replaceState(null,'',url);
+    url.searchParams.set('satranc',codes[next]);
+    if (lesson) url.searchParams.set('ders',lesson); else url.searchParams.delete('ders');
+    if (variant) url.searchParams.set('varyant',variant); else if(next!=='center') url.searchParams.delete('varyant');
+    window.history.replaceState(null,'',url);
     if(scroll)requestAnimationFrame(()=>document.getElementById('club-current')?.scrollIntoView({block:'start'}));
   }
   function analyze(pgn:string){
@@ -107,7 +114,7 @@ export function ChessClub({ invitation='', onlineAllowed=supportsQuickOnlineRoom
           </section>
           <div className="club-stat-grid">
             <button className="club-stat" type="button" onClick={()=>choose('puzzles')}><Puzzle aria-hidden="true"/><span><strong>{clubPuzzles.length} taktik</strong><small>Bulmaca atölyesi</small></span></button>
-            <button className="club-stat" type="button" onClick={()=>choose('learn')}><BookOpen aria-hidden="true"/><span><strong>{lessons.length} ders</strong><small>Satranç akademisi</small></span></button>
+            <button className="club-stat" type="button" onClick={()=>choose('learn')}><BookOpen aria-hidden="true"/><span><strong>{academyLessonCount} ders</strong><small>Satranç akademisi</small></span></button>
             <button className="club-stat" type="button" onClick={()=>choose('analysis')}><Crosshair aria-hidden="true"/><span><strong>PGN &amp; FEN</strong><small>Analiz masası</small></span></button>
           </div>
           <section id="club-match" className="club-light-panel">
@@ -143,7 +150,8 @@ export function ChessClub({ invitation='', onlineAllowed=supportsQuickOnlineRoom
           </section>}
         </div>
         <Suspense fallback={<p className="club-light-panel" role="status">Satranç alanı açılıyor…</p>}>
-          {page==='learn'&&<div className="club-light-panel club-academy"><FullScreenPlay title="Satranç Akademisi"><Academy settings={settings} onBack={()=>choose('play')}/></FullScreenPlay></div>}
+          {page==='learn'&&<div className="club-light-panel club-academy"><FullScreenPlay title="Satranç Akademisi"><Academy key={lessonId} initialLessonId={lessonId} settings={settings} onBack={()=>choose('play')} onCenter={id=>choose('center',true,'',id)}/></FullScreenPlay></div>}
+          {page==='center'&&<div className="club-light-panel club-center"><FullScreenPlay title="Varyant ve Taktik Merkezi"><Center settings={settings} onLesson={id=>choose('learn',true,id)}/></FullScreenPlay></div>}
           {page==='puzzles'&&<div className="club-light-panel"><FullScreenPlay title="Satranç Bulmacaları"><Tactics settings={settings}/></FullScreenPlay></div>}
           {page==='analysis'&&<div className="club-light-panel"><FullScreenPlay title="Satranç Analizi"><Study key={analysis.key} initialPgn={analysis.pgn} settings={settings}/></FullScreenPlay></div>}
         </Suspense>

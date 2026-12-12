@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { studyLines, toCenterLesson } from './chessCenterData';
 
 export type LessonTopic = 'Temeller' | 'Açılışlar' | 'Taktikler' | 'Oyun Sonu';
 export type Lesson = {
@@ -204,6 +205,9 @@ export const lessons: Lesson[] = [
     prompts: ['Veziri siyah şahın yanına, beyaz şah tarafından korunan g7 karesine getir.'],
     takeaway: 'Vg7 mat eder. Aynı konumda Ve6 oynasaydın siyah hamle yapamaz ama şah çekilmemiş olurdu: pat.' },
 ];
+
+export const academyLessonCount = lessons.length + studyLines.length;
+export const buildAcademyLessons = () => [...lessons, ...studyLines.map(toCenterLesson)];
 
 export function lessonPosition(lesson: Lesson, cursor = 0) {
   const chess = new Chess(lesson.fen);

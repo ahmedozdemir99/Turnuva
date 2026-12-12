@@ -82,3 +82,4 @@
 .club-even-actions .club-action svg{flex:none}
 @media(max-width:639px){.club-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.club-mode-grid>button:last-child:nth-child(odd){grid-column:1/-1}}
 @media(max-width:390px){:is(.club-even-actions,.club-even-options) > .club-action{padding-inline:.32rem}}
+@media(max-width:959px){.club-nav-item:nth-child(4){grid-column:1/-1}}

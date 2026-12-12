@@ -10,11 +10,14 @@ import { ChessNotation } from './ChessNotation';
 import { ChessSettings } from './ChessSettings';
 import { YouTubeVideo } from '../YouTubeVideo';
 import { chessLessonVideos } from './chessLessonVideos';
-import { lessonPosition, lessons, type Lesson, type LessonTopic } from './chessLessons';
+import { lessonPosition, buildAcademyLessons, type Lesson, type LessonTopic } from './chessLessons';
+import { studyLines } from './chessCenterData';
 import type { ChessSettingsState } from './chessPreferences';
 import { useChessAudio } from './useChessAudio';
 
 const progressKey = 'yap-hamleni-chess-lessons-v1';
+const lessons = buildAcademyLessons();
+const fold = (s:string) => s.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ı','i');
 const topics: LessonTopic[] = ['Temeller', 'Açılışlar', 'Taktikler', 'Oyun Sonu'];
 
 const pieceGuide: { type: PieceSymbol; value: string; move: string; lessonId: string }[] = [
@@ -34,14 +37,18 @@ function readProgress(): string[] {
   return [];
 }
 
-export function ChessAcademy({ settings, onBack }: { settings: ChessSettingsState; onBack: () => void }) {
+export function ChessAcademy({ settings, onBack, onCenter, initialLessonId }: { settings: ChessSettingsState; onBack: () => void; onCenter?: (id?:string) => void; initialLessonId?: string }) {
   const title = useRef<HTMLHeadingElement>(null);
   const boardArea = useRef<HTMLDivElement>(null);
   const focusNextBoard = useRef(false);
   useEffect(() => { title.current?.focus(); }, []);
   const [completed, setCompleted] = useState(readProgress);
   const [topicFilter, setTopicFilter] = useState<'Tümü' | LessonTopic>('Tümü');
+  const [catalogPage,setCatalogPage]=useState(0);
+  const [query,setQuery]=useState('');
   const [index, setIndex] = useState(() => {
+    const direct = lessons.findIndex(lesson => lesson.id === initialLessonId);
+    if (direct !== -1) return direct;
     const next = lessons.findIndex(lesson => !completed.includes(lesson.id));
     return next === -1 ? 0 : next;
   });
@@ -57,8 +64,8 @@ export function ChessAcademy({ settings, onBack }: { settings: ChessSettingsStat
     () =>
       lessons
         .map((item, idx) => ({ item, idx }))
-        .filter(({ item }) => topicFilter === 'Tümü' || item.topic === topicFilter),
-    [topicFilter]
+        .filter(({ item }) => (topicFilter === 'Tümü' || item.topic === topicFilter) && fold(item.title+' '+item.goal).includes(fold(query.trim()))),
+    [topicFilter,query]
   );
 
   function finish() {
@@ -75,6 +82,9 @@ export function ChessAcademy({ settings, onBack }: { settings: ChessSettingsStat
     if (target !== -1) {
       setIndex(target);
       setTopicFilter('Tümü');
+      setQuery('');
+      setCatalogPage(Math.floor(target/8));
+      focusNextBoard.current=true;
     }
   }
 
@@ -90,18 +100,25 @@ export function ChessAcademy({ settings, onBack }: { settings: ChessSettingsStat
           </p>
           <progress className="h-2 w-full max-w-md accent-sky-300" aria-label="Ders ilerlemesi" max={lessons.length} value={completed.length} />
         </div>
+        <div className="flex flex-wrap gap-2">
+        {onCenter && <button type="button" className={secondaryButton} onClick={()=>onCenter(studyLines.some(l=>l.id===lesson.id)?lesson.id:undefined)}>Varyant ve Taktik Merkezi</button>}
         <button type="button" onClick={onBack} className={`${secondaryButton} w-full sm:w-auto`}>
           <ArrowLeft className="size-4 shrink-0" aria-hidden="true" /> Satranç oyununa dön
         </button>
+        </div>
       </header>
 
-      <section aria-label="Tüm satranç dersleri" className="space-y-4 rounded-2xl border border-indigo-200 bg-white p-4 shadow-xs sm:p-5">
+      <details open={!initialLessonId || undefined} className="space-y-4 rounded-2xl border border-indigo-200 bg-white p-4 text-indigo-950 shadow-xs sm:p-5">
+        <summary className="cursor-pointer text-base font-bold">Ders kataloğu · {lessons.length} ders</summary>
+        <label className="grid gap-1 text-sm font-semibold">Ders ara
+          <input type="search" value={query} onChange={e=>{setQuery(e.target.value);setCatalogPage(0);}} placeholder="Örn. Sicilya, mat, Lucena" className="min-h-11 w-full rounded-lg border border-indigo-200 px-3"/>
+        </label>
         <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center" role="group" aria-label="Konu filtreleri">
             <button
               type="button"
               aria-pressed={topicFilter === 'Tümü'}
-              onClick={() => setTopicFilter('Tümü')}
+              onClick={() => {setCatalogPage(0);setTopicFilter('Tümü');}}
               className={`${topicFilter === 'Tümü' ? primaryButton : secondaryButton} col-span-2 w-full sm:col-span-1 sm:w-auto`}
             >
               Tüm Dersler ({lessons.length})
@@ -114,7 +131,7 @@ export function ChessAcademy({ settings, onBack }: { settings: ChessSettingsStat
                   key={topic}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setTopicFilter(topic)}
+                  onClick={() => {setCatalogPage(0);setTopicFilter(topic);}}
                   className={`${active ? primaryButton : secondaryButton} w-full sm:w-auto`}
                 >
                   {topic} ({count})
@@ -134,7 +151,7 @@ export function ChessAcademy({ settings, onBack }: { settings: ChessSettingsStat
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {visibleLessons.map(({ item, idx }) => {
+          {visibleLessons.slice(catalogPage*8,(catalogPage+1)*8).map(({ item, idx }) => {
             const isCurrent = idx === index;
             const isCompleted = completed.includes(item.id);
             return (
@@ -142,7 +159,7 @@ export function ChessAcademy({ settings, onBack }: { settings: ChessSettingsStat
                 key={item.id}
                 type="button"
                 aria-current={isCurrent ? 'step' : undefined}
-                onClick={() => setIndex(idx)}
+                onClick={() => {if(idx===index){boardArea.current?.focus();return;}focusNextBoard.current=true;setIndex(idx);}}
                 className={`flex h-full flex-col justify-between gap-1.5 rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                   isCurrent
                     ? 'border-[#781e48] bg-rose-50/70 ring-1 ring-[#781e48]'
@@ -168,6 +185,12 @@ export function ChessAcademy({ settings, onBack }: { settings: ChessSettingsStat
           })}
         </div>
 
+        {!visibleLessons.length && <p role="status">Bu aramayla eşleşen ders yok.</p>}
+        {visibleLessons.length>8 && <div className="flex flex-wrap items-center gap-2" aria-label="Ders kataloğu sayfaları">
+          <button type="button" className={secondaryButton} disabled={catalogPage===0} onClick={()=>setCatalogPage(p=>p-1)}>Önceki sayfa</button>
+          <span aria-live="polite">{catalogPage+1} / {Math.ceil(visibleLessons.length/8)}</span>
+          <button type="button" className={secondaryButton} disabled={(catalogPage+1)*8>=visibleLessons.length} onClick={()=>setCatalogPage(p=>p+1)}>Sonraki sayfa</button>
+        </div>}
         <details className="rounded-xl border border-sky-200 bg-sky-50/50 p-3">
           <summary className="flex cursor-pointer items-center justify-between gap-2 text-sm font-bold text-sky-950">
             <span className="inline-flex items-center gap-2">
@@ -197,7 +220,7 @@ export function ChessAcademy({ settings, onBack }: { settings: ChessSettingsStat
             ))}
           </div>
         </details>
-      </section>
+      </details>
 
       <LessonDesk
         key={lesson.id}
