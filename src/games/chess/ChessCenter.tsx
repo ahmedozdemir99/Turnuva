@@ -29,7 +29,7 @@ export function ChessCenter({settings,onLesson}: {settings:ChessSettingsState;on
       <p>{studyLines.length} çalışma: Açılış fikirlerini karşılaştır, taktikleri ve oyun sonlarını hamle hamle incele.</p>
     </header>
     <section className="center-panel center-stack" aria-label="Çalışma seç">
-      <div className="center-filters" role="group" aria-label="Çalışma bölümleri">
+      <div className="center-filters center-categories" role="group" aria-label="Çalışma bölümleri">
         {centerGroups.map(g=><button className="center-button" key={g} type="button" aria-pressed={g===group}
           onClick={()=>{if(g!==group)select(studyLines.find(line=>line.group===g)!);}}>{g}</button>)}
       </div>
@@ -37,7 +37,7 @@ export function ChessCenter({settings,onLesson}: {settings:ChessSettingsState;on
         <label>Çalışma ailesi<select value={family} onChange={e=>select(groupLines.find(l=>l.family===e.target.value)!)}>{[...new Set(groupLines.map(l=>l.family))].map(f=><option key={f}>{f}</option>)}</select></label>
         <label>Varyant / örnek<select value={entry.id} onChange={e=>select(variations.find(l=>l.id===e.target.value)!)}>{variations.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
       </div>
-      {variations.length>1 && <div className="center-filters" role="group" aria-label="Aynı ailedeki varyantlar">
+      {variations.length>1 && <div className="center-filters center-variations" role="group" aria-label="Aynı ailedeki varyantlar">
         {variations.map(l=><button key={l.id} type="button" className="center-button center-chip" aria-pressed={l.id===entry.id} onClick={()=>select(l)}>{l.name}</button>)}
       </div>}
     </section>

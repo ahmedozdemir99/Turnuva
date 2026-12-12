@@ -14,6 +14,7 @@ import { lessonPosition, buildAcademyLessons, type Lesson, type LessonTopic } fr
 import { studyLines } from './chessCenterData';
 import type { ChessSettingsState } from './chessPreferences';
 import { useChessAudio } from './useChessAudio';
+import './chessCenter.css';
 
 const progressKey = 'yap-hamleni-chess-lessons-v1';
 const lessons = buildAcademyLessons();
@@ -100,7 +101,7 @@ export function ChessAcademy({ settings, onBack, onCenter, initialLessonId }: { 
           </p>
           <progress className="h-2 w-full max-w-md accent-sky-300" aria-label="Ders ilerlemesi" max={lessons.length} value={completed.length} />
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="academy-hero-actions">
         {onCenter && <button type="button" className={secondaryButton} onClick={()=>onCenter(studyLines.some(l=>l.id===lesson.id)?lesson.id:undefined)}>Varyant ve Taktik Merkezi</button>}
         <button type="button" onClick={onBack} className={`${secondaryButton} w-full sm:w-auto`}>
           <ArrowLeft className="size-4 shrink-0" aria-hidden="true" /> Satranç oyununa dön
@@ -113,13 +114,13 @@ export function ChessAcademy({ settings, onBack, onCenter, initialLessonId }: { 
         <label className="grid gap-1 text-sm font-semibold">Ders ara
           <input type="search" value={query} onChange={e=>{setQuery(e.target.value);setCatalogPage(0);}} placeholder="Örn. Sicilya, mat, Lucena" className="min-h-11 w-full rounded-lg border border-indigo-200 px-3"/>
         </label>
-        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center" role="group" aria-label="Konu filtreleri">
+        <div className="academy-catalog-controls">
+          <div className="academy-topic-controls" role="group" aria-label="Konu filtreleri">
             <button
               type="button"
               aria-pressed={topicFilter === 'Tümü'}
               onClick={() => {setCatalogPage(0);setTopicFilter('Tümü');}}
-              className={`${topicFilter === 'Tümü' ? primaryButton : secondaryButton} col-span-2 w-full sm:col-span-1 sm:w-auto`}
+              className={`${topicFilter === 'Tümü' ? primaryButton : secondaryButton} academy-all-topics`}
             >
               Tüm Dersler ({lessons.length})
             </button>
@@ -132,7 +133,7 @@ export function ChessAcademy({ settings, onBack, onCenter, initialLessonId }: { 
                   type="button"
                   aria-pressed={active}
                   onClick={() => {setCatalogPage(0);setTopicFilter(topic);}}
-                  className={`${active ? primaryButton : secondaryButton} w-full sm:w-auto`}
+                  className={`${active ? primaryButton : secondaryButton}`}
                 >
                   {topic} ({count})
                 </button>
@@ -140,7 +141,7 @@ export function ChessAcademy({ settings, onBack, onCenter, initialLessonId }: { 
             })}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <div className="academy-step-controls">
             <button type="button" className={`${secondaryButton} w-full sm:w-auto`} disabled={index === 0} onClick={() => setIndex(index - 1)}>
               <ChevronLeft className="size-4 shrink-0" aria-hidden="true" /> Önceki ders
             </button>
@@ -186,7 +187,7 @@ export function ChessAcademy({ settings, onBack, onCenter, initialLessonId }: { 
         </div>
 
         {!visibleLessons.length && <p role="status">Bu aramayla eşleşen ders yok.</p>}
-        {visibleLessons.length>8 && <div className="flex flex-wrap items-center gap-2" aria-label="Ders kataloğu sayfaları">
+        {visibleLessons.length>8 && <div className="academy-page-controls" aria-label="Ders kataloğu sayfaları">
           <button type="button" className={secondaryButton} disabled={catalogPage===0} onClick={()=>setCatalogPage(p=>p-1)}>Önceki sayfa</button>
           <span aria-live="polite">{catalogPage+1} / {Math.ceil(visibleLessons.length/8)}</span>
           <button type="button" className={secondaryButton} disabled={(catalogPage+1)*8>=visibleLessons.length} onClick={()=>setCatalogPage(p=>p+1)}>Sonraki sayfa</button>
@@ -368,7 +369,7 @@ function LessonDesk({ number, total, lesson, settings, boardAreaRef, onComplete,
           <GameNotice tone={notice?noticeTone:'info'} label={notice?undefined:'DERS HEDEFİ'}
             title={notice||(replying?'Rakibin cevabı oynanıyor…':prompt)}
             detail={notice?prompt:undefined}/>}
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div className="academy-desk-controls">
           {!done && (
             <button
               type="button"

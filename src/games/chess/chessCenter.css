@@ -34,3 +34,28 @@
 .center-notation button{width:100%;font-variant-numeric:tabular-nums;min-height:40px}
 @media(min-width:560px){.center-selects{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:960px){.center-desk{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+
+/* Equal-size tap targets; long Turkish labels wrap without shifting the row. */
+.center-categories,.center-variations{display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.center-categories>.center-button,.center-variations>.center-button{width:100%;min-width:0;min-height:47px;line-height:1.23;overflow-wrap:anywhere}
+.center-categories>.center-button:last-child:nth-child(odd),.center-variations>.center-button:last-child:nth-child(odd){grid-column:1/-1}
+.center-controls>.center-button{width:44px;padding:4px}
+.academy-hero-actions,.academy-topic-controls,.academy-step-controls,.academy-desk-controls{display:grid;gap:.5rem;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.academy-hero-actions,.academy-step-controls{width:100%}
+.academy-hero-actions>button:only-child,.academy-desk-controls>button:only-child,.academy-all-topics{grid-column:1/-1}
+.academy-hero-actions>button,.academy-topic-controls>button,.academy-step-controls>button,.academy-desk-controls>button,.academy-page-controls>button{width:100%;min-width:0;min-height:46px;justify-content:center;text-align:center;white-space:normal;line-height:1.25}
+.academy-catalog-controls{display:grid;gap:.65rem}
+.academy-page-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);min-width:0;gap:.45rem;align-items:center;text-align:center}
+@media(min-width:600px){
+ .center-variations{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .center-variations>.center-button:last-child:nth-child(odd){grid-column:auto}
+ .center-categories{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .center-categories>.center-button:last-child:nth-child(odd){grid-column:1/-1}
+ .academy-hero-actions{width:auto}
+ .academy-topic-controls{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .academy-all-topics{grid-column:auto}
+}
+@media(min-width:1180px){
+ .center-categories{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .center-categories>.center-button:last-child:nth-child(odd){grid-column:auto}
+}
