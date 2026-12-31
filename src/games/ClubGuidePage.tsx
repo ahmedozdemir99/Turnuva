@@ -1,6 +1,5 @@
 import { BookOpen, ChevronLeft, CirclePlay, Gamepad2 } from 'lucide-react';
 import { guideVideos } from './guideVideos';
-import { InstallButton } from '../components/InstallButton';
 import { GAMES } from '../constants/games';
 import { GameGuide, type GuideGame } from './GameGuide';
 import { clubGameUrl, clubGuideUrl, gameCatalog, readGuideRoute } from './gameCatalog';
@@ -20,7 +19,6 @@ export function ClubGuidePage(){
   return <div className="play-club">
     <header className="play-club-top"><div className="play-top-inner">
       <a className="play-brand" href="/"><img src="/icons/turnuva-chess.svg?v=3" alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
-      <div className="play-top-actions"><InstallButton/></div>
     </div></header>
     <main className="play-shell play-guide-page">
       <a className="play-back" href="/#oyunlar"><ChevronLeft size={18} aria-hidden="true"/> Tüm oyunlar</a>

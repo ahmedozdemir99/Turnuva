@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import TournamentApp from '../App';
-import { InstallButton } from '../components/InstallButton';
 import { GameHall } from '../games/GameHall';
 import { primaryButton, secondaryButton } from '../games/BoardDesk';
 import { classroomRequest, setAuthToken, useResultOutbox } from './client';
@@ -223,7 +222,6 @@ export function ClassroomApp() {
         <img src="/icons/matris-favicon.png" width="34" height="34" alt="" className="rounded-lg" /> Yap Hamleni
       </a>
       <nav aria-label="Erişim menüsü" className="flex flex-wrap items-center gap-2">
-        <InstallButton />
         {localOnly ? <a className={secondaryButton} href="/">Oyun Kulübü</a> : teacher ? <>
           {status?.session?.role === 'teacher' && <>
             <a

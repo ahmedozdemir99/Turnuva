@@ -5,7 +5,6 @@ import {
   Medal, MonitorPlay, Puzzle, Settings2, ShieldCheck, Swords, Trophy, Users,
 } from 'lucide-react';
 import type { GameResult } from '../../classroom/protocol';
-import { InstallButton } from '../../components/InstallButton';
 import { BoardDesk } from '../BoardDesk';
 import { FullScreenPlay } from '../FullScreenPlay';
 import { recordClubProgress } from '../clubProgress';
@@ -89,7 +88,7 @@ export function ChessClub({ invitation='', onlineAllowed=supportsQuickOnlineRoom
           <img src="/icons/turnuva-chess.svg?v=3" width="47" height="47" alt=""/>
           <span><strong>Oyun Kulübü</strong><small>SATRANÇ</small></span>
         </a>
-        <div className="club-top-actions"><a className="club-other" href="/"><ArrowLeft size={15} aria-hidden="true"/> Tüm Oyunlar</a><div className="club-install"><InstallButton/></div></div>
+        <div className="club-top-actions"><a className="club-other" href="/"><ArrowLeft size={15} aria-hidden="true"/> Tüm Oyunlar</a></div>
       </div>
     </header>}
     <div className="club-layout">
@@ -167,7 +166,7 @@ export function ChessClub({ invitation='', onlineAllowed=supportsQuickOnlineRoom
           <div className="club-panel-title"><div><span className="club-overline">KİŞİSELLEŞTİR</span><h2>Kulüp ayarları</h2></div><Settings2 aria-hidden="true"/></div>
           <p className="club-subtext">Tahta, taş, ses ve animasyon tercihleri bu tarayıcıda saklanır.</p>
           <ChessSettings {...settings} />
-          <div className="club-inline-actions"><div className="club-install club-install-invert"><InstallButton/></div><a className="club-action" href="/icons/turnuva-chess-512.png" download="Turnuva-Satranc-Ikonu.png"><Download aria-hidden="true" size={16}/>İkonu İndir</a></div>
+          <div className="club-inline-actions"><a className="club-action" href="/icons/turnuva-chess-512.png" download="Turnuva-Satranc-Ikonu.png"><Download aria-hidden="true" size={16}/>İkonu İndir</a></div>
         </section>}
         <footer className="club-footer"><span>Oyun Kulübü</span><span>Satranç</span></footer>
       </main>

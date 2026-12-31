@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { Archive, ArrowDown, ArrowLeft, ArrowRight, BookOpen, CirclePlay, Gamepad2, Grid2X2, LockKeyhole, Puzzle, Sparkles, Trophy, CalendarDays } from 'lucide-react';
 import { GAMES } from '../constants/games';
 import { GameThumbnail } from '../components/GameThumbnail';
-import { InstallButton } from '../components/InstallButton';
 import { supportsQuickOnlineRooms } from '../clubMode';
 import { BoardDesk } from './BoardDesk';
 import { isBoardGame, type BoardGame, type Difficulty } from './boardGames';
@@ -35,14 +34,13 @@ export function PlayClub(){
   return <div className="play-club">
     <header className="play-club-top"><div className={`play-top-inner${entry?'':' play-home-top'}`}>
       <a className="play-brand" href="/"><img src={brand} alt="" width="44" height="44"/><span>Oyun Kulübü</span></a>
-      {entry ? <div className="play-top-actions"><a className="play-quiet" href="/"><Grid2X2 aria-hidden="true" size={16}/> Tüm Oyunlar</a><InstallButton/></div>
+      {entry ? <div className="play-top-actions"><a className="play-quiet" href="/"><Grid2X2 aria-hidden="true" size={16}/> Tüm Oyunlar</a></div>
         : <>
           <nav className="play-home-nav" aria-label="Oyun Kulübü ana menüsü">
             <a className="play-quiet" href="/?turnuva=ogrenci"><Trophy aria-hidden="true" size={16}/><span>Turnuvalar</span></a>
             <a className="play-quiet" href="/?arsiv=1"><Archive aria-hidden="true" size={16}/><span>Oyun Arşivi</span></a>
             <a className="play-primary play-teacher-entry" href="/?turnuva=canli&amp;kip=ogretmen&amp;giris=1"><LockKeyhole aria-hidden="true" size={16}/><span>Öğretmen Girişi</span></a>
           </nav>
-          <div className="play-top-actions play-top-install"><InstallButton/></div>
         </>}
     </div></header>
     {!entry ? <main className="play-shell">
