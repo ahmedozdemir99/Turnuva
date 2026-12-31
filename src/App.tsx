@@ -37,6 +37,7 @@ import {
 
 import { getAuthHeaders } from './classroom/client';
 import { GameHall } from './games/GameHall';
+import { useKalici } from './useKalici';
 import './tournamentBrand.css';
 
 type WorkspaceTab = 'overview' | 'fixture' | 'standings' | 'archive' | 'games';
@@ -63,11 +64,11 @@ export default function App() {
   // A browser archive must never overwrite the older classroom workspace's fallback.
   const storageKey=isAiStudioClub&&STATIC_CLUB?AI_PHYSICAL_STORAGE_KEY:LEGACY_STORAGE_KEY;
   const [tournaments, setTournaments] = useState<Tournament[]>(() => DEVICE_STORAGE ? readStoredTournaments(storageKey,DEVICE_STORAGE) : []);
-  const [activeTournamentId, setActiveTournamentId] = useState<string | null>(null);
+  const [activeTournamentId, setActiveTournamentId] = useKalici<string | null>('turnuva', null);
   const [invitation] = useState(() => new URLSearchParams(window.location.search).get('room') ?? '');
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>(() =>
-    invitation || ['1', 'resfebe'].includes(new URLSearchParams(window.location.search).get('oyun') ?? '') ? 'games' : 'overview'
-  );
+  const [activeTab, setActiveTab] = useKalici<WorkspaceTab>('tab', () =>
+    invitation || ['1', 'resfebe'].includes(new URLSearchParams(window.location.search).get('oyun') ?? '') ? 'games' : 'overview',
+  { urlParams: ['room', 'oyun'] });
   const [isLoading, setIsLoading] = useState<boolean>(!DEVICE_STORAGE);
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
   const [rosterPreset, setRosterPreset] = useState<TournamentRosterPreset | null>(null);
